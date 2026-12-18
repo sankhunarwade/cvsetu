@@ -108,7 +108,7 @@ export default function BuilderWorkspace({
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
           <button
             type="button"
-            onClick={() => setLeaveDialogOpen(true)}
+            onClick={() => (user ? setLeaveDialogOpen(true) : onBackHome())}
             className="p-2 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200/80 dark:border-orange-900/40 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer shrink-0"
             title="Back to Home"
           >
