@@ -39,7 +39,6 @@ function ResumovaApp() {
   const [authModal, setAuthModal] = useState({ open: false, reason: '', pendingAction: null });
   const [unlockModalTemplate, setUnlockModalTemplate] = useState(null);
   const toastTimer = useRef(null);
-  const migratedDraftRef = useRef(false);
 
   // Sync dark mode class on <html>
   useEffect(() => {
@@ -68,38 +67,37 @@ function ResumovaApp() {
     toastTimer.current = setTimeout(() => setToast(null), 3500);
   }, []);
 
-  // Auto-migrate guest draft to Supabase after login when triggered from builder/pendingAction
-  useEffect(() => {
-    if (!user || !authModal.pendingAction || migratedDraftRef.current) return;
-    migratedDraftRef.current = true;
+  const handleAuthSuccess = async (authedUser) => {
     const action = authModal.pendingAction;
     setAuthModal({ open: false, reason: '', pendingAction: null });
 
-    (async () => {
+    const activeUser = authedUser || user;
+    if (activeUser && action) {
       try {
         const saved = await saveCloudResume({
           id: cloudResumeId,
-          userId: user.id,
+          userId: activeUser.id,
           title: resume.meta?.title || 'Untitled Resume',
           templateId: settings.templateId,
           data: resume,
           styleConfig: settings,
         });
         setCloudResumeId(saved.id);
-        notify('Draft synced to your cloud account!');
-        if (action === 'open-builder') {
-          setView('builder');
-        } else if (action === 'docx') {
-          await exportResumeDOCX(resume, settings.accentColor);
-          notify('DOCX downloaded!');
-        }
+        notify('Account ready & draft saved!');
       } catch (err) {
         notify(err.message || 'Cloud sync failed', 'info');
-      } finally {
-        migratedDraftRef.current = false;
       }
-    })();
-  }, [user, authModal.pendingAction, cloudResumeId, resume, settings, notify]);
+    } else {
+      notify('Signed in successfully!');
+    }
+
+    if (action === 'open-builder') {
+      setView('builder');
+    } else if (action === 'docx') {
+      await exportResumeDOCX(resume, settings.accentColor);
+      notify('DOCX downloaded!');
+    }
+  };
 
   const updateResume = (nextResume) => {
     setResume(nextResume);
@@ -268,6 +266,7 @@ function ResumovaApp() {
       <AuthModal
         open={authModal.open}
         reason={authModal.reason}
+        onSuccess={handleAuthSuccess}
         onClose={() => setAuthModal({ open: false, reason: '', pendingAction: null })}
       />
 

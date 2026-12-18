@@ -205,7 +205,7 @@ export function AuthProvider({ children }) {
       saveLocalUser(localUser);
       setUser(localUser);
       setProfile({ id: localUser.id, full_name: 'Resumova User', email: localUser.email });
-      return;
+      return { user: localUser, session: { user: localUser } };
     }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',

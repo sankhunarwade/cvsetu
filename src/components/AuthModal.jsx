@@ -35,14 +35,14 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
     setLoading(true);
     try {
       if (mode === 'signin') {
-        await signInWithEmail(email.trim(), password);
-        onSuccess?.();
-        onClose();
+        const data = await signInWithEmail(email.trim(), password);
+        if (onSuccess) await onSuccess(data?.user);
+        else onClose();
       } else if (mode === 'signup') {
         const data = await signUpWithEmail(fullName.trim(), email.trim(), password);
         if (data?.session) {
-          onSuccess?.();
-          onClose();
+          if (onSuccess) await onSuccess(data?.user);
+          else onClose();
         } else {
           setNotice('Account created! Check your inbox to confirm your email before signing in.');
         }
@@ -61,7 +61,11 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
     setError('');
     setLoading(true);
     try {
-      await signInWithGoogle();
+      const res = await signInWithGoogle();
+      if (res?.user) {
+        if (onSuccess) await onSuccess(res.user);
+        else onClose();
+      }
     } catch (err) {
       setError(err.message || 'Google sign-in failed.');
       setLoading(false);
