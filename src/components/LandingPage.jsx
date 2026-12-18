@@ -99,6 +99,7 @@ export default function LandingPage({
   onNotify,
 }) {
   const [activePage, setActivePage] = useState('home'); // 'home' | 'templates' | 'features' | 'guide' | 'faq'
+  const [pageRefreshKey, setPageRefreshKey] = useState(0);
   const [activeCategory, setActiveCategory] = useState('all');
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
@@ -114,7 +115,11 @@ export default function LandingPage({
 
   const navigateToPage = (pageId) => {
     setActivePage(pageId);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setPageRefreshKey((prev) => prev + 1);
+    setActiveCategory('all');
+    setOpenFaq(0);
+    setPolicyModal(null);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const scrollToTop = () => {
@@ -141,7 +146,7 @@ export default function LandingPage({
           {/* HOME PAGE */}
           {activePage === 'home' && (
             <motion.div
-              key="page-home"
+              key={`page-home-${pageRefreshKey}`}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
@@ -203,7 +208,7 @@ export default function LandingPage({
           {/* TEMPLATES PAGE */}
           {activePage === 'templates' && (
             <motion.section
-              key="page-templates"
+              key={`page-templates-${pageRefreshKey}`}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
@@ -320,7 +325,7 @@ export default function LandingPage({
           {/* FEATURES PAGE */}
           {activePage === 'features' && (
             <motion.section
-              key="page-features"
+              key={`page-features-${pageRefreshKey}`}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
@@ -380,7 +385,7 @@ export default function LandingPage({
           {/* RESUME GUIDE PAGE */}
           {activePage === 'guide' && (
             <motion.section
-              key="page-guide"
+              key={`page-guide-${pageRefreshKey}`}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
@@ -435,7 +440,7 @@ export default function LandingPage({
           {/* FAQ PAGE */}
           {activePage === 'faq' && (
             <motion.section
-              key="page-faq"
+              key={`page-faq-${pageRefreshKey}`}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}

@@ -41,6 +41,11 @@ function ResumovaApp() {
   const [unlockModalTemplate, setUnlockModalTemplate] = useState(null);
   const toastTimer = useRef(null);
 
+  // Reset scroll position when navigating between top-level pages
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [view, profileModalOpen]);
+
   // Sync dark mode class on <html>
   useEffect(() => {
     const root = document.documentElement;
