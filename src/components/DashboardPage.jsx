@@ -128,16 +128,7 @@ export default function DashboardPage({
     <div className="min-h-screen w-full overflow-x-hidden bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100">
       {/* Top Bar */}
       <header className="no-print sticky top-0 z-40 h-16 px-4 sm:px-6 lg:px-8 bg-white/85 dark:bg-[#2a1107]/75 backdrop-blur-xl border-b border-neutral-200 dark:border-orange-900/35 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          <button
-            type="button"
-            onClick={onBackHome}
-            className="p-2 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200/80 dark:border-orange-900/40 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer shrink-0"
-            aria-label="Back to Home"
-            title="Back to Home"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
+        <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBackHome}
@@ -168,13 +159,24 @@ export default function DashboardPage({
       </header>
 
       <main className="no-print max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="mb-8">
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-neutral-950 dark:text-white">
-            My Cloud Resumes
-          </h1>
-          <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-            Manage, duplicate, rename, or export your saved resumes from anywhere.
-          </p>
+        <div className="mb-8 flex items-start gap-3">
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="mt-0.5 p-2 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200/80 dark:border-orange-900/40 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer shrink-0"
+            aria-label="Back to Home"
+            title="Back to Home"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-neutral-950 dark:text-white">
+              My Cloud Resumes
+            </h1>
+            <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
+              Manage, duplicate, rename, or export your saved resumes from anywhere.
+            </p>
+          </div>
         </div>
 
         {loading ? (
