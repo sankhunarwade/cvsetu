@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowUp,
   ChevronDown,
-  Download,
   FileJson,
   GripVertical,
   Layers,
@@ -192,36 +191,6 @@ export default function LandingPage({
                     >
                       <span>Browse All {TEMPLATES.length} Templates</span>
                       <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </section>
-
-              {/* Bottom CTA */}
-              <section className="py-16 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
-                <div className="rounded-3xl bg-gradient-to-br from-neutral-950 via-neutral-900 to-orange-950 border border-orange-500/25 p-8 sm:p-12 text-center text-white shadow-2xl shadow-neutral-950/25">
-                  <h2 className="font-display text-2xl sm:text-3xl font-extrabold">
-                    Ready to Build Your Next Opportunity?
-                  </h2>
-                  <p className="mt-3 text-neutral-300 text-sm sm:text-base max-w-xl mx-auto">
-                    Start from scratch or load our sample senior engineer resume to test all {TEMPLATES.length} templates in seconds.
-                  </p>
-                  <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <button
-                      type="button"
-                      onClick={onStartBuilder}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-sm shadow-lg shadow-orange-600/30 transition-colors cursor-pointer"
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      <span>Create Resume Now</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onTrySample}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm backdrop-blur-sm border border-white/20 transition-colors cursor-pointer"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Load Sample Resume</span>
                     </button>
                   </div>
                 </div>
