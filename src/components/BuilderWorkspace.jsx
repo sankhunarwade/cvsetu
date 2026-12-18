@@ -22,6 +22,7 @@ import {
 import EditorPanel from './EditorPanel';
 import PreviewPanel from './PreviewPanel';
 import TemplateDrawer from './TemplateDrawer';
+import UserMenu from './UserMenu';
 import ResumeRenderer from '../templates/ResumeRenderer';
 import { TEMPLATES } from '../data/resumeData';
 import { useAuth } from '../context/useAuth';
@@ -46,6 +47,7 @@ export default function BuilderWorkspace({
   onSaveToCloud,
   onRequireAuth,
   onUnlockTemplate,
+  onOpenDashboard,
   onNotify,
 }) {
   const { user, isTemplateUnlocked } = useAuth();
@@ -214,6 +216,8 @@ export default function BuilderWorkspace({
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
+
+          {user && <UserMenu onOpenDashboard={onOpenDashboard} onSignedOut={onBackHome} />}
 
           {/* Save to Cloud */}
           <button

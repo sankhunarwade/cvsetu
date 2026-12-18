@@ -233,6 +233,7 @@ function ResumovaApp() {
           onCreateNew={handleCreateNewFromDashboard}
           onEditResume={handleEditCloudResume}
           onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
+          onOpenDashboard={() => setView('dashboard')}
           onNotify={notify}
         />
       )}
@@ -259,6 +260,7 @@ function ResumovaApp() {
             setAuthModal({ open: true, reason, pendingAction })
           }
           onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
+          onOpenDashboard={() => setView('dashboard')}
           onNotify={notify}
         />
       )}
