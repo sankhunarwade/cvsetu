@@ -105,7 +105,7 @@ export default function RazorpayModal({ template, onClose, onUnlocked }) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#111113] border border-neutral-200 dark:border-orange-500/30 shadow-2xl overflow-hidden"
+            className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl bg-white dark:bg-[#111113] border border-neutral-200 dark:border-orange-500/30 shadow-2xl"
           >
             {celebrating ? (
               <div className="p-8 text-center space-y-3">

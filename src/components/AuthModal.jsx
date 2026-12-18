@@ -106,10 +106,10 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.2 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#111113] border border-neutral-200 dark:border-orange-500/25 shadow-2xl overflow-hidden"
+            className="w-full max-w-md max-h-[92dvh] flex flex-col rounded-2xl bg-white dark:bg-[#111113] border border-neutral-200 dark:border-orange-500/25 shadow-2xl overflow-hidden"
           >
             {/* Header */}
-            <div className="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between bg-neutral-50 dark:bg-[#18181b]">
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between bg-neutral-50 dark:bg-[#18181b] shrink-0">
               <div className="flex items-center gap-2.5">
                 <img src="/logo.png" alt="Resumova" className="w-7 h-7 object-contain" />
                 <div>
@@ -134,7 +134,7 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
               </button>
             </div>
 
-            <div className="p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
               {!isSupabaseConfigured && (
                 <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-950/35 border border-orange-200/80 dark:border-orange-500/30 text-xs text-orange-800 dark:text-orange-300 flex gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-orange-500" />

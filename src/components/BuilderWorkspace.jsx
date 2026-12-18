@@ -101,7 +101,7 @@ export default function BuilderWorkspace({
   };
 
   return (
-    <div className="h-screen flex flex-col bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 overflow-hidden">
+    <div className="h-[100dvh] w-full max-w-full flex flex-col bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 overflow-hidden">
       {/* Top Action Bar */}
       <header className="no-print h-14 shrink-0 px-3 sm:px-5 bg-white/90 dark:bg-[#2a1107]/75 backdrop-blur-xl border-b border-neutral-200 dark:border-orange-900/40 flex items-center justify-between gap-2 z-30">
         {/* Left: Back + Editable Title + Saved Locally */}
