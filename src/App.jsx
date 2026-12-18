@@ -218,6 +218,8 @@ function ResumovaApp() {
     <>
       {profileModalOpen && user ? (
         <ProfilePage
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
           onBack={closeProfileModal}
           onOpenDashboard={() => {
             closeProfileModal();
@@ -246,6 +248,8 @@ function ResumovaApp() {
 
           {view === 'dashboard' && (
             <DashboardPage
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
               onBackHome={() => setView('landing')}
               onCreateNew={handleCreateNewFromDashboard}
               onEditResume={handleEditCloudResume}

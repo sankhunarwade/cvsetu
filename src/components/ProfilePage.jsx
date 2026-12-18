@@ -8,7 +8,9 @@ import {
   EyeOff,
   KeyRound,
   Mail,
+  Moon,
   Save,
+  Sun,
   Trash2,
   User,
 } from 'lucide-react';
@@ -16,7 +18,7 @@ import { useAuth } from '../context/useAuth';
 import { readAndCompressImage } from '../utils/imageResize';
 import UserMenu from './UserMenu';
 
-export default function ProfilePage({ onBack, onOpenDashboard, onNotify, onProfileDeleted }) {
+export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashboard, onNotify, onProfileDeleted }) {
   const { user, profile, updateProfile, changePassword, deleteProfile } = useAuth();
 
   const [fullName, setFullName] = useState(
@@ -125,21 +127,38 @@ export default function ProfilePage({ onBack, onOpenDashboard, onNotify, onProfi
     <div className="min-h-screen w-full overflow-x-clip bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100">
       {/* Top Bar */}
       <header className="no-print sticky top-0 z-40 h-16 px-4 sm:px-6 lg:px-10 bg-white/85 dark:bg-[#2a1107]/75 backdrop-blur-xl border-b border-neutral-200 dark:border-orange-900/35 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex items-center gap-2.5 cursor-pointer"
-        >
-          <img src="/logo.png" alt="Resumova" className="w-8 h-8 object-contain" />
-          <span className="font-display font-bold text-base sm:text-lg text-neutral-950 dark:text-white">
-            Resumova
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-2.5 cursor-pointer"
+          >
+            <img src="/logo.png" alt="Resumova" className="w-8 h-8 object-contain" />
+            <span className="font-display font-bold text-base sm:text-lg text-neutral-950 dark:text-white">
+              Resumova
+            </span>
+          </button>
+          <span className="hidden sm:inline-block text-neutral-300 dark:text-neutral-700">/</span>
+          <span className="hidden sm:inline-block text-sm font-semibold text-orange-600 dark:text-orange-400">
+            Edit Profile
           </span>
-        </button>
+        </div>
 
-        <UserMenu onOpenDashboard={onOpenDashboard} onSignedOut={onBack} />
+        <div className="flex items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="p-2 rounded-xl border border-neutral-200 dark:border-orange-900/40 bg-white/80 dark:bg-neutral-900/80 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/80 shadow-md shadow-black/10 dark:shadow-black/50 hover:shadow-lg transition-all cursor-pointer"
+            aria-label="Toggle theme"
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+          <UserMenu onOpenDashboard={onOpenDashboard} onSignedOut={onBack} />
+        </div>
       </header>
 
-      <main className="max-w-2xl mx-auto px-4 sm:px-6 py-10">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         {/* Page Heading with Back Icon beside it */}
         <div className="mb-8 flex items-start gap-3">
           <button
@@ -161,7 +180,7 @@ export default function ProfilePage({ onBack, onOpenDashboard, onNotify, onProfi
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-6 sm:p-8 space-y-7">
+        <div className="max-w-3xl rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-6 sm:p-8 space-y-7">
           {error && (
             <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300">
               {error}

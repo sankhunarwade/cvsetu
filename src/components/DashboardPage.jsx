@@ -8,8 +8,10 @@ import {
   Edit3,
   FileText,
   Lock,
+  Moon,
   Pencil,
   Plus,
+  Sun,
   Trash2,
   X,
 } from 'lucide-react';
@@ -26,6 +28,8 @@ import ResumeRenderer from '../templates/ResumeRenderer';
 import { exportResumeDOCX } from '../utils/docxExport';
 
 export default function DashboardPage({
+  theme,
+  onToggleTheme,
   onBackHome,
   onCreateNew,
   onEditResume,
@@ -153,6 +157,15 @@ export default function DashboardPage({
           >
             <Plus className="w-4 h-4" />
             <span>New Resume</span>
+          </button>
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="p-2 rounded-xl border border-neutral-200 dark:border-orange-900/40 bg-white/80 dark:bg-neutral-900/80 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800/80 shadow-md shadow-black/10 dark:shadow-black/50 hover:shadow-lg transition-all cursor-pointer"
+            aria-label="Toggle theme"
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
           <UserMenu onOpenDashboard={() => {}} onSignedOut={onBackHome} />
         </div>
