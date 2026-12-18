@@ -105,7 +105,7 @@ export default function BuilderWorkspace({
       {/* Top Action Bar */}
       <header className="no-print h-14 shrink-0 px-3 sm:px-5 bg-white/90 dark:bg-[#2a1107]/75 backdrop-blur-xl border-b border-neutral-200 dark:border-orange-900/40 flex items-center justify-between gap-2 z-30">
         {/* Left: Back + Editable Title + Saved Locally */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
           <button
             type="button"
             onClick={onBackHome}
@@ -126,7 +126,7 @@ export default function BuilderWorkspace({
             }
             placeholder="Untitled Resume"
             aria-label="Resume name"
-            className="font-display font-bold text-xs sm:text-sm bg-transparent border border-transparent hover:border-neutral-200 dark:hover:border-neutral-700 focus:border-orange-500 rounded-lg px-1.5 sm:px-2 py-1 text-neutral-900 dark:text-white focus:outline-none w-28 sm:w-44 md:w-52 truncate"
+            className="font-display font-bold text-xs sm:text-sm bg-transparent border border-transparent hover:border-neutral-200 dark:hover:border-neutral-700 focus:border-orange-500 rounded-lg px-1.5 sm:px-2 py-1 text-neutral-900 dark:text-white focus:outline-none min-w-0 flex-1 max-w-[130px] sm:max-w-[200px] truncate"
           />
 
           <span className="hidden xl:inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full shrink-0">
@@ -136,7 +136,7 @@ export default function BuilderWorkspace({
         </div>
 
         {/* Right: Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={onLoadSample}
@@ -151,7 +151,7 @@ export default function BuilderWorkspace({
             <button
               type="button"
               onClick={onUndo}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800/60 hover:bg-amber-100 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800/60 hover:bg-amber-100 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
               title="Undo Clear / Restore Previous"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -161,7 +161,7 @@ export default function BuilderWorkspace({
             <button
               type="button"
               onClick={onClearResume}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/70 dark:bg-neutral-900/70 border border-neutral-200/80 dark:border-orange-900/35 text-neutral-600 dark:text-neutral-200 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/70 dark:bg-neutral-900/70 border border-neutral-200/80 dark:border-orange-900/35 text-neutral-600 dark:text-neutral-200 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
               title="Clear All Fields"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -341,6 +341,31 @@ export default function BuilderWorkspace({
                       <Upload className="w-3.5 h-3.5" />
                       <span>Import JSON</span>
                     </button>
+                    {canUndo ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUndo();
+                          setMobileMenuOpen(false);
+                        }}
+                        className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 flex items-center gap-2 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Undo Clear</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClearResume();
+                          setMobileMenuOpen(false);
+                        }}
+                        className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-2 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Clear All Fields</span>
+                      </button>
+                    )}
                   </motion.div>
                 </>
               )}
