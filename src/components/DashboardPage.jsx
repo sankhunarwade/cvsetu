@@ -7,13 +7,13 @@ import {
   Edit3,
   FileText,
   Lock,
-  LogOut,
   Pencil,
   Plus,
   Trash2,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
+import UserMenu from './UserMenu';
 import {
   deleteCloudResume,
   duplicateCloudResume,
@@ -31,7 +31,7 @@ export default function DashboardPage({
   onUnlockTemplate,
   onNotify,
 }) {
-  const { user, profile, signOut, isTemplateUnlocked } = useAuth();
+  const { user, isTemplateUnlocked } = useAuth();
   const [resumes, setResumes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [renamingId, setRenamingId] = useState(null);
@@ -145,9 +145,6 @@ export default function DashboardPage({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="hidden md:inline-block text-xs text-neutral-500 dark:text-neutral-400 truncate max-w-[180px]">
-            {profile?.full_name || user?.email}
-          </span>
           <button
             type="button"
             onClick={onCreateNew}
@@ -156,17 +153,7 @@ export default function DashboardPage({
             <Plus className="w-4 h-4" />
             <span>New Resume</span>
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              signOut();
-              onBackHome();
-            }}
-            className="p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
-            title="Sign Out"
-          >
-            <LogOut className="w-4 h-4" />
-          </button>
+          <UserMenu onOpenDashboard={() => {}} onSignedOut={onBackHome} />
         </div>
       </header>
 
