@@ -499,7 +499,7 @@ export default function LandingPage({
               <img
                 src="/logo.png"
                 alt="Resumova logo"
-                className="w-12 h-12 sm:w-14 sm:h-14 object-contain drop-shadow-md group-hover:scale-105 transition-transform"
+                className="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-lg group-hover:scale-105 transition-transform"
               />
               <div>
                 <span className="font-display font-extrabold text-xl tracking-tight text-neutral-950 dark:text-white block">
