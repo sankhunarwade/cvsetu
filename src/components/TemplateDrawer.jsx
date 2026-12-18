@@ -64,7 +64,7 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
             </div>
 
             {/* Filter Pills */}
-            <div className="px-5 py-3 border-b border-neutral-100 dark:border-orange-950/40 flex flex-wrap gap-1.5">
+            <div className="relative z-0 px-5 py-3 border-b border-neutral-100 dark:border-orange-950/40 flex flex-wrap gap-1.5">
               {DRAWER_TABS.map((tab) => {
                 const active = filter === tab.id;
                 return (
@@ -82,7 +82,7 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
                       <motion.span
                         layoutId="drawer-filter-pill"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-600 to-orange-500 -z-10"
+                        className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-600 to-orange-500"
                       />
                     )}
                     <span className="relative z-10">{tab.label}</span>

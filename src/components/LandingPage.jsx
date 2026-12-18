@@ -223,7 +223,7 @@ export default function LandingPage({
               </div>
 
               {/* Filter Pills with layoutId */}
-              <div className="flex flex-wrap justify-center gap-2 mb-10">
+              <div className="relative z-0 flex flex-wrap justify-center gap-2 mb-10">
                 {TEMPLATE_CATEGORIES.map((cat) => {
                   const active = activeCategory === cat.id;
                   return (
@@ -241,7 +241,7 @@ export default function LandingPage({
                         <motion.span
                           layoutId="template-filter-pill"
                           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                          className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-600 to-orange-500 shadow-md shadow-orange-500/25 -z-10"
+                          className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-600 to-orange-500 shadow-md shadow-orange-500/25"
                         />
                       )}
                       <span className="relative z-10">{cat.label}</span>
@@ -250,19 +250,22 @@ export default function LandingPage({
                 })}
               </div>
 
-              {/* Template Cards Grid (Compact 4-col on xl) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
-                {visibleTemplates.map((tpl, idx) => (
-                  <motion.div
-                    key={tpl.id}
-                    layout
-                    initial={{ opacity: 0, y: 16, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.35, delay: idx * 0.02 }}
-                    whileHover={{ y: -5 }}
-                    onClick={() => onSelectTemplate(tpl)}
-                    className="group relative rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 p-3 shadow-sm hover:shadow-2xl hover:shadow-orange-500/15 hover:border-orange-400/70 dark:hover:border-orange-500/60 transition-all cursor-pointer overflow-hidden"
-                  >
+              {/* Template Cards Grid (Compact 4-col on xl, smooth crossfade without layout FLIP flicker) */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeCategory}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16, ease: 'easeOut' }}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"
+                >
+                  {visibleTemplates.map((tpl) => (
+                    <div
+                      key={tpl.id}
+                      onClick={() => onSelectTemplate(tpl)}
+                      className="group relative rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 p-3 shadow-sm hover:-translate-y-1 hover:shadow-2xl hover:shadow-orange-500/15 hover:border-orange-400/70 dark:hover:border-orange-500/60 transition-all duration-200 cursor-pointer overflow-hidden"
+                    >
                     <div className="relative h-[195px] sm:h-[210px] w-full rounded-xl bg-neutral-100 dark:bg-neutral-950 overflow-hidden border border-neutral-200/80 dark:border-neutral-800">
                       <div
                         className="absolute top-2.5 left-1/2 -translate-x-1/2 origin-top pointer-events-none select-none shadow-md scale-[0.22] sm:scale-[0.24]"
@@ -307,9 +310,10 @@ export default function LandingPage({
                         Best for: {tpl.bestFor}
                       </p>
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
-              </div>
+                </motion.div>
+              </AnimatePresence>
             </motion.section>
           )}
 
