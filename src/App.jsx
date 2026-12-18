@@ -37,7 +37,7 @@ function ResumovaApp() {
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   );
   const [toast, setToast] = useState(null);
-  const [authModal, setAuthModal] = useState({ open: false, reason: '', pendingAction: null });
+  const [authModal, setAuthModal] = useState({ open: false, reason: '', pendingAction: null, mode: 'signin' });
   const [unlockModalTemplate, setUnlockModalTemplate] = useState(null);
   const toastTimer = useRef(null);
 
@@ -70,7 +70,7 @@ function ResumovaApp() {
 
   const handleAuthSuccess = async (authedUser) => {
     const action = authModal.pendingAction;
-    setAuthModal({ open: false, reason: '', pendingAction: null });
+    setAuthModal({ open: false, reason: '', pendingAction: null, mode: 'signin' });
 
     const activeUser = authedUser || user;
     if (activeUser && action) {
@@ -278,8 +278,8 @@ function ResumovaApp() {
               onExportJSON={handleExportJSON}
               onImportJSON={handleImportJSON}
               onSaveToCloud={handleSaveToCloud}
-              onRequireAuth={(reason, pendingAction) =>
-                setAuthModal({ open: true, reason, pendingAction })
+              onRequireAuth={(reason, pendingAction, mode = 'signin') =>
+                setAuthModal({ open: true, reason, pendingAction, mode })
               }
               onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
               onOpenDashboard={() => setView('dashboard')}
@@ -290,10 +290,12 @@ function ResumovaApp() {
       )}
 
       <AuthModal
+        key={authModal.mode || 'signin'}
         open={authModal.open}
+        initialMode={authModal.mode || 'signin'}
         reason={authModal.reason}
         onSuccess={handleAuthSuccess}
-        onClose={() => setAuthModal({ open: false, reason: '', pendingAction: null })}
+        onClose={() => setAuthModal({ open: false, reason: '', pendingAction: null, mode: 'signin' })}
       />
 
       <RazorpayModal

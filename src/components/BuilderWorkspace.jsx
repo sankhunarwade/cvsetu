@@ -59,7 +59,20 @@ export default function BuilderWorkspace({
   const activeTemplate = TEMPLATES.find((t) => t.id === settings.templateId) || TEMPLATES[1];
   const isLockedPremium = Boolean(activeTemplate.isPremium && !isTemplateUnlocked(activeTemplate.id));
 
+  const handleRequireEditAuth = (mode = 'signin') => {
+    onRequireAuth(
+      mode === 'signup'
+        ? 'Create a free account to edit your resume'
+        : 'Sign in to edit your resume',
+      null,
+      mode
+    );
+  };
   const handlePrintPDF = () => {
+    if (!user) {
+      onRequireAuth('Sign in to download your resume PDF', 'pdf', 'signin');
+      return;
+    }
     if (isLockedPremium) {
       onUnlockTemplate(activeTemplate);
       return;
@@ -105,12 +118,20 @@ export default function BuilderWorkspace({
           <input
             type="text"
             value={resume.meta?.title || ''}
-            onChange={(e) =>
+            readOnly={!user}
+            onFocus={() => {
+              if (!user) handleRequireEditAuth('signin');
+            }}
+            onChange={(e) => {
+              if (!user) {
+                handleRequireEditAuth('signin');
+                return;
+              }
               onChangeResume({
                 ...resume,
                 meta: { ...resume.meta, title: e.target.value },
-              })
-            }
+              });
+            }}
             placeholder="Untitled Resume"
             aria-label="Resume name"
             className="font-display font-bold text-xs sm:text-sm bg-transparent border border-transparent hover:border-neutral-200 dark:hover:border-neutral-700 focus:border-orange-500 rounded-lg px-1.5 sm:px-2 py-1 text-neutral-900 dark:text-white focus:outline-none min-w-0 flex-1 max-w-[130px] sm:max-w-[200px] truncate"
@@ -323,13 +344,53 @@ export default function BuilderWorkspace({
 
       {/* Main Split-Screen Workspace */}
       <div className="no-print flex-1 flex overflow-hidden relative">
-        {/* Left Editor Panel */}
+        {/* Left Editor Panel (with Gradient Sign-In/Up Overlay for Guests) */}
         <div
           className={`${
             mobileTab === 'edit' ? 'flex' : 'hidden'
-          } lg:flex w-full lg:w-auto h-full`}
+          } lg:flex w-full lg:w-auto h-full relative`}
         >
           <EditorPanel resume={resume} onChange={onChangeResume} />
+
+          {!user && (
+            <div
+              onClick={() => handleRequireEditAuth('signin')}
+              className="no-print absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-white/75 via-orange-50/85 to-white/90 dark:from-[#09090b]/80 dark:via-[#2a1107]/85 dark:to-[#09090b]/92 backdrop-blur-md cursor-pointer"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-xs rounded-2xl bg-white/95 dark:bg-[#1a1411]/95 border border-orange-500/30 p-6 shadow-2xl shadow-orange-950/25 space-y-4"
+              >
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-lg shadow-orange-500/30">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-display font-extrabold text-lg text-neutral-950 dark:text-white">
+                    Sign in to Edit Resume
+                  </h3>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1.5 leading-relaxed">
+                    Preview templates freely. Sign in or create a free account to edit fields, save to cloud, and download PDF / DOCX.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleRequireEditAuth('signin')}
+                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/30 transition-all cursor-pointer"
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRequireEditAuth('signup')}
+                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold border border-neutral-200 dark:border-orange-500/35 bg-neutral-50 dark:bg-black/40 text-neutral-800 dark:text-white hover:border-orange-500 transition-all cursor-pointer"
+                  >
+                    Sign Up Free
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Live Preview Panel */}
