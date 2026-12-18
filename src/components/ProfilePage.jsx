@@ -180,7 +180,7 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
           </div>
         </div>
 
-        <div className="max-w-3xl rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-6 sm:p-8 space-y-7">
+        <div className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-6 sm:p-8 space-y-7">
           {error && (
             <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300">
               {error}
