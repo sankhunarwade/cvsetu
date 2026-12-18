@@ -87,7 +87,9 @@ function ResumovaApp() {
         });
         setCloudResumeId(saved.id);
         notify('Draft synced to your cloud account!');
-        if (action === 'docx') {
+        if (action === 'open-builder') {
+          setView('builder');
+        } else if (action === 'docx') {
           await exportResumeDOCX(resume, settings.accentColor);
           notify('DOCX downloaded!');
         }
@@ -178,6 +180,14 @@ function ResumovaApp() {
       accentColor: tpl.defaultAccent,
       fontFamily: tpl.defaultFont,
     });
+    if (!user) {
+      setAuthModal({
+        open: true,
+        reason: `Sign in to start building with ${tpl.name}`,
+        pendingAction: 'open-builder',
+      });
+      return;
+    }
     setView('builder');
   };
 
