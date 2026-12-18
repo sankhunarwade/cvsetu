@@ -114,12 +114,10 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
 
             <div className="p-6 space-y-4">
               {!isSupabaseConfigured && (
-                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300/60 dark:border-amber-700/50 text-xs text-amber-800 dark:text-amber-300 flex gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-950/35 border border-orange-200/80 dark:border-orange-500/30 text-xs text-orange-800 dark:text-orange-300 flex gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-orange-500" />
                   <span>
-                    Supabase env vars (<code className="font-mono">VITE_SUPABASE_URL</code>,{' '}
-                    <code className="font-mono">VITE_SUPABASE_ANON_KEY</code>) are not set yet. Add them to{' '}
-                    <code className="font-mono">.env</code> to enable cloud auth.
+                    <strong>Local Account Mode active:</strong> Register &amp; save resumes immediately in your browser. Add <code className="font-mono">.env</code> Supabase keys anytime for live cloud sync.
                   </span>
                 </div>
               )}

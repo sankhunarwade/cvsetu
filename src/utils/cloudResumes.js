@@ -1,7 +1,31 @@
 import { supabase } from '../lib/supabase';
 
+const LOCAL_CLOUD_KEY = 'resumova_local_cloud_resumes_v1';
+
+function readLocalCloud() {
+  try {
+    const raw = localStorage.getItem(LOCAL_CLOUD_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalCloud(rows) {
+  try {
+    localStorage.setItem(LOCAL_CLOUD_KEY, JSON.stringify(rows));
+  } catch {
+    // ignore
+  }
+}
+
 export async function listCloudResumes(userId) {
-  if (!supabase || !userId) return [];
+  if (!userId) return [];
+  if (!supabase) {
+    return readLocalCloud()
+      .filter((r) => r.user_id === userId)
+      .sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+  }
   const { data, error } = await supabase
     .from('resumes')
     .select('*')
@@ -12,15 +36,28 @@ export async function listCloudResumes(userId) {
 }
 
 export async function saveCloudResume({ id, userId, title, templateId, data, styleConfig }) {
-  if (!supabase || !userId) throw new Error('Sign in required to save to cloud.');
+  if (!userId) throw new Error('Sign in required to save to cloud.');
+  const now = new Date().toISOString();
   const payload = {
     user_id: userId,
     title: title || data?.meta?.title || 'Untitled Resume',
     template_id: templateId,
     data,
     style_config: styleConfig,
-    updated_at: new Date().toISOString(),
+    updated_at: now,
   };
+
+  if (!supabase) {
+    const rows = readLocalCloud();
+    if (id) {
+      const updated = { ...payload, id, created_at: rows.find((r) => r.id === id)?.created_at || now };
+      writeLocalCloud(rows.map((r) => (r.id === id ? updated : r)));
+      return updated;
+    }
+    const created = { ...payload, id: `res-${Date.now().toString(36)}`, created_at: now };
+    writeLocalCloud([created, ...rows]);
+    return created;
+  }
 
   if (id) {
     const { data: updated, error } = await supabase
@@ -44,16 +81,35 @@ export async function saveCloudResume({ id, userId, title, templateId, data, sty
 }
 
 export async function duplicateCloudResume(userId, row) {
-  if (!supabase || !userId) throw new Error('Sign in required.');
+  if (!userId) throw new Error('Sign in required.');
+  const copyTitle = `${row.title || 'Resume'} (Copy)`;
+  if (!supabase) {
+    const now = new Date().toISOString();
+    const created = {
+      id: `res-${Date.now().toString(36)}`,
+      user_id: userId,
+      title: copyTitle,
+      template_id: row.template_id,
+      data: {
+        ...row.data,
+        meta: { ...(row.data?.meta || {}), title: copyTitle },
+      },
+      style_config: row.style_config || {},
+      created_at: now,
+      updated_at: now,
+    };
+    writeLocalCloud([created, ...readLocalCloud()]);
+    return created;
+  }
   const { data: created, error } = await supabase
     .from('resumes')
     .insert({
       user_id: userId,
-      title: `${row.title || 'Resume'} (Copy)`,
+      title: copyTitle,
       template_id: row.template_id,
       data: {
         ...row.data,
-        meta: { ...(row.data?.meta || {}), title: `${row.title || 'Resume'} (Copy)` },
+        meta: { ...(row.data?.meta || {}), title: copyTitle },
       },
       style_config: row.style_config || {},
     })
@@ -64,7 +120,20 @@ export async function duplicateCloudResume(userId, row) {
 }
 
 export async function renameCloudResume(userId, resumeId, newTitle) {
-  if (!supabase || !userId) throw new Error('Sign in required.');
+  if (!userId) throw new Error('Sign in required.');
+  if (!supabase) {
+    const rows = readLocalCloud();
+    let updatedRow = null;
+    const next = rows.map((r) => {
+      if (r.id === resumeId && r.user_id === userId) {
+        updatedRow = { ...r, title: newTitle, updated_at: new Date().toISOString() };
+        return updatedRow;
+      }
+      return r;
+    });
+    writeLocalCloud(next);
+    return updatedRow;
+  }
   const { data: updated, error } = await supabase
     .from('resumes')
     .update({
@@ -80,7 +149,11 @@ export async function renameCloudResume(userId, resumeId, newTitle) {
 }
 
 export async function deleteCloudResume(userId, resumeId) {
-  if (!supabase || !userId) throw new Error('Sign in required.');
+  if (!userId) throw new Error('Sign in required.');
+  if (!supabase) {
+    writeLocalCloud(readLocalCloud().filter((r) => !(r.id === resumeId && r.user_id === userId)));
+    return;
+  }
   const { error } = await supabase
     .from('resumes')
     .delete()

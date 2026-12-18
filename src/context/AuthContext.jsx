@@ -3,6 +3,8 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { AuthContext } from './useAuth';
 
 const LOCAL_UNLOCKS_KEY = 'resumova_unlocked_templates_v1';
+const LOCAL_USER_KEY = 'resumova_local_user_v1';
+const LOCAL_ACCOUNTS_KEY = 'resumova_local_accounts_v1';
 
 function loadLocalUnlocks() {
   try {
@@ -21,10 +23,49 @@ function saveLocalUnlocks(ids) {
   }
 }
 
+function loadLocalUser() {
+  try {
+    const raw = localStorage.getItem(LOCAL_USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLocalUser(u) {
+  try {
+    if (u) localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(u));
+    else localStorage.removeItem(LOCAL_USER_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function loadLocalAccounts() {
+  try {
+    const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalAccounts(accounts) {
+  try {
+    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch {
+    // ignore
+  }
+}
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
-  const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
+  const [user, setUser] = useState(() => (!isSupabaseConfigured ? loadLocalUser() : null));
+  const [profile, setProfile] = useState(() => {
+    if (isSupabaseConfigured) return null;
+    const lu = loadLocalUser();
+    return lu ? { id: lu.id, full_name: lu.user_metadata?.full_name || '', email: lu.email } : null;
+  });
   const [authLoading, setAuthLoading] = useState(Boolean(isSupabaseConfigured));
   const [unlockedTemplates, setUnlockedTemplates] = useState(() => loadLocalUnlocks());
 
@@ -85,14 +126,50 @@ export function AuthProvider({ children }) {
   }, [fetchUserData]);
 
   const signInWithEmail = async (email, password) => {
-    if (!supabase) throw new Error('Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.');
+    if (!supabase) {
+      const accounts = loadLocalAccounts();
+      const found = accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
+      if (!found || found.password !== password) {
+        throw new Error('Invalid email or password. (Please sign up first if new.)');
+      }
+      const localUser = {
+        id: found.id,
+        email: found.email,
+        user_metadata: { full_name: found.fullName },
+      };
+      saveLocalUser(localUser);
+      setUser(localUser);
+      setProfile({ id: found.id, full_name: found.fullName, email: found.email });
+      return { user: localUser, session: { user: localUser } };
+    }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
     return data;
   };
 
   const signUpWithEmail = async (fullName, email, password) => {
-    if (!supabase) throw new Error('Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.');
+    if (!supabase) {
+      const accounts = loadLocalAccounts();
+      if (accounts.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
+        throw new Error('An account with this email already exists. Please sign in.');
+      }
+      const newAcc = {
+        id: `local-${Date.now().toString(36)}`,
+        fullName,
+        email,
+        password,
+      };
+      saveLocalAccounts([...accounts, newAcc]);
+      const localUser = {
+        id: newAcc.id,
+        email: newAcc.email,
+        user_metadata: { full_name: newAcc.fullName },
+      };
+      saveLocalUser(localUser);
+      setUser(localUser);
+      setProfile({ id: newAcc.id, full_name: newAcc.fullName, email: newAcc.email });
+      return { user: localUser, session: { user: localUser } };
+    }
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -105,7 +182,13 @@ export function AuthProvider({ children }) {
   };
 
   const resetPassword = async (email) => {
-    if (!supabase) throw new Error('Supabase is not configured.');
+    if (!supabase) {
+      const accounts = loadLocalAccounts();
+      if (!accounts.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
+        throw new Error('No local account found for this email.');
+      }
+      return;
+    }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin,
     });
@@ -113,7 +196,17 @@ export function AuthProvider({ children }) {
   };
 
   const signInWithGoogle = async () => {
-    if (!supabase) throw new Error('Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env.');
+    if (!supabase) {
+      const localUser = {
+        id: 'local-google-user',
+        email: 'demo.user@resumova.app',
+        user_metadata: { full_name: 'Resumova User' },
+      };
+      saveLocalUser(localUser);
+      setUser(localUser);
+      setProfile({ id: localUser.id, full_name: 'Resumova User', email: localUser.email });
+      return;
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin },
@@ -122,7 +215,12 @@ export function AuthProvider({ children }) {
   };
 
   const signOut = async () => {
-    if (!supabase) return;
+    if (!supabase) {
+      saveLocalUser(null);
+      setUser(null);
+      setProfile(null);
+      return;
+    }
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);
@@ -135,7 +233,6 @@ export function AuthProvider({ children }) {
     saveLocalUnlocks(next);
 
     if (supabase && user) {
-      // Try secure Edge Function verification first; fallback to direct RLS-protected insert
       try {
         const { error: fnError } = await supabase.functions.invoke('verify-razorpay', {
           body: {
@@ -147,7 +244,7 @@ export function AuthProvider({ children }) {
         });
         if (!fnError) return;
       } catch {
-        // Fallback to direct insert when Edge Function isn't deployed
+        // Fallback to direct insert
       }
 
       await supabase.from('unlocked_templates').upsert(
