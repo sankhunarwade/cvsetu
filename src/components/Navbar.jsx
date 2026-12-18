@@ -30,7 +30,7 @@ export default function Navbar({
 
   return (
     <header className="no-print sticky top-0 z-40 w-full backdrop-blur-xl bg-white/85 dark:bg-[#2a1107]/75 border-b border-neutral-200/80 dark:border-orange-900/35">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="relative max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
         <button
           type="button"
@@ -47,8 +47,8 @@ export default function Navbar({
           </span>
         </button>
 
-        {/* Desktop Nav Tabs with Animated Selection */}
-        <nav className="hidden md:flex items-center gap-1.5 text-sm font-medium">
+        {/* Desktop Nav Tabs with Animated Selection (True Center on lg+) */}
+        <nav className="hidden md:flex md:flex-1 md:justify-center lg:flex-none lg:absolute lg:left-1/2 lg:-translate-x-1/2 items-center gap-1 lg:gap-1.5 text-sm font-medium">
           {NAV_TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
