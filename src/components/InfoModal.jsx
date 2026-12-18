@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Database, Lock, ShieldCheck, X } from 'lucide-react';
+import { useScrollLock } from '../utils/useScrollLock';
 
 export default function InfoModal({ mode, onClose }) {
+  useScrollLock(Boolean(mode));
   return (
     <AnimatePresence>
       {mode && (

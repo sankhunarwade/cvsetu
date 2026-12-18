@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CheckCircle2, CreditCard, Crown, Lock, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
+import { useScrollLock } from '../utils/useScrollLock';
 
 function loadRazorpayScript() {
   return new Promise((resolve) => {
@@ -18,6 +19,7 @@ function loadRazorpayScript() {
 }
 
 export default function RazorpayModal({ template, onClose, onUnlocked }) {
+  useScrollLock(Boolean(template));
   const { user, unlockTemplate } = useAuth();
   const [processing, setProcessing] = useState(false);
   const [celebrating, setCelebrating] = useState(false);

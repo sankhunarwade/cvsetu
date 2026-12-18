@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, User, X } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
+import { useScrollLock } from '../utils/useScrollLock';
 
 export default function AuthModal({ open, onClose, initialMode = 'signin', reason = '', onSuccess }) {
+  useScrollLock(open);
   const { isSupabaseConfigured, signInWithEmail, signUpWithEmail, resetPassword, signInWithGoogle } = useAuth();
   const [mode, setMode] = useState(initialMode); // 'signin' | 'signup' | 'forgot'
   const [fullName, setFullName] = useState('');
