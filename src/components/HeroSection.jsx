@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Lock, Play, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Lock, Play, ShieldCheck } from 'lucide-react';
 
 const HERO_SLIDES = [
   {
@@ -38,7 +38,6 @@ const HERO_SLIDES = [
 export default function HeroSection({ onStartFree, onTrySample }) {
   const cardRef = useRef(null);
   const [activeSlide, setActiveSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -47,12 +46,11 @@ export default function HeroSection({ onStartFree, onTrySample }) {
   const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-10, 10]), { stiffness: 180, damping: 20 });
 
   useEffect(() => {
-    if (paused) return;
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 3500);
     return () => clearInterval(timer);
-  }, [paused]);
+  }, []);
 
   const handleMouseMove = (e) => {
     const rect = cardRef.current?.getBoundingClientRect();
@@ -172,7 +170,7 @@ export default function HeroSection({ onStartFree, onTrySample }) {
           </motion.div>
         </motion.div>
 
-        {/* Right Auto-Scrollable Showcase Carousel */}
+        {/* Right Pure Auto-Scrolling Showcase with Soft Dust-Like Frame */}
         <motion.div
           initial={{ opacity: 0, scale: 0.94, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -182,43 +180,50 @@ export default function HeroSection({ onStartFree, onTrySample }) {
           <div
             ref={cardRef}
             onMouseMove={handleMouseMove}
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => {
-              setPaused(false);
-              handleMouseLeave();
-            }}
+            onMouseLeave={handleMouseLeave}
             style={{ perspective: 1100 }}
-            className="relative w-full max-w-[480px] py-3"
+            className="relative w-full max-w-[480px] py-4"
           >
+            {/* Ambient Dust-Like Soft Glow Frame */}
+            <div className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-orange-500/25 via-amber-500/15 to-orange-900/25 blur-2xl opacity-80" />
+            <div className="pointer-events-none absolute -inset-1.5 rounded-3xl bg-gradient-to-tr from-orange-400/20 via-transparent to-amber-300/20 blur-md" />
+
             <motion.div
               style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-              className="relative rounded-2xl bg-white dark:bg-[#1a1411] shadow-2xl shadow-neutral-950/20 dark:shadow-black/60 border border-neutral-200/90 dark:border-orange-500/25 overflow-hidden"
+              className="relative rounded-3xl overflow-hidden shadow-[0_25px_70px_-15px_rgba(249,115,22,0.28)] dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.85)]"
             >
               {/* Floating ATS Badge */}
               <div
                 style={{ transform: 'translateZ(26px)' }}
-                className="absolute top-3 right-3 z-20 px-3 py-1 rounded-full bg-neutral-950/90 text-white text-xs font-bold shadow-lg flex items-center gap-1.5 border border-orange-500/40 backdrop-blur-sm"
+                className="absolute top-3.5 right-3.5 z-20 px-3 py-1 rounded-full bg-neutral-950/85 text-white text-xs font-bold shadow-lg flex items-center gap-1.5 backdrop-blur-md"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-orange-500" />
                 <span>{currentSlide.badge}</span>
               </div>
 
-              {/* Slide Content */}
+              {/* Borderless Auto-Scrolling Slide Content with Feathered Dust Edge */}
               <div className="relative h-[300px] sm:h-[340px] w-full overflow-hidden">
                 <AnimatePresence mode="wait">
                   {currentSlide.type === 'image' ? (
                     <motion.div
                       key={currentSlide.id}
-                      initial={{ opacity: 0, x: 24 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -24 }}
-                      transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                      initial={{ opacity: 0, scale: 1.03 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.98 }}
+                      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                       className="absolute inset-0"
                     >
                       <img
                         src={currentSlide.src}
                         alt={currentSlide.alt}
                         className="w-full h-full object-cover"
+                      />
+                      {/* Soft dust vignette dissolving edges */}
+                      <div
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          boxShadow: 'inset 0 0 42px 14px rgba(21, 18, 16, 0.55)',
+                        }}
                       />
                       <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/30 to-transparent flex items-end p-4">
                         <span className="text-xs sm:text-sm font-semibold text-white">
@@ -229,10 +234,10 @@ export default function HeroSection({ onStartFree, onTrySample }) {
                   ) : (
                     <motion.div
                       key={currentSlide.id}
-                      initial={{ opacity: 0, x: 24 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -24 }}
-                      transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                      initial={{ opacity: 0, scale: 1.03 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.98 }}
+                      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
                       className="h-full w-full bg-white text-slate-900 p-5 sm:p-6 flex flex-col justify-between"
                     >
                       <div className="border-b border-slate-200 pb-3 mb-3">
@@ -296,48 +301,8 @@ export default function HeroSection({ onStartFree, onTrySample }) {
                     </motion.div>
                   )}
                 </AnimatePresence>
-
-                {/* Prev / Next Controls */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    setActiveSlide((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)
-                  }
-                  aria-label="Previous slide"
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 p-1.5 rounded-full bg-black/45 hover:bg-black/70 text-white backdrop-blur-xs transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length)}
-                  aria-label="Next slide"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 p-1.5 rounded-full bg-black/45 hover:bg-black/70 text-white backdrop-blur-xs transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
               </div>
             </motion.div>
-
-            {/* Auto-Scroll Dots */}
-            <div className="mt-4 flex items-center justify-center gap-2">
-              {HERO_SLIDES.map((s, idx) => {
-                const active = idx === activeSlide;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setActiveSlide(idx)}
-                    aria-label={`Show ${s.caption}`}
-                    className={`h-2 rounded-full transition-all cursor-pointer ${
-                      active
-                        ? 'w-7 bg-gradient-to-r from-orange-500 to-amber-500'
-                        : 'w-2 bg-neutral-300 dark:bg-neutral-700 hover:bg-orange-400'
-                    }`}
-                  />
-                );
-              })}
-            </div>
           </div>
         </motion.div>
       </div>
