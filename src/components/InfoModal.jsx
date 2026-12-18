@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Database, FileText, Lock, ShieldCheck, X } from 'lucide-react';
+import { Database, Lock, ShieldCheck, X } from 'lucide-react';
 
 export default function InfoModal({ mode, onClose }) {
   return (
@@ -25,7 +25,7 @@ export default function InfoModal({ mode, onClose }) {
                 {mode === 'privacy' ? (
                   <ShieldCheck className="w-5 h-5 text-orange-500" />
                 ) : (
-                  <FileText className="w-5 h-5 text-orange-500" />
+                  <img src="/logo.png" alt="Resumova" className="w-5 h-5 object-contain" />
                 )}
                 <h2 className="font-display font-bold text-lg text-neutral-900 dark:text-white">
                   {mode === 'privacy' ? 'Privacy Policy & Local Storage' : 'About Resumova'}

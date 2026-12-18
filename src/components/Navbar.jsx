@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FileText, Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
+import { Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
 
 const NAV_TABS = [
   { id: 'top', label: 'Home', href: '#top' },
@@ -27,9 +27,11 @@ export default function Navbar({ theme, activeTab, onSelectTab, onToggleTheme, o
           onClick={() => handleTabClick('top')}
           className="flex items-center gap-2 sm:gap-2.5 group shrink-0"
         >
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white shadow-md shadow-orange-500/25 group-hover:scale-105 transition-transform">
-            <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <img
+            src="/logo.png"
+            alt="Resumova logo"
+            className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-md group-hover:scale-105 transition-transform"
+          />
           <span className="font-display font-bold text-base sm:text-lg tracking-tight text-neutral-950 dark:text-white">
             Resumova
           </span>

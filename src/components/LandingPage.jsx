@@ -6,7 +6,6 @@ import {
   ChevronDown,
   Download,
   FileJson,
-  FileText,
   GripVertical,
   Layers,
   Lock,
@@ -493,7 +492,7 @@ export default function LandingPage({
       <footer className="border-t border-neutral-200 dark:border-orange-950/50 py-8 px-4 sm:px-6 lg:px-8 bg-white/60 dark:bg-black/35">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500 dark:text-neutral-400">
           <div className="flex items-center gap-2 font-semibold text-neutral-800 dark:text-neutral-200">
-            <FileText className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+            <img src="/logo.png" alt="Resumova" className="w-5 h-5 object-contain" />
             <span>Resumova</span>
             <span className="font-normal text-neutral-400">· 100% Client-Side Resume Builder</span>
           </div>
