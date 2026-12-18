@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
   Cloud,
@@ -25,6 +26,7 @@ import ResumeRenderer from '../templates/ResumeRenderer';
 import { TEMPLATES } from '../data/resumeData';
 import { useAuth } from '../context/useAuth';
 import { exportResumeDOCX } from '../utils/docxExport';
+import { useScrollLock } from '../utils/useScrollLock';
 
 export default function BuilderWorkspace({
   resume,
@@ -49,7 +51,10 @@ export default function BuilderWorkspace({
   const { user, isTemplateUnlocked } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
+
+  useScrollLock(leaveDialogOpen);
 
   const activeTemplate = TEMPLATES.find((t) => t.id === settings.templateId) || TEMPLATES[1];
   const isLockedPremium = Boolean(activeTemplate.isPremium && !isTemplateUnlocked(activeTemplate.id));
@@ -90,7 +95,7 @@ export default function BuilderWorkspace({
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
           <button
             type="button"
-            onClick={onBackHome}
+            onClick={() => setLeaveDialogOpen(true)}
             className="p-2 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200/80 dark:border-orange-900/40 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer shrink-0"
             title="Back to Home"
           >
@@ -388,6 +393,57 @@ export default function BuilderWorkspace({
           onNotify(`Switched to ${tpl.name} template`);
         }}
       />
+
+      {/* Leave Editor Confirmation Dialog */}
+      <AnimatePresence>
+        {leaveDialogOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+            onClick={() => setLeaveDialogOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0, y: 10 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 6 }}
+              transition={{ duration: 0.18 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#1a1411] border border-neutral-200 dark:border-orange-900/50 p-6 shadow-2xl space-y-4"
+            >
+              <div className="flex items-center gap-2.5 text-orange-600 dark:text-orange-400">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h3 className="font-display font-bold text-lg text-neutral-950 dark:text-white">
+                  Leave Resume Editor?
+                </h3>
+              </div>
+              <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                Are you sure you want to go back? Your current edits are saved locally in your browser (click Save to Cloud if you want them synced to your account).
+              </p>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setLeaveDialogOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                >
+                  Keep Editing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLeaveDialogOpen(false);
+                    onBackHome();
+                  }}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 text-white shadow cursor-pointer"
+                >
+                  Yes, Go Back
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Dedicated Print-Only Container for Exact A4 Vector PDF Export */}
       <div className="hidden print-only-container">
