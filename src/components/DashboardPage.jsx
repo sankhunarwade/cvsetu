@@ -124,9 +124,9 @@ export default function DashboardPage({
   };
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-neutral-50 dark:bg-[#09090b] text-neutral-900 dark:text-neutral-100">
+    <div className="min-h-screen w-full overflow-x-hidden bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100">
       {/* Top Bar */}
-      <header className="no-print sticky top-0 z-40 h-16 px-4 sm:px-6 lg:px-8 bg-white/85 dark:bg-[#111113]/90 backdrop-blur-xl border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
+      <header className="no-print sticky top-0 z-40 h-16 px-4 sm:px-6 lg:px-8 bg-white/85 dark:bg-[#2a1107]/75 backdrop-blur-xl border-b border-neutral-200 dark:border-orange-900/35 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
