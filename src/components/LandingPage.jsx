@@ -1,0 +1,548 @@
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  Download,
+  FileJson,
+  FileText,
+  GripVertical,
+  Layers,
+  Lock,
+  Palette,
+  Printer,
+  Sparkles,
+  Wand2,
+} from 'lucide-react';
+import Navbar from './Navbar';
+import HeroSection from './HeroSection';
+import InfoModal from './InfoModal';
+import ResumeRenderer from '../templates/ResumeRenderer';
+import { FAQ_ITEMS, RESUME_TIPS, SAMPLE_RESUME, TEMPLATES } from '../data/resumeData';
+
+const TEMPLATE_CATEGORIES = [
+  { id: 'all', label: `All (${TEMPLATES.length})` },
+  { id: 'ats', label: 'ATS / No Photo' },
+  { id: 'photo', label: 'With Photo' },
+  { id: 'creative', label: 'Creative & Editorial' },
+];
+
+function filterTemplatesByCategory(categoryId) {
+  if (categoryId === 'ats') return TEMPLATES.filter((t) => !t.supportsPhoto);
+  if (categoryId === 'photo') return TEMPLATES.filter((t) => t.supportsPhoto);
+  if (categoryId === 'creative') {
+    return TEMPLATES.filter(
+      (t) =>
+        t.category === 'creative' ||
+        t.id === 'nordic-two-column' ||
+        t.id === 'creative-diagonal-accent'
+    );
+  }
+  return TEMPLATES;
+}
+
+const FEATURES = [
+  {
+    icon: Lock,
+    title: '100% Private & Local',
+    description: 'Zero accounts, zero backend. Every keystroke auto-saves locally in your browser via localStorage.',
+  },
+  {
+    icon: Printer,
+    title: 'Real Vector ATS PDF',
+    description: 'Exports sharp, selectable A4 vector text using native @media print CSS—never blurry canvas screenshots.',
+  },
+  {
+    icon: Layers,
+    title: '6 Distinct Templates',
+    description: 'Switch seamlessly between Minimalist ATS, Executive, Tech, Creative, Split, and Academic layouts.',
+  },
+  {
+    icon: GripVertical,
+    title: 'Drag & Drop Reordering',
+    description: 'Reorder work experience, education, and project cards effortlessly with tactile drag controls.',
+  },
+  {
+    icon: Palette,
+    title: 'Live Style Controls',
+    description: 'Customize accent colors, typography pairings (Sans, Jakarta, Serif, Mono), and page density.',
+  },
+  {
+    icon: FileJson,
+    title: 'Portable JSON Backup',
+    description: 'Export your resume as a clean JSON file anytime and re-import it on any browser or device.',
+  },
+];
+
+const STEPS = [
+  {
+    num: '01',
+    title: 'Pick a Template',
+    description: 'Choose from 6 recruiter-tested A4 designs tailored for tech, executive, creative, or academic roles.',
+  },
+  {
+    num: '02',
+    title: 'Fill Your Details',
+    description: 'Use the guided accordion editor with built-in action verbs, tag skills, and live completion tracking.',
+  },
+  {
+    num: '03',
+    title: 'Download ATS PDF',
+    description: 'Export a crisp, selectable-text A4 PDF in one click—with zero watermarks or sign-up prompts.',
+  },
+];
+
+export default function LandingPage({
+  theme,
+  onToggleTheme,
+  onStartBuilder,
+  onTrySample,
+  onSelectTemplate,
+}) {
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [activeTab, setActiveTab] = useState('top');
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const [openFaq, setOpenFaq] = useState(0);
+  const [policyModal, setPolicyModal] = useState(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const y = window.scrollY;
+      setShowBackToTop(y > 380);
+
+      // Update active navbar tab based on scroll position
+      const sections = ['faq', 'guide', 'features', 'templates'];
+      let current = 'top';
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 140) {
+          current = id;
+          break;
+        }
+      }
+      setActiveTab(current);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    setActiveTab('top');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const visibleTemplates = filterTemplatesByCategory(activeCategory);
+
+  return (
+    <div className="min-h-screen bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 transition-colors">
+      <Navbar
+        theme={theme}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onToggleTheme={onToggleTheme}
+        onStartBuilder={onStartBuilder}
+      />
+
+      <main>
+        <HeroSection onStartFree={onStartBuilder} onTrySample={onTrySample} />
+
+        {/* Interactive Template Showcase */}
+        <section id="templates" className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.5 }}
+            className="text-center max-w-2xl mx-auto mb-10"
+          >
+            <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
+              Template Gallery
+            </span>
+            <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-2 text-neutral-950 dark:text-white">
+              14 Distinct, ATS-Friendly Designs
+            </h2>
+            <p className="mt-3 text-neutral-600 dark:text-neutral-400 text-sm sm:text-base">
+              Click any template to launch the builder with that design pre-selected. Switch anytime without losing a single word.
+            </p>
+          </motion.div>
+
+          {/* Filter Pills with layoutId */}
+          <div className="flex flex-wrap justify-center gap-2 mb-10">
+            {TEMPLATE_CATEGORIES.map((cat) => {
+              const active = activeCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setActiveCategory(cat.id)}
+                  className={`relative px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'text-white'
+                      : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-neutral-800'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="template-filter-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-600 to-orange-500 shadow-md shadow-orange-500/25 -z-10"
+                    />
+                  )}
+                  <span className="relative z-10">{cat.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Template Cards Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7">
+            {visibleTemplates.map((tpl, idx) => (
+              <motion.div
+                key={tpl.id}
+                layout
+                initial={{ opacity: 0, y: 20, scale: 0.97 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.4, delay: idx * 0.05 }}
+                whileHover={{ y: -6 }}
+                onClick={() => onSelectTemplate(tpl)}
+                className="group relative rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 p-3.5 sm:p-4 shadow-sm hover:shadow-2xl hover:shadow-orange-500/15 hover:border-orange-400/70 dark:hover:border-orange-500/60 transition-all cursor-pointer overflow-hidden"
+              >
+                {/* Live Scaled A4 Preview */}
+                <div className="relative h-[260px] sm:h-[300px] w-full rounded-xl bg-neutral-100 dark:bg-neutral-950 overflow-hidden border border-neutral-200/80 dark:border-neutral-800 flex justify-center pt-3">
+                  <div
+                    className="origin-top pointer-events-none select-none shadow-md scale-[0.30] sm:scale-[0.35]"
+                    style={{ width: '210mm', height: '297mm' }}
+                  >
+                    <ResumeRenderer
+                      templateId={tpl.id}
+                      resume={SAMPLE_RESUME}
+                      accentColor={tpl.defaultAccent}
+                      fontFamily={tpl.defaultFont}
+                      spacing="normal"
+                    />
+                  </div>
+
+                  {/* Hover Overlay CTA */}
+                  <div className="absolute inset-0 bg-neutral-950/0 group-hover:bg-neutral-950/40 transition-colors flex items-center justify-center">
+                    <span className="opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-neutral-950 text-xs font-bold shadow-xl">
+                      <span>Use This Template</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-orange-600" />
+                    </span>
+                  </div>
+                </div>
+
+                {/* Card Footer */}
+                <div className="mt-4 px-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display font-bold text-base text-neutral-900 dark:text-white">
+                      {tpl.name}
+                    </h3>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-orange-50 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 border border-orange-200/60 dark:border-orange-800/60">
+                      {tpl.badge}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                    {tpl.description}
+                  </p>
+                  <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500 mt-2">
+                    Best for: {tpl.bestFor}
+                  </p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* 3-Step How It Works */}
+        <section className="py-20 bg-white dark:bg-black/25 border-y border-neutral-200/70 dark:border-orange-950/40">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              className="text-center max-w-xl mx-auto mb-14"
+            >
+              <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
+                Simple Workflow
+              </span>
+              <h2 className="font-display text-3xl font-extrabold tracking-tight mt-2 text-neutral-950 dark:text-white">
+                From Blank Page to Hired in 3 Steps
+              </h2>
+            </motion.div>
+
+            <div className="relative grid md:grid-cols-3 gap-8">
+              {/* Connecting Line (Desktop) */}
+              <div className="hidden md:block absolute top-9 left-[16%] right-[16%] h-0.5 bg-gradient-to-r from-orange-500/20 via-orange-500/60 to-orange-500/20" />
+
+              {STEPS.map((step, idx) => (
+                <motion.div
+                  key={step.num}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.45, delay: idx * 0.12 }}
+                  className="relative flex flex-col items-center text-center p-6 rounded-2xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800"
+                >
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-600 to-orange-500 text-white font-display font-extrabold text-sm flex items-center justify-center shadow-lg shadow-orange-500/25 mb-4 relative z-10">
+                    {step.num}
+                  </div>
+                  <h3 className="font-display font-bold text-lg text-neutral-900 dark:text-white">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                    {step.description}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Features Grid */}
+        <section id="features" className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            className="text-center max-w-2xl mx-auto mb-12"
+          >
+            <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
+              Built for Speed & Privacy
+            </span>
+            <h2 className="font-display text-3xl font-extrabold tracking-tight mt-2 text-neutral-950 dark:text-white">
+              Everything You Need. Nothing You Don’t.
+            </h2>
+          </motion.div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {FEATURES.map((feat, idx) => {
+              const Icon = feat.icon;
+              return (
+                <motion.div
+                  key={feat.title}
+                  initial={{ opacity: 0, y: 18, scale: 0.98 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.4, delay: idx * 0.06 }}
+                  className="p-6 rounded-2xl bg-white dark:bg-[#1e1714]/80 dark:backdrop-blur-md border border-neutral-200/80 dark:border-orange-950/50 hover:border-orange-300 dark:hover:border-orange-700/70 transition-colors"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-950/70 text-orange-600 dark:text-orange-400 flex items-center justify-center mb-4">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="font-display font-bold text-base text-neutral-900 dark:text-white">
+                    {feat.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                    {feat.description}
+                  </p>
+                </motion.div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Resume Writing Tips / Best Practices */}
+        <section
+          id="guide"
+          className="py-20 bg-white dark:bg-black/25 border-y border-neutral-200/70 dark:border-orange-950/40"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10"
+            >
+              <div>
+                <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
+                  Resume Guide
+                </span>
+                <h2 className="font-display text-3xl font-extrabold tracking-tight mt-2 text-neutral-950 dark:text-white">
+                  Best Practices That Pass ATS & Impress Recruiters
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={onTrySample}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
+              >
+                <Wand2 className="w-4 h-4" />
+                <span>See these tips in action with Sample Data</span>
+              </button>
+            </motion.div>
+
+            <div className="grid sm:grid-cols-2 gap-6">
+              {RESUME_TIPS.map((tip, idx) => (
+                <motion.div
+                  key={tip.title}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.4, delay: idx * 0.08 }}
+                  className="p-6 rounded-2xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800"
+                >
+                  <div className="flex items-center gap-2.5 mb-2">
+                    <span className="w-6 h-6 rounded-full bg-orange-600 text-white text-xs font-bold flex items-center justify-center">
+                      {idx + 1}
+                    </span>
+                    <h3 className="font-display font-bold text-base text-neutral-900 dark:text-white">
+                      {tip.title}
+                    </h3>
+                  </div>
+                  <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed pl-8">
+                    {tip.description}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ Accordion */}
+        <section id="faq" className="py-20 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            className="text-center mb-10"
+          >
+            <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
+              FAQ
+            </span>
+            <h2 className="font-display text-3xl font-extrabold tracking-tight mt-2 text-neutral-950 dark:text-white">
+              Frequently Asked Questions
+            </h2>
+          </motion.div>
+
+          <div className="space-y-3">
+            {FAQ_ITEMS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div
+                  key={item.q}
+                  className="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/90 dark:border-neutral-800 overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                    className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left font-semibold text-sm sm:text-base text-neutral-900 dark:text-white cursor-pointer"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-neutral-400 shrink-0 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-orange-500' : ''
+                      }`}
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.22 }}
+                        className="overflow-hidden"
+                      >
+                        <p className="px-5 pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                          {item.a}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Bottom CTA */}
+        <section className="pb-20 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
+          <div className="rounded-3xl bg-gradient-to-br from-neutral-950 via-neutral-900 to-orange-950 border border-orange-500/25 p-8 sm:p-12 text-center text-white shadow-2xl shadow-neutral-950/25">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold">
+              Ready to Build Your Next Opportunity?
+            </h2>
+            <p className="mt-3 text-neutral-300 text-sm sm:text-base max-w-xl mx-auto">
+              Start from scratch or load our sample senior engineer resume to test all 6 templates in seconds.
+            </p>
+            <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={onStartBuilder}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-sm shadow-lg shadow-orange-600/30 transition-colors cursor-pointer"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Create Resume Now</span>
+              </button>
+              <button
+                type="button"
+                onClick={onTrySample}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-sm backdrop-blur-sm border border-white/20 transition-colors cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Load Sample Resume</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-neutral-200 dark:border-orange-950/50 py-8 px-4 sm:px-6 lg:px-8 bg-white/60 dark:bg-black/35">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="flex items-center gap-2 font-semibold text-neutral-800 dark:text-neutral-200">
+            <FileText className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+            <span>Resumova</span>
+            <span className="font-normal text-neutral-400">· 100% Client-Side Resume Builder</span>
+          </div>
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              onClick={() => setPolicyModal('about')}
+              className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+            >
+              About
+            </button>
+            <button
+              type="button"
+              onClick={() => setPolicyModal('privacy')}
+              className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+            <button
+              type="button"
+              onClick={onStartBuilder}
+              className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+            >
+              Open Builder
+            </button>
+          </div>
+        </div>
+      </footer>
+
+      <InfoModal mode={policyModal} onClose={() => setPolicyModal(null)} />
+
+      {/* Back to Top Button */}
+      <AnimatePresence>
+        {showBackToTop && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, y: 16, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.9 }}
+            transition={{ duration: 0.2 }}
+            onClick={scrollToTop}
+            aria-label="Back to top"
+            title="Back to top"
+            className="no-print fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 p-3 rounded-full bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 text-white shadow-xl shadow-orange-600/35 border border-orange-400/30 hover:-translate-y-0.5 transition-all cursor-pointer"
+          >
+            <ArrowUp className="w-5 h-5" />
+          </motion.button>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

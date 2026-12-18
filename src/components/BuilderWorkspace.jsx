@@ -1,0 +1,350 @@
+import { useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  Check,
+  Download,
+  Edit3,
+  Eye,
+  FileJson,
+  LayoutTemplate,
+  Moon,
+  MoreVertical,
+  RotateCcw,
+  Sparkles,
+  Sun,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import EditorPanel from './EditorPanel';
+import PreviewPanel from './PreviewPanel';
+import TemplateDrawer from './TemplateDrawer';
+import ResumeRenderer from '../templates/ResumeRenderer';
+import { TEMPLATES } from '../data/resumeData';
+
+export default function BuilderWorkspace({
+  resume,
+  settings,
+  theme,
+  canUndo,
+  savedAt,
+  onToggleTheme,
+  onBackHome,
+  onChangeResume,
+  onUpdateSettings,
+  onLoadSample,
+  onClearResume,
+  onUndo,
+  onExportJSON,
+  onImportJSON,
+  onNotify,
+}) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
+  const fileInputRef = useRef(null);
+
+  const activeTemplate = TEMPLATES.find((t) => t.id === settings.templateId) || TEMPLATES[1];
+
+  const handlePrintPDF = () => {
+    const prevTitle = document.title;
+    const cleanTitle = (resume.meta?.title || resume.personal?.fullName || 'Resume').trim();
+    document.title = cleanTitle;
+    onNotify('Opening print dialog — choose "Save as PDF" (A4, Margins: None)');
+    setTimeout(() => {
+      window.print();
+      document.title = prevTitle;
+    }, 120);
+  };
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      onImportJSON(text);
+    } catch {
+      onNotify('Could not parse JSON file. Please select a valid Resumova backup.', 'info');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  return (
+    <div className="h-screen flex flex-col bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 overflow-hidden">
+      {/* Top Action Bar */}
+      <header className="no-print h-14 shrink-0 px-3 sm:px-5 bg-white/90 dark:bg-[#2a1107]/75 backdrop-blur-xl border-b border-neutral-200 dark:border-orange-900/40 flex items-center justify-between gap-2 z-30">
+        {/* Left: Back + Editable Title + Saved Locally */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="p-2 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200/80 dark:border-orange-900/40 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer shrink-0"
+            title="Back to Home"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+
+          <input
+            type="text"
+            value={resume.meta?.title || ''}
+            onChange={(e) =>
+              onChangeResume({
+                ...resume,
+                meta: { ...resume.meta, title: e.target.value },
+              })
+            }
+            placeholder="Untitled Resume"
+            aria-label="Resume name"
+            className="font-display font-bold text-xs sm:text-sm bg-transparent border border-transparent hover:border-neutral-200 dark:hover:border-neutral-700 focus:border-orange-500 rounded-lg px-1.5 sm:px-2 py-1 text-neutral-900 dark:text-white focus:outline-none w-28 sm:w-44 md:w-52 truncate"
+          />
+
+          <span className="hidden xl:inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full shrink-0">
+            <Check className="w-3 h-3" />
+            <span>Saved locally{savedAt ? ` · ${savedAt}` : ''}</span>
+          </span>
+        </div>
+
+        {/* Right: Actions */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={onLoadSample}
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-orange-700 dark:text-orange-300 bg-orange-50 dark:bg-orange-950/70 border border-orange-200/70 dark:border-orange-800/60 hover:bg-orange-100 dark:hover:bg-orange-900/70 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
+            title="Load Sample Data"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">Load Sample</span>
+          </button>
+
+          {canUndo ? (
+            <button
+              type="button"
+              onClick={onUndo}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200/70 dark:border-amber-800/60 hover:bg-amber-100 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
+              title="Undo Clear / Restore Previous"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Undo</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onClearResume}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/70 dark:bg-neutral-900/70 border border-neutral-200/80 dark:border-orange-900/35 text-neutral-600 dark:text-neutral-200 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
+              title="Clear All Fields"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">Clear</span>
+            </button>
+          )}
+
+          {/* Export / Import JSON */}
+          <button
+            type="button"
+            onClick={onExportJSON}
+            className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/70 dark:bg-neutral-900/70 border border-neutral-200/80 dark:border-orange-900/35 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
+            title="Export JSON Backup"
+          >
+            <FileJson className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Export JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/70 dark:bg-neutral-900/70 border border-neutral-200/80 dark:border-orange-900/35 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
+            title="Import JSON Backup"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span className="hidden xl:inline">Import</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+
+          {/* Template Switcher Drawer */}
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-orange-900/40 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
+          >
+            <LayoutTemplate className="w-3.5 h-3.5 text-orange-500" />
+            <span className="hidden sm:inline">{activeTemplate.name}</span>
+          </button>
+
+          {/* Theme Toggle */}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="p-2 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-orange-900/40 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
+            aria-label="Toggle theme"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+
+          {/* Prominent Download PDF */}
+          <button
+            type="button"
+            onClick={handlePrintPDF}
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/35 hover:shadow-xl hover:shadow-orange-500/45 transition-all cursor-pointer shrink-0"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Download PDF</span>
+            <span className="sm:hidden">PDF</span>
+          </button>
+
+          {/* Mobile / Tablet Overflow Actions Menu */}
+          <div className="relative md:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="p-2 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-orange-900/40 text-neutral-600 dark:text-neutral-200 shadow-sm cursor-pointer"
+              aria-label="More actions"
+            >
+              <MoreVertical className="w-4 h-4" />
+            </button>
+
+            <AnimatePresence>
+              {mobileMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setMobileMenuOpen(false)}
+                  />
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 6 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 6 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-[#1e1714] border border-neutral-200 dark:border-orange-900/50 shadow-2xl p-1.5 z-50 space-y-0.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onLoadSample();
+                        setMobileMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/50 flex items-center gap-2 cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Load Sample Data</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onExportJSON();
+                        setMobileMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center gap-2 cursor-pointer"
+                    >
+                      <FileJson className="w-3.5 h-3.5" />
+                      <span>Export JSON</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        fileInputRef.current?.click();
+                      }}
+                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center gap-2 cursor-pointer"
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>Import JSON</span>
+                    </button>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Split-Screen Workspace */}
+      <div className="no-print flex-1 flex overflow-hidden relative">
+        {/* Left Editor Panel */}
+        <div
+          className={`${
+            mobileTab === 'edit' ? 'flex' : 'hidden'
+          } lg:flex w-full lg:w-auto h-full`}
+        >
+          <EditorPanel resume={resume} onChange={onChangeResume} />
+        </div>
+
+        {/* Right Live Preview Panel */}
+        <div
+          className={`${
+            mobileTab === 'preview' ? 'flex' : 'hidden'
+          } lg:flex flex-1 h-full overflow-hidden`}
+        >
+          <PreviewPanel
+            resume={resume}
+            settings={settings}
+            onUpdateSettings={onUpdateSettings}
+          />
+        </div>
+
+        {/* Mobile Floating Edit vs Preview Toggle */}
+        <div className="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 p-1 rounded-full bg-neutral-900/95 dark:bg-neutral-800/95 backdrop-blur-md border border-neutral-700/70 shadow-2xl flex items-center gap-1">
+          {[
+            { id: 'edit', label: 'Edit', icon: Edit3 },
+            { id: 'preview', label: 'Preview', icon: Eye },
+          ].map((tab) => {
+            const active = mobileTab === tab.id;
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setMobileTab(tab.id)}
+                className={`relative px-4 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  active ? 'text-white' : 'text-neutral-300'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-tab-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-600 to-orange-500"
+                  />
+                )}
+                <Icon className="w-3.5 h-3.5 relative z-10" />
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Template Switcher Drawer */}
+      <TemplateDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        activeTemplateId={settings.templateId}
+        onSelectTemplate={(tpl) => {
+          onUpdateSettings({
+            templateId: tpl.id,
+            accentColor: tpl.defaultAccent,
+            fontFamily: tpl.defaultFont,
+          });
+          onNotify(`Switched to ${tpl.name} template`);
+        }}
+      />
+
+      {/* Dedicated Print-Only Container for Exact A4 Vector PDF Export */}
+      <div className="hidden print-only-container">
+        <ResumeRenderer
+          templateId={settings.templateId}
+          resume={resume}
+          accentColor={settings.accentColor}
+          fontFamily={settings.fontFamily}
+          spacing={settings.spacing}
+        />
+      </div>
+    </div>
+  );
+}
