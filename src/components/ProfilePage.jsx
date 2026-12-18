@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { readAndCompressImage } from '../utils/imageResize';
+import { useScrollLock } from '../utils/useScrollLock';
 import UserMenu from './UserMenu';
 
 export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashboard, onNotify, onProfileDeleted }) {
@@ -35,10 +37,12 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
 
   const [savingDetails, setSavingDetails] = useState(false);
   const [savingPwd, setSavingPwd] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  useScrollLock(deleteDialogOpen);
 
   const fileRef = useRef(null);
 
@@ -101,8 +105,7 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
       await changePassword(newPassword);
       setNewPassword('');
       setConfirmPassword('');
-      setSuccessMsg('Password changed successfully!');
-      onNotify?.('Password updated!');
+      onNotify?.('Password updated successfully!');
     } catch (err) {
       setError(err.message || 'Could not change password.');
     } finally {
@@ -159,25 +162,37 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        {/* Page Heading with Back Icon beside it */}
-        <div className="mb-8 flex items-start gap-3">
-          <button
-            type="button"
-            onClick={onBack}
-            className="mt-0.5 p-2 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200/80 dark:border-orange-900/40 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer shrink-0"
-            aria-label="Back"
-            title="Back"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-neutral-950 dark:text-white">
-              Edit Profile &amp; Account
-            </h1>
-            <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-              Update your photo, personal details, password, or manage account deletion.
-            </p>
+        {/* Page Heading with Back Icon beside it & Save Button on Right */}
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <button
+              type="button"
+              onClick={onBack}
+              className="mt-0.5 p-2 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200/80 dark:border-orange-900/40 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer shrink-0"
+              aria-label="Back"
+              title="Back"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div>
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-neutral-950 dark:text-white">
+                Edit Profile &amp; Account
+              </h1>
+              <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
+                Update your photo, personal details, password, or manage account deletion.
+              </p>
+            </div>
           </div>
+
+          <button
+            type="submit"
+            form="profile-details-form"
+            disabled={savingDetails}
+            className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/30 hover:shadow-xl transition-all cursor-pointer disabled:opacity-60 shrink-0"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{savingDetails ? 'Saving...' : 'Save Profile Details'}</span>
+          </button>
         </div>
 
         <div className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-6 sm:p-8 space-y-7">
@@ -194,7 +209,7 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
           )}
 
           {/* Section 1: Photo & Profile Details */}
-          <form onSubmit={handleSaveDetails} className="space-y-4">
+          <form id="profile-details-form" onSubmit={handleSaveDetails} className="space-y-4">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 border-2 border-orange-500/50 flex items-center justify-center shrink-0">
                 {avatarUrl ? (
@@ -266,15 +281,6 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
                 </div>
               </div>
             </div>
-
-            <button
-              type="submit"
-              disabled={savingDetails}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-md shadow-orange-600/25 cursor-pointer disabled:opacity-60"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>{savingDetails ? 'Saving...' : 'Save Profile Details'}</span>
-            </button>
           </form>
 
           {/* Section 2: Change Password */}
@@ -331,39 +337,69 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
               <p className="text-xs text-rose-700/80 dark:text-rose-300/80">
                 Permanently remove your profile and saved resumes from this account. This cannot be undone.
               </p>
-              {!confirmDelete ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete Profile</span>
-                </button>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    disabled={deleting}
-                    onClick={handleDeleteAccount}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-700 hover:bg-rose-600 text-white cursor-pointer disabled:opacity-60"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>{deleting ? 'Deleting...' : 'Confirm Permanent Delete'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(false)}
-                    className="px-3 py-2 rounded-xl text-xs font-semibold border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => setDeleteDialogOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete Profile</span>
+              </button>
             </div>
           </div>
         </div>
       </main>
+
+      {/* Delete Profile Confirmation Dialog Box */}
+      <AnimatePresence>
+        {deleteDialogOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+            onClick={() => !deleting && setDeleteDialogOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0, y: 10 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0, y: 6 }}
+              transition={{ duration: 0.18 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#1a1411] border border-neutral-200 dark:border-rose-900/50 p-6 shadow-2xl space-y-4"
+            >
+              <div className="flex items-center gap-2.5 text-rose-600 dark:text-rose-400">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h3 className="font-display font-bold text-lg text-neutral-950 dark:text-white">
+                  Delete Profile?
+                </h3>
+              </div>
+              <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
+                Are you sure you want to permanently delete your profile and all saved resumes? This action cannot be undone.
+              </p>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setDeleteDialogOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={handleDeleteAccount}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer disabled:opacity-60"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{deleting ? 'Deleting...' : 'Confirm Delete'}</span>
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

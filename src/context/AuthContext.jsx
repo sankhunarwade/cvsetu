@@ -313,10 +313,20 @@ export function AuthProvider({ children }) {
     }
     if (!supabase) {
       const accounts = loadLocalAccounts();
-      if (!accounts.some((a) => a.id === user.id)) {
-        throw new Error('Password cannot be changed for social demo accounts.');
+      if (accounts.some((a) => a.id === user.id)) {
+        saveLocalAccounts(accounts.map((a) => (a.id === user.id ? { ...a, password: newPassword } : a)));
+      } else {
+        saveLocalAccounts([
+          ...accounts,
+          {
+            id: user.id,
+            fullName: user.user_metadata?.full_name || 'Resumova User',
+            email: user.email || '',
+            password: newPassword,
+            avatarUrl: user.user_metadata?.avatar_url || '',
+          },
+        ]);
       }
-      saveLocalAccounts(accounts.map((a) => (a.id === user.id ? { ...a, password: newPassword } : a)));
       return;
     }
     const { error } = await supabase.auth.updateUser({ password: newPassword });
