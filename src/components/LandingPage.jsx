@@ -123,7 +123,7 @@ export default function LandingPage({
   const visibleTemplates = filterTemplatesByCategory(activeCategory);
 
   return (
-    <div className="min-h-screen w-full overflow-x-hidden flex flex-col bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 transition-colors">
+    <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 transition-colors">
       <Navbar
         theme={theme}
         activeTab={activePage}
