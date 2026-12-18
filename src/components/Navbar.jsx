@@ -3,11 +3,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
 
 const NAV_TABS = [
-  { id: 'top', label: 'Home', href: '#top' },
-  { id: 'templates', label: 'Templates', href: '#templates' },
-  { id: 'features', label: 'Features', href: '#features' },
-  { id: 'guide', label: 'Resume Guide', href: '#guide' },
-  { id: 'faq', label: 'FAQ', href: '#faq' },
+  { id: 'home', label: 'Home' },
+  { id: 'templates', label: 'Templates' },
+  { id: 'features', label: 'Features' },
+  { id: 'guide', label: 'Resume Guide' },
+  { id: 'faq', label: 'FAQ' },
 ];
 
 export default function Navbar({ theme, activeTab, onSelectTab, onToggleTheme, onStartBuilder }) {
@@ -22,10 +22,10 @@ export default function Navbar({ theme, activeTab, onSelectTab, onToggleTheme, o
     <header className="no-print sticky top-0 z-40 w-full backdrop-blur-xl bg-white/85 dark:bg-[#2a1107]/75 border-b border-neutral-200/80 dark:border-orange-900/35">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
-        <a
-          href="#top"
-          onClick={() => handleTabClick('top')}
-          className="flex items-center gap-2 sm:gap-2.5 group shrink-0"
+        <button
+          type="button"
+          onClick={() => handleTabClick('home')}
+          className="flex items-center gap-2 sm:gap-2.5 group shrink-0 cursor-pointer"
         >
           <img
             src="/logo.png"
@@ -35,18 +35,18 @@ export default function Navbar({ theme, activeTab, onSelectTab, onToggleTheme, o
           <span className="font-display font-bold text-base sm:text-lg tracking-tight text-neutral-950 dark:text-white">
             Resumova
           </span>
-        </a>
+        </button>
 
         {/* Desktop Nav Tabs with Animated Selection */}
         <nav className="hidden md:flex items-center gap-1.5 text-sm font-medium">
           {NAV_TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
-              <a
+              <button
                 key={tab.id}
-                href={tab.href}
+                type="button"
                 onClick={() => handleTabClick(tab.id)}
-                className={`relative px-3.5 py-1.5 rounded-full transition-colors ${
+                className={`relative px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${
                   isActive
                     ? 'text-white font-semibold'
                     : 'text-neutral-600 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400'
@@ -60,7 +60,7 @@ export default function Navbar({ theme, activeTab, onSelectTab, onToggleTheme, o
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>
-              </a>
+              </button>
             );
           })}
         </nav>
@@ -113,18 +113,18 @@ export default function Navbar({ theme, activeTab, onSelectTab, onToggleTheme, o
               {NAV_TABS.map((tab) => {
                 const isActive = activeTab === tab.id;
                 return (
-                  <a
+                  <button
                     key={tab.id}
-                    href={tab.href}
+                    type="button"
                     onClick={() => handleTabClick(tab.id)}
-                    className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-sm'
                         : 'text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-orange-950/40'
                     }`}
                   >
                     {tab.label}
-                  </a>
+                  </button>
                 );
               })}
             </div>
