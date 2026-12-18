@@ -6,26 +6,24 @@ import ResumeRenderer from '../templates/ResumeRenderer';
 
 const DRAWER_TABS = [
   { id: 'all', label: `All (${TEMPLATES.length})` },
-  { id: 'ats', label: 'ATS / No Photo' },
+  { id: 'free', label: 'Free' },
+  { id: 'premium', label: 'Premium (₹30)' },
   { id: 'photo', label: 'With Photo' },
-  { id: 'creative', label: 'Creative & Editorial' },
+  { id: 'ats', label: 'ATS Friendly' },
 ];
 
 export default function TemplateDrawer({ open, onClose, activeTemplateId, onSelectTemplate }) {
   const [filter, setFilter] = useState('all');
 
   const filteredTemplates =
-    filter === 'ats'
-      ? TEMPLATES.filter((t) => !t.supportsPhoto)
+    filter === 'free'
+      ? TEMPLATES.filter((t) => !t.isPremium)
+      : filter === 'premium'
+      ? TEMPLATES.filter((t) => t.isPremium)
       : filter === 'photo'
       ? TEMPLATES.filter((t) => t.supportsPhoto)
-      : filter === 'creative'
-      ? TEMPLATES.filter(
-          (t) =>
-            t.category === 'creative' ||
-            t.id === 'nordic-two-column' ||
-            t.id === 'creative-diagonal-accent'
-        )
+      : filter === 'ats'
+      ? TEMPLATES.filter((t) => !t.supportsPhoto)
       : TEMPLATES;
 
   return (
@@ -123,11 +121,17 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
                           spacing="normal"
                         />
                       </div>
-                      {tpl.supportsPhoto && (
-                        <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-neutral-900/80 text-white text-[9px] font-semibold inline-flex items-center gap-1">
-                          <Camera className="w-2.5 h-2.5 text-orange-400" />
-                          Photo
+                      {tpl.isPremium ? (
+                        <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-gradient-to-r from-orange-500 to-amber-500 text-white text-[9px] font-bold shadow">
+                          PRO • ₹30
                         </span>
+                      ) : (
+                        tpl.supportsPhoto && (
+                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-neutral-900/80 text-white text-[9px] font-semibold inline-flex items-center gap-1">
+                            <Camera className="w-2.5 h-2.5 text-orange-400" />
+                            Photo
+                          </span>
+                        )
                       )}
                       {isActive && (
                         <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-orange-600 text-white flex items-center justify-center shadow">

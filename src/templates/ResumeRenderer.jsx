@@ -12,6 +12,12 @@ import CreativeDiagonalAccent from './CreativeDiagonalAccent';
 import TimelineFlow from './TimelineFlow';
 import SwissGridEditorial from './SwissGridEditorial';
 import CompactMetricsMatrix from './CompactMetricsMatrix';
+import ApexExecutiveGold from './ApexExecutiveGold';
+import ObsidianStudioPhoto from './ObsidianStudioPhoto';
+import FaangImpactPro from './FaangImpactPro';
+import CSuitePrestige from './CSuitePrestige';
+import StartupFounderPitch from './StartupFounderPitch';
+import CreativePortfolioPhoto from './CreativePortfolioPhoto';
 
 const TEMPLATE_MAP = {
   'minimalist-ats': MinimalistATS,
@@ -28,6 +34,12 @@ const TEMPLATE_MAP = {
   'timeline-flow': TimelineFlow,
   'swiss-grid-editorial': SwissGridEditorial,
   'compact-metrics-matrix': CompactMetricsMatrix,
+  'apex-executive-gold': ApexExecutiveGold,
+  'obsidian-studio-photo': ObsidianStudioPhoto,
+  'faang-impact-pro': FaangImpactPro,
+  'c-suite-prestige': CSuitePrestige,
+  'startup-founder-pitch': StartupFounderPitch,
+  'creative-portfolio-photo': CreativePortfolioPhoto,
 };
 
 export default function ResumeRenderer({ templateId, resume, accentColor, fontFamily, spacing }) {

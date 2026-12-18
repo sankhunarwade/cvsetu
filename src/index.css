@@ -31,11 +31,11 @@
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Warm Ember-to-Charcoal Atmospheric Background (Dark Theme) */
+/* Deep Obsidian + Orange-Amber Atmospheric Background (Dark Theme) */
 .dark .bg-ember-surface {
-  background-color: #151210;
+  background-color: #09090b;
   background-image:
-    radial-gradient(115% 65% at 50% 0%, rgba(168, 46, 6, 0.92) 0%, rgba(92, 25, 6, 0.72) 38%, rgba(28, 22, 19, 0.95) 72%, #151210 100%);
+    radial-gradient(110% 55% at 50% 0%, rgba(249, 115, 22, 0.22) 0%, rgba(17, 17, 19, 0.92) 48%, #09090b 100%);
   background-attachment: fixed;
 }
 

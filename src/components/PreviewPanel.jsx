@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Maximize2, Palette, Type, AlignJustify } from 'lucide-react';
+import { Crown, Maximize2, Palette, Type, AlignJustify } from 'lucide-react';
 import { ACCENT_COLORS, FONT_OPTIONS, SPACING_OPTIONS } from '../data/resumeData';
 import ResumeRenderer from '../templates/ResumeRenderer';
 
-export default function PreviewPanel({ resume, settings, onUpdateSettings }) {
+export default function PreviewPanel({
+  resume,
+  settings,
+  onUpdateSettings,
+  isLockedPremium = false,
+  onUnlockClick,
+}) {
   const containerRef = useRef(null);
   const [zoomMode, setZoomMode] = useState('fit'); // 'fit' | '0.75' | '1'
   const [fitScale, setFitScale] = useState(0.72);
@@ -118,6 +124,23 @@ export default function PreviewPanel({ resume, settings, onUpdateSettings }) {
         </div>
       </div>
 
+      {/* Locked PRO Unlock Banner */}
+      {isLockedPremium && (
+        <div className="mb-4 px-4 py-2 rounded-xl bg-gradient-to-r from-neutral-950 via-[#18181b] to-orange-950/80 border border-orange-500/40 text-white shadow-lg flex flex-wrap items-center justify-center gap-3">
+          <span className="text-xs font-medium text-neutral-200 flex items-center gap-1.5">
+            <Crown className="w-4 h-4 text-orange-400" />
+            <span>Previewing <strong>PRO Template</strong> (Watermarked)</span>
+          </span>
+          <button
+            type="button"
+            onClick={onUnlockClick}
+            className="px-3 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white shadow cursor-pointer"
+          >
+            Unlock for ₹30
+          </button>
+        </div>
+      )}
+
       {/* Scaled A4 Sheet Wrapper */}
       <div
         className="relative transition-all duration-200"
@@ -127,7 +150,7 @@ export default function PreviewPanel({ resume, settings, onUpdateSettings }) {
         }}
       >
         <div
-          className="origin-top-left shadow-2xl shadow-slate-950/15 dark:shadow-black/50 rounded-sm overflow-hidden bg-white"
+          className="origin-top-left shadow-2xl shadow-slate-950/15 dark:shadow-black/50 rounded-sm overflow-hidden bg-white relative"
           style={{
             transform: `scale(${scale})`,
             width: '210mm',
@@ -150,6 +173,20 @@ export default function PreviewPanel({ resume, settings, onUpdateSettings }) {
               />
             </motion.div>
           </AnimatePresence>
+
+          {/* Translucent PRO Preview Watermark */}
+          {isLockedPremium && (
+            <div className="pointer-events-none select-none absolute inset-0 flex flex-col items-center justify-center gap-24 overflow-hidden">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="-rotate-30 text-[34px] font-black uppercase tracking-[0.22em] text-orange-600/15 whitespace-nowrap"
+                >
+                  Resumova PRO Preview
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

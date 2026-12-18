@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
+import { FolderKanban, LogIn, Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
+import { useAuth } from '../context/useAuth';
 
 const NAV_TABS = [
   { id: 'home', label: 'Home' },
@@ -10,7 +11,16 @@ const NAV_TABS = [
   { id: 'faq', label: 'FAQ' },
 ];
 
-export default function Navbar({ theme, activeTab, onSelectTab, onToggleTheme, onStartBuilder }) {
+export default function Navbar({
+  theme,
+  activeTab,
+  onSelectTab,
+  onToggleTheme,
+  onStartBuilder,
+  onOpenAuth,
+  onOpenDashboard,
+}) {
+  const { user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleTabClick = (id) => {
@@ -67,6 +77,26 @@ export default function Navbar({ theme, activeTab, onSelectTab, onToggleTheme, o
 
         {/* Actions */}
         <div className="flex items-center gap-2">
+          {user ? (
+            <button
+              type="button"
+              onClick={onOpenDashboard}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-orange-500/30 bg-white/80 dark:bg-neutral-900/80 text-neutral-800 dark:text-neutral-200 hover:border-orange-500 shadow-sm cursor-pointer"
+            >
+              <FolderKanban className="w-3.5 h-3.5 text-orange-500" />
+              <span>My Resumes</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-neutral-900/80 text-neutral-700 dark:text-neutral-200 hover:border-orange-500 shadow-sm cursor-pointer"
+            >
+              <LogIn className="w-3.5 h-3.5 text-orange-500" />
+              <span>Sign In</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleTheme}
@@ -127,6 +157,31 @@ export default function Navbar({ theme, activeTab, onSelectTab, onToggleTheme, o
                   </button>
                 );
               })}
+              {user ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenDashboard();
+                  }}
+                  className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-orange-500 hover:bg-orange-950/30 flex items-center gap-2 cursor-pointer"
+                >
+                  <FolderKanban className="w-4 h-4" />
+                  <span>My Resumes</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAuth();
+                  }}
+                  className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-orange-500 hover:bg-orange-950/30 flex items-center gap-2 cursor-pointer"
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span>Sign In / Sign Up</span>
+                </button>
+              )}
             </div>
           </motion.nav>
         )}

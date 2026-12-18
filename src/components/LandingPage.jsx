@@ -24,22 +24,17 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 const TEMPLATE_CATEGORIES = [
   { id: 'all', label: `All (${TEMPLATES.length})` },
-  { id: 'ats', label: 'ATS / No Photo' },
+  { id: 'free', label: 'Free' },
+  { id: 'premium', label: 'Premium (₹30)' },
   { id: 'photo', label: 'With Photo' },
-  { id: 'creative', label: 'Creative & Editorial' },
+  { id: 'ats', label: 'ATS Friendly' },
 ];
 
 function filterTemplatesByCategory(categoryId) {
-  if (categoryId === 'ats') return TEMPLATES.filter((t) => !t.supportsPhoto);
+  if (categoryId === 'free') return TEMPLATES.filter((t) => !t.isPremium);
+  if (categoryId === 'premium') return TEMPLATES.filter((t) => t.isPremium);
   if (categoryId === 'photo') return TEMPLATES.filter((t) => t.supportsPhoto);
-  if (categoryId === 'creative') {
-    return TEMPLATES.filter(
-      (t) =>
-        t.category === 'creative' ||
-        t.id === 'nordic-two-column' ||
-        t.id === 'creative-diagonal-accent'
-    );
-  }
+  if (categoryId === 'ats') return TEMPLATES.filter((t) => !t.supportsPhoto);
   return TEMPLATES;
 }
 
@@ -100,6 +95,8 @@ export default function LandingPage({
   onStartBuilder,
   onTrySample,
   onSelectTemplate,
+  onOpenAuth,
+  onOpenDashboard,
 }) {
   const [activePage, setActivePage] = useState('home'); // 'home' | 'templates' | 'features' | 'guide' | 'faq'
   const [activeCategory, setActiveCategory] = useState('all');
@@ -134,6 +131,8 @@ export default function LandingPage({
         onSelectTab={navigateToPage}
         onToggleTheme={onToggleTheme}
         onStartBuilder={onStartBuilder}
+        onOpenAuth={onOpenAuth}
+        onOpenDashboard={onOpenDashboard}
       />
 
       <main className="flex-1">
@@ -245,7 +244,7 @@ export default function LandingPage({
                   Template Gallery
                 </span>
                 <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-2 text-neutral-950 dark:text-white">
-                  14 Distinct, ATS-Friendly Designs
+                  {TEMPLATES.length} Distinct, ATS-Friendly Designs
                 </h1>
                 <p className="mt-3 text-neutral-600 dark:text-neutral-400 text-sm sm:text-base">
                   Click any template to launch the builder with that design pre-selected. Switch anytime without losing a single word.
@@ -320,7 +319,13 @@ export default function LandingPage({
                         <h3 className="font-display font-bold text-base text-neutral-900 dark:text-white">
                           {tpl.name}
                         </h3>
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-orange-50 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 border border-orange-200/60 dark:border-orange-800/60">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                            tpl.isPremium
+                              ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm shadow-orange-500/30'
+                              : 'bg-orange-50 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 border border-orange-200/60 dark:border-orange-800/60'
+                          }`}
+                        >
                           {tpl.badge}
                         </span>
                       </div>

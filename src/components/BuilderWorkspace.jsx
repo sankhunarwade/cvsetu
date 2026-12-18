@@ -3,10 +3,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   Check,
+  Cloud,
+  Crown,
   Download,
   Edit3,
   Eye,
   FileJson,
+  FileText,
   LayoutTemplate,
   Moon,
   MoreVertical,
@@ -21,6 +24,8 @@ import PreviewPanel from './PreviewPanel';
 import TemplateDrawer from './TemplateDrawer';
 import ResumeRenderer from '../templates/ResumeRenderer';
 import { TEMPLATES } from '../data/resumeData';
+import { useAuth } from '../context/useAuth';
+import { exportResumeDOCX } from '../utils/docxExport';
 
 export default function BuilderWorkspace({
   resume,
@@ -28,6 +33,7 @@ export default function BuilderWorkspace({
   theme,
   canUndo,
   savedAt,
+  isSavingCloud = false,
   onToggleTheme,
   onBackHome,
   onChangeResume,
@@ -37,16 +43,25 @@ export default function BuilderWorkspace({
   onUndo,
   onExportJSON,
   onImportJSON,
+  onSaveToCloud,
+  onRequireAuth,
+  onUnlockTemplate,
   onNotify,
 }) {
+  const { user, isTemplateUnlocked } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
   const fileInputRef = useRef(null);
 
   const activeTemplate = TEMPLATES.find((t) => t.id === settings.templateId) || TEMPLATES[1];
+  const isLockedPremium = Boolean(activeTemplate.isPremium && !isTemplateUnlocked(activeTemplate.id));
 
   const handlePrintPDF = () => {
+    if (isLockedPremium) {
+      onUnlockTemplate(activeTemplate);
+      return;
+    }
     const prevTitle = document.title;
     const cleanTitle = (resume.meta?.title || resume.personal?.fullName || 'Resume').trim();
     document.title = cleanTitle;
@@ -55,6 +70,19 @@ export default function BuilderWorkspace({
       window.print();
       document.title = prevTitle;
     }, 120);
+  };
+
+  const handleDownloadDOCX = async () => {
+    if (!user) {
+      onRequireAuth('Sign in to download editable Word (.docx) resumes', 'docx');
+      return;
+    }
+    if (isLockedPremium) {
+      onUnlockTemplate(activeTemplate);
+      return;
+    }
+    await exportResumeDOCX(resume, settings.accentColor);
+    onNotify('Resume exported as editable Word (.docx)!');
   };
 
   const handleFileChange = async (e) => {
@@ -187,15 +215,38 @@ export default function BuilderWorkspace({
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
-          {/* Prominent Download PDF */}
+          {/* Save to Cloud */}
+          <button
+            type="button"
+            onClick={onSaveToCloud}
+            disabled={isSavingCloud}
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-orange-900/40 text-neutral-700 dark:text-neutral-200 hover:border-orange-500 shadow-sm transition-all cursor-pointer disabled:opacity-60"
+            title={user ? 'Save to Supabase Cloud' : 'Sign in to save to cloud'}
+          >
+            <Cloud className="w-3.5 h-3.5 text-orange-500" />
+            <span className="hidden lg:inline">{isSavingCloud ? 'Saving...' : user ? 'Save Cloud' : 'Save to Cloud'}</span>
+          </button>
+
+          {/* Download DOCX */}
+          <button
+            type="button"
+            onClick={handleDownloadDOCX}
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-orange-900/40 text-neutral-700 dark:text-neutral-200 hover:border-orange-500 shadow-sm transition-all cursor-pointer"
+            title="Download editable Word (.docx)"
+          >
+            <FileText className="w-3.5 h-3.5 text-orange-500" />
+            <span className="hidden md:inline">DOCX</span>
+          </button>
+
+          {/* Prominent Download PDF / Unlock */}
           <button
             type="button"
             onClick={handlePrintPDF}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/35 hover:shadow-xl hover:shadow-orange-500/45 transition-all cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-400 hover:to-amber-400 shadow-lg shadow-orange-600/35 hover:shadow-xl hover:shadow-orange-500/45 transition-all cursor-pointer shrink-0"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Download PDF</span>
-            <span className="sm:hidden">PDF</span>
+            {isLockedPremium ? <Crown className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{isLockedPremium ? 'Unlock ₹30' : 'Download PDF'}</span>
+            <span className="sm:hidden">{isLockedPremium ? '₹30' : 'PDF'}</span>
           </button>
 
           {/* Mobile / Tablet Overflow Actions Menu */}
@@ -223,6 +274,28 @@ export default function BuilderWorkspace({
                     transition={{ duration: 0.15 }}
                     className="absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-[#1e1714] border border-neutral-200 dark:border-orange-900/50 shadow-2xl p-1.5 z-50 space-y-0.5"
                   >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSaveToCloud();
+                        setMobileMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center gap-2 cursor-pointer"
+                    >
+                      <Cloud className="w-3.5 h-3.5 text-orange-500" />
+                      <span>Save to Cloud</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        handleDownloadDOCX();
+                      }}
+                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center gap-2 cursor-pointer"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-orange-500" />
+                      <span>Download DOCX</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -285,6 +358,8 @@ export default function BuilderWorkspace({
             resume={resume}
             settings={settings}
             onUpdateSettings={onUpdateSettings}
+            isLockedPremium={isLockedPremium}
+            onUnlockClick={() => onUnlockTemplate(activeTemplate)}
           />
         </div>
 

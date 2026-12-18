@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import LandingPage from './components/LandingPage';
 import BuilderWorkspace from './components/BuilderWorkspace';
+import DashboardPage from './components/DashboardPage';
+import AuthModal from './components/AuthModal';
+import RazorpayModal from './components/RazorpayModal';
 import Toast from './components/Toast';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './context/useAuth';
 import { EMPTY_RESUME, SAMPLE_RESUME } from './data/resumeData';
 import {
   DEFAULT_SETTINGS,
@@ -15,18 +20,26 @@ import {
   saveThemeToStorage,
   uid,
 } from './utils/storage';
+import { saveCloudResume } from './utils/cloudResumes';
+import { exportResumeDOCX } from './utils/docxExport';
 
-export default function App() {
-  const [view, setView] = useState('landing'); // 'landing' | 'builder'
+function ResumovaApp() {
+  const { user } = useAuth();
+  const [view, setView] = useState('landing'); // 'landing' | 'builder' | 'dashboard'
   const [theme, setTheme] = useState(() => loadThemeFromStorage());
   const [resume, setResume] = useState(() => loadResumeFromStorage() || structuredClone(SAMPLE_RESUME));
   const [settings, setSettings] = useState(() => loadSettingsFromStorage() || DEFAULT_SETTINGS);
+  const [cloudResumeId, setCloudResumeId] = useState(null);
+  const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [undoSnapshot, setUndoSnapshot] = useState(null);
   const [savedAt, setSavedAt] = useState(() =>
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   );
   const [toast, setToast] = useState(null);
+  const [authModal, setAuthModal] = useState({ open: false, reason: '', pendingAction: null });
+  const [unlockModalTemplate, setUnlockModalTemplate] = useState(null);
   const toastTimer = useRef(null);
+  const migratedDraftRef = useRef(false);
 
   // Sync dark mode class on <html>
   useEffect(() => {
@@ -44,20 +57,51 @@ export default function App() {
     saveResumeToStorage(resume);
   }, [resume]);
 
-  const updateResume = (nextResume) => {
-    setResume(nextResume);
-    setSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-  };
-
   // Auto-save settings to localStorage
   useEffect(() => {
     saveSettingsToStorage(settings);
   }, [settings]);
 
-  const notify = (message, type = 'success') => {
+  const notify = useCallback((message, type = 'success') => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast({ id: uid('toast'), message, type });
     toastTimer.current = setTimeout(() => setToast(null), 3500);
+  }, []);
+
+  // Auto-migrate guest draft to Supabase after login when triggered from builder/pendingAction
+  useEffect(() => {
+    if (!user || !authModal.pendingAction || migratedDraftRef.current) return;
+    migratedDraftRef.current = true;
+    const action = authModal.pendingAction;
+    setAuthModal({ open: false, reason: '', pendingAction: null });
+
+    (async () => {
+      try {
+        const saved = await saveCloudResume({
+          id: cloudResumeId,
+          userId: user.id,
+          title: resume.meta?.title || 'Untitled Resume',
+          templateId: settings.templateId,
+          data: resume,
+          styleConfig: settings,
+        });
+        setCloudResumeId(saved.id);
+        notify('Draft synced to your cloud account!');
+        if (action === 'docx') {
+          await exportResumeDOCX(resume, settings.accentColor);
+          notify('DOCX downloaded!');
+        }
+      } catch (err) {
+        notify(err.message || 'Cloud sync failed', 'info');
+      } finally {
+        migratedDraftRef.current = false;
+      }
+    })();
+  }, [user, authModal.pendingAction, cloudResumeId, resume, settings, notify]);
+
+  const updateResume = (nextResume) => {
+    setResume(nextResume);
+    setSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   };
 
   const handleToggleTheme = () => {
@@ -100,6 +144,34 @@ export default function App() {
     notify('Resume imported from JSON!');
   };
 
+  const handleSaveToCloud = async () => {
+    if (!user) {
+      setAuthModal({
+        open: true,
+        reason: 'Sign in to save your resume to the cloud',
+        pendingAction: 'save',
+      });
+      return;
+    }
+    setIsSavingCloud(true);
+    try {
+      const saved = await saveCloudResume({
+        id: cloudResumeId,
+        userId: user.id,
+        title: resume.meta?.title || 'Untitled Resume',
+        templateId: settings.templateId,
+        data: resume,
+        styleConfig: settings,
+      });
+      setCloudResumeId(saved.id);
+      notify('Saved to Supabase Cloud!');
+    } catch (err) {
+      notify(err.message || 'Cloud save failed', 'info');
+    } finally {
+      setIsSavingCloud(false);
+    }
+  };
+
   const handleSelectTemplateFromLanding = (tpl) => {
     handleUpdateSettings({
       templateId: tpl.id,
@@ -110,30 +182,63 @@ export default function App() {
   };
 
   const handleTrySampleFromLanding = () => {
+    setCloudResumeId(null);
     updateResume(structuredClone(SAMPLE_RESUME));
     setView('builder');
-    notify('Sample resume loaded — customize or download PDF!');
+    notify('Sample resume loaded — customize or download PDF/DOCX!');
+  };
+
+  const handleEditCloudResume = (row) => {
+    setCloudResumeId(row.id);
+    updateResume(row.data || structuredClone(EMPTY_RESUME));
+    setSettings({
+      ...DEFAULT_SETTINGS,
+      ...(row.style_config || {}),
+      templateId: row.template_id || DEFAULT_SETTINGS.templateId,
+    });
+    setView('builder');
+  };
+
+  const handleCreateNewFromDashboard = () => {
+    setCloudResumeId(null);
+    updateResume(structuredClone(EMPTY_RESUME));
+    setView('builder');
   };
 
   return (
     <>
-      {view === 'landing' ? (
+      {view === 'landing' && (
         <LandingPage
           theme={theme}
           onToggleTheme={handleToggleTheme}
           onStartBuilder={() => setView('builder')}
           onTrySample={handleTrySampleFromLanding}
           onSelectTemplate={handleSelectTemplateFromLanding}
+          onOpenAuth={() => setAuthModal({ open: true, reason: '', pendingAction: null })}
+          onOpenDashboard={() => setView('dashboard')}
         />
-      ) : (
+      )}
+
+      {view === 'dashboard' && (
+        <DashboardPage
+          onBackHome={() => setView('landing')}
+          onCreateNew={handleCreateNewFromDashboard}
+          onEditResume={handleEditCloudResume}
+          onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
+          onNotify={notify}
+        />
+      )}
+
+      {view === 'builder' && (
         <BuilderWorkspace
           resume={resume}
           settings={settings}
           theme={theme}
           canUndo={Boolean(undoSnapshot)}
           savedAt={savedAt}
+          isSavingCloud={isSavingCloud}
           onToggleTheme={handleToggleTheme}
-          onBackHome={() => setView('landing')}
+          onBackHome={() => setView(user ? 'dashboard' : 'landing')}
           onChangeResume={updateResume}
           onUpdateSettings={handleUpdateSettings}
           onLoadSample={handleLoadSample}
@@ -141,11 +246,36 @@ export default function App() {
           onUndo={handleUndo}
           onExportJSON={handleExportJSON}
           onImportJSON={handleImportJSON}
+          onSaveToCloud={handleSaveToCloud}
+          onRequireAuth={(reason, pendingAction) =>
+            setAuthModal({ open: true, reason, pendingAction })
+          }
+          onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
           onNotify={notify}
         />
       )}
 
+      <AuthModal
+        open={authModal.open}
+        reason={authModal.reason}
+        onClose={() => setAuthModal({ open: false, reason: '', pendingAction: null })}
+      />
+
+      <RazorpayModal
+        template={unlockModalTemplate}
+        onClose={() => setUnlockModalTemplate(null)}
+        onUnlocked={(tpl) => notify(`${tpl.name} unlocked! Unlimited PDF & DOCX enabled.`)}
+      />
+
       <Toast toast={toast} onClose={() => setToast(null)} />
     </>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <ResumovaApp />
+    </AuthProvider>
   );
 }
