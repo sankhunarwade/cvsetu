@@ -20,6 +20,8 @@ import InfoModal from './InfoModal';
 import ResumeRenderer from '../templates/ResumeRenderer';
 import { FAQ_ITEMS, RESUME_TIPS, SAMPLE_RESUME, TEMPLATES } from '../data/resumeData';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 const TEMPLATE_CATEGORIES = [
   { id: 'all', label: `All (${TEMPLATES.length})` },
   { id: 'ats', label: 'ATS / No Photo' },
@@ -489,36 +491,113 @@ export default function LandingPage({
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-neutral-200 dark:border-orange-950/50 py-8 px-4 sm:px-6 lg:px-8 bg-white/60 dark:bg-black/35">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500 dark:text-neutral-400">
-          <div className="flex items-center gap-2 font-semibold text-neutral-800 dark:text-neutral-200">
-            <img src="/logo.png" alt="Resumova" className="w-5 h-5 object-contain" />
-            <span>Resumova</span>
-            <span className="font-normal text-neutral-400">· 100% Client-Side Resume Builder</span>
+      <footer className="border-t border-neutral-200 dark:border-orange-950/50 py-12 px-4 sm:px-6 lg:px-8 bg-white/70 dark:bg-black/40">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-neutral-200/70 dark:border-orange-950/40">
+          {/* Brand Column with Larger Icon */}
+          <div className="md:col-span-5 flex flex-col items-start gap-3">
+            <a href="#top" onClick={scrollToTop} className="flex items-center gap-3.5 group">
+              <img
+                src="/logo.png"
+                alt="Resumova logo"
+                className="w-12 h-12 sm:w-14 sm:h-14 object-contain drop-shadow-md group-hover:scale-105 transition-transform"
+              />
+              <div>
+                <span className="font-display font-extrabold text-xl tracking-tight text-neutral-950 dark:text-white block">
+                  Resumova
+                </span>
+                <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                  100% Client-Side, ATS-Friendly Resume Builder
+                </span>
+              </div>
+            </a>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed max-w-sm mt-1">
+              Build crisp, selectable-text A4 PDFs directly in your browser. Zero sign-ups, zero watermarks, and automatic localStorage persistence.
+            </p>
           </div>
-          <div className="flex items-center gap-6">
-            <button
-              type="button"
-              onClick={() => setPolicyModal('about')}
-              className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
-            >
-              About
-            </button>
-            <button
-              type="button"
-              onClick={() => setPolicyModal('privacy')}
-              className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
-            >
-              Privacy Policy
-            </button>
-            <button
-              type="button"
-              onClick={onStartBuilder}
-              className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
-            >
-              Open Builder
-            </button>
+
+          {/* Quick Links Column */}
+          <div className="md:col-span-3 md:col-start-7">
+            <h3 className="font-display text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400 mb-3">
+              Quick Links
+            </h3>
+            <ul className="space-y-2 text-xs font-medium text-neutral-600 dark:text-neutral-300">
+              <li>
+                <a href="#top" onClick={() => setActiveTab('top')} className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors">
+                  Home
+                </a>
+              </li>
+              <li>
+                <a href="#templates" onClick={() => setActiveTab('templates')} className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors">
+                  Templates
+                </a>
+              </li>
+              <li>
+                <a href="#features" onClick={() => setActiveTab('features')} className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors">
+                  Features
+                </a>
+              </li>
+              <li>
+                <a href="#guide" onClick={() => setActiveTab('guide')} className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors">
+                  Resume Guide
+                </a>
+              </li>
+              <li>
+                <a href="#faq" onClick={() => setActiveTab('faq')} className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors">
+                  FAQ
+                </a>
+              </li>
+            </ul>
           </div>
+
+          {/* Resources & Legal Column */}
+          <div className="md:col-span-3">
+            <h3 className="font-display text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400 mb-3">
+              Resources & Legal
+            </h3>
+            <ul className="space-y-2 text-xs font-medium text-neutral-600 dark:text-neutral-300">
+              <li>
+                <button
+                  type="button"
+                  onClick={onStartBuilder}
+                  className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+                >
+                  Open Builder
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onTrySample}
+                  className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+                >
+                  Try Sample Resume
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setPolicyModal('about')}
+                  className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+                >
+                  About Resumova
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => setPolicyModal('privacy')}
+                  className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+                >
+                  Privacy Policy
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="max-w-7xl mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
+          <span>© {CURRENT_YEAR} Resumova. All data stays locally in your browser.</span>
+          <span>A4 Vector PDF Ready</span>
         </div>
       </footer>
 
