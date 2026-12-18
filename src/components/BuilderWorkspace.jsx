@@ -48,11 +48,27 @@ export default function BuilderWorkspace({
   onOpenDashboard,
   onNotify,
 }) {
-  const { user, isTemplateUnlocked } = useAuth();
+  const { user, isTemplateUnlocked, signInWithGoogle } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
+  const [guestScrollTop, setGuestScrollTop] = useState(0);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  // Pinterest-style scroll progress: 0 at top (Personal Info visible), 1 after scrolling ~140px
+  const smokeProgress = !user ? Math.min(1, Math.max(0, (guestScrollTop - 16) / 124)) : 0;
+
+  const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    try {
+      await signInWithGoogle();
+    } catch {
+      handleRequireEditAuth('signin');
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
 
   useScrollLock(leaveDialogOpen);
 
@@ -344,49 +360,108 @@ export default function BuilderWorkspace({
 
       {/* Main Split-Screen Workspace */}
       <div className="no-print flex-1 flex overflow-hidden relative">
-        {/* Left Editor Panel (with Gradient Sign-In/Up Overlay for Guests) */}
+        {/* Left Editor Panel (Guests see Personal Info; scrolling reveals bottom smoke Sign-In sheet) */}
         <div
+          onFocusCapture={(e) => {
+            if (!user) {
+              e.target.blur?.();
+              handleRequireEditAuth('signin');
+            }
+          }}
           className={`${
             mobileTab === 'edit' ? 'flex' : 'hidden'
-          } lg:flex w-full lg:w-auto h-full relative`}
+          } lg:flex w-full lg:w-auto h-full relative overflow-hidden`}
         >
-          <EditorPanel resume={resume} onChange={onChangeResume} />
+          <EditorPanel resume={resume} onChange={onChangeResume} onScroll={setGuestScrollTop} />
 
+          {/* Subtle bottom mist hint before guest starts scrolling */}
+          {!user && smokeProgress < 0.12 && (
+            <div className="no-print pointer-events-none absolute inset-x-0 bottom-0 h-20 z-10 bg-gradient-to-t from-white/90 via-orange-50/50 to-transparent dark:from-[#0b0705]/95 dark:via-[#140a06]/60 dark:to-transparent" />
+          )}
+
+          {/* Pinterest-inspired Scroll-Triggered Smoke Sign-In Sheet */}
           {!user && (
             <div
-              onClick={() => handleRequireEditAuth('signin')}
-              className="no-print absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-b from-white/75 via-orange-50/85 to-white/90 dark:from-[#09090b]/80 dark:via-[#2a1107]/85 dark:to-[#09090b]/92 backdrop-blur-md cursor-pointer"
+              style={{
+                opacity: smokeProgress,
+                transform: `translateY(${(1 - smokeProgress) * 100}%)`,
+                pointerEvents: smokeProgress > 0.2 ? 'auto' : 'none',
+                transition: 'transform 120ms ease-out, opacity 120ms ease-out',
+              }}
+              className="no-print absolute inset-x-0 bottom-0 z-20 flex flex-col justify-end h-[82%]"
             >
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-xs rounded-2xl bg-white/95 dark:bg-[#1a1411]/95 border border-orange-500/30 p-6 shadow-2xl shadow-orange-950/25 space-y-4"
-              >
-                <div className="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white flex items-center justify-center shadow-lg shadow-orange-500/30">
-                  <Sparkles className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-display font-extrabold text-lg text-neutral-950 dark:text-white">
-                    Sign in to Edit Resume
-                  </h3>
-                  <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1.5 leading-relaxed">
-                    Preview templates freely. Sign in or create a free account to edit fields, save to cloud, and download PDF / DOCX.
+              {/* Tall feathered smoke gradient dissolving from content above */}
+              <div className="h-32 sm:h-40 w-full shrink-0 pointer-events-none bg-gradient-to-b from-transparent via-orange-50/85 to-white/95 dark:from-transparent dark:via-[#140a06]/85 dark:to-[#0b0705]/98" />
+
+              {/* Solid / frosted ember smoke CTA surface */}
+              <div className="relative bg-white/95 dark:bg-[#0b0705]/98 backdrop-blur-md px-5 sm:px-7 pb-20 lg:pb-8 pt-2 border-t border-orange-500/10 dark:border-orange-500/15">
+                {/* Soft ambient orange glow */}
+                <div className="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-64 h-24 rounded-full bg-orange-500/15 dark:bg-orange-500/20 blur-2xl" />
+
+                <div className="relative max-w-sm mx-auto text-center space-y-4">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-500/25">
+                    <img src="/logo.png" alt="Resumova" className="w-4 h-4 object-contain" />
+                    <span className="text-[11px] font-bold text-orange-600 dark:text-orange-400 tracking-wide uppercase">
+                      Resumova Editor
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="font-display font-extrabold text-lg sm:text-xl text-neutral-950 dark:text-white leading-snug">
+                      Sign in to continue editing
+                    </h3>
+                    <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1.5 leading-relaxed">
+                      Unlock all resume sections, cloud auto-save, and instant ATS-friendly PDF &amp; DOCX downloads.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleRequireEditAuth('signin')}
+                      className="w-full py-2.5 px-4 rounded-full text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/30 transition-all cursor-pointer"
+                    >
+                      Sign In with Email
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignIn}
+                      disabled={googleLoading}
+                      className="w-full py-2.5 px-4 rounded-full text-xs sm:text-sm font-semibold border border-neutral-300 dark:border-orange-500/30 bg-white dark:bg-[#18120f] text-neutral-800 dark:text-neutral-100 hover:border-orange-500 dark:hover:border-orange-400 flex items-center justify-center gap-2.5 shadow-xs transition-all cursor-pointer disabled:opacity-60"
+                    >
+                      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          fill="#4285F4"
+                          d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                        />
+                      </svg>
+                      <span>{googleLoading ? 'Connecting...' : 'Continue with Google'}</span>
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 pt-1">
+                    New to Resumova?{' '}
+                    <button
+                      type="button"
+                      onClick={() => handleRequireEditAuth('signup')}
+                      className="font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
+                    >
+                      Sign up free
+                    </button>
                   </p>
-                </div>
-                <div className="flex flex-col gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => handleRequireEditAuth('signin')}
-                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/30 transition-all cursor-pointer"
-                  >
-                    Sign In
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRequireEditAuth('signup')}
-                    className="w-full py-2.5 px-4 rounded-xl text-xs font-bold border border-neutral-200 dark:border-orange-500/35 bg-neutral-50 dark:bg-black/40 text-neutral-800 dark:text-white hover:border-orange-500 transition-all cursor-pointer"
-                  >
-                    Sign Up Free
-                  </button>
                 </div>
               </div>
             </div>

@@ -71,7 +71,7 @@ function AccordionSection({ id, title, icon: Icon, badge, isOpen, onToggle, chil
   );
 }
 
-export default function EditorPanel({ resume, onChange }) {
+export default function EditorPanel({ resume, onChange, onScroll }) {
   const [openSections, setOpenSections] = useState({
     personal: true,
     summary: false,
@@ -234,7 +234,10 @@ export default function EditorPanel({ resume, onChange }) {
   };
 
   return (
-    <div className="no-print w-full lg:w-[460px] xl:w-[500px] shrink-0 h-full overflow-y-auto bg-neutral-50 dark:bg-black/25 border-r border-neutral-200 dark:border-orange-950/50 p-4 pb-24 lg:pb-8 space-y-3">
+    <div
+      onScroll={(e) => onScroll?.(e.currentTarget.scrollTop)}
+      className="no-print w-full lg:w-[460px] xl:w-[500px] shrink-0 h-full overflow-y-auto bg-neutral-50 dark:bg-black/25 border-r border-neutral-200 dark:border-orange-950/50 p-4 pb-24 lg:pb-8 space-y-3"
+    >
       {/* Completion Progress Bar */}
       <div className="p-4 rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 shadow-xs">
         <div className="flex items-center justify-between text-xs font-semibold mb-2">
