@@ -3,7 +3,7 @@ import LandingPage from './components/LandingPage';
 import BuilderWorkspace from './components/BuilderWorkspace';
 import DashboardPage from './components/DashboardPage';
 import AuthModal from './components/AuthModal';
-import ProfileModal from './components/ProfileModal';
+import ProfilePage from './components/ProfilePage';
 import RazorpayModal from './components/RazorpayModal';
 import Toast from './components/Toast';
 import { AuthProvider } from './context/AuthContext';
@@ -216,54 +216,72 @@ function ResumovaApp() {
 
   return (
     <>
-      {view === 'landing' && (
-        <LandingPage
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          onStartBuilder={() => setView('builder')}
-          onTrySample={handleTrySampleFromLanding}
-          onSelectTemplate={handleSelectTemplateFromLanding}
-          onOpenAuth={() => setAuthModal({ open: true, reason: '', pendingAction: null })}
-          onOpenDashboard={() => setView('dashboard')}
-        />
-      )}
-
-      {view === 'dashboard' && (
-        <DashboardPage
-          onBackHome={() => setView('landing')}
-          onCreateNew={handleCreateNewFromDashboard}
-          onEditResume={handleEditCloudResume}
-          onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
-          onOpenDashboard={() => setView('dashboard')}
+      {profileModalOpen && user ? (
+        <ProfilePage
+          onBack={closeProfileModal}
+          onOpenDashboard={() => {
+            closeProfileModal();
+            setView('dashboard');
+          }}
           onNotify={notify}
+          onProfileDeleted={() => {
+            closeProfileModal();
+            setCloudResumeId(null);
+            setView('landing');
+          }}
         />
-      )}
+      ) : (
+        <>
+          {view === 'landing' && (
+            <LandingPage
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+              onStartBuilder={() => setView('builder')}
+              onTrySample={handleTrySampleFromLanding}
+              onSelectTemplate={handleSelectTemplateFromLanding}
+              onOpenAuth={() => setAuthModal({ open: true, reason: '', pendingAction: null })}
+              onOpenDashboard={() => setView('dashboard')}
+            />
+          )}
 
-      {view === 'builder' && (
-        <BuilderWorkspace
-          resume={resume}
-          settings={settings}
-          theme={theme}
-          canUndo={Boolean(undoSnapshot)}
-          savedAt={savedAt}
-          isSavingCloud={isSavingCloud}
-          onToggleTheme={handleToggleTheme}
-          onBackHome={() => setView(user ? 'dashboard' : 'landing')}
-          onChangeResume={updateResume}
-          onUpdateSettings={handleUpdateSettings}
-          onLoadSample={handleLoadSample}
-          onClearResume={handleClearResume}
-          onUndo={handleUndo}
-          onExportJSON={handleExportJSON}
-          onImportJSON={handleImportJSON}
-          onSaveToCloud={handleSaveToCloud}
-          onRequireAuth={(reason, pendingAction) =>
-            setAuthModal({ open: true, reason, pendingAction })
-          }
-          onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
-          onOpenDashboard={() => setView('dashboard')}
-          onNotify={notify}
-        />
+          {view === 'dashboard' && (
+            <DashboardPage
+              onBackHome={() => setView('landing')}
+              onCreateNew={handleCreateNewFromDashboard}
+              onEditResume={handleEditCloudResume}
+              onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
+              onOpenDashboard={() => setView('dashboard')}
+              onNotify={notify}
+            />
+          )}
+
+          {view === 'builder' && (
+            <BuilderWorkspace
+              resume={resume}
+              settings={settings}
+              theme={theme}
+              canUndo={Boolean(undoSnapshot)}
+              savedAt={savedAt}
+              isSavingCloud={isSavingCloud}
+              onToggleTheme={handleToggleTheme}
+              onBackHome={() => setView(user ? 'dashboard' : 'landing')}
+              onChangeResume={updateResume}
+              onUpdateSettings={handleUpdateSettings}
+              onLoadSample={handleLoadSample}
+              onClearResume={handleClearResume}
+              onUndo={handleUndo}
+              onExportJSON={handleExportJSON}
+              onImportJSON={handleImportJSON}
+              onSaveToCloud={handleSaveToCloud}
+              onRequireAuth={(reason, pendingAction) =>
+                setAuthModal({ open: true, reason, pendingAction })
+              }
+              onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
+              onOpenDashboard={() => setView('dashboard')}
+              onNotify={notify}
+            />
+          )}
+        </>
       )}
 
       <AuthModal
@@ -271,16 +289,6 @@ function ResumovaApp() {
         reason={authModal.reason}
         onSuccess={handleAuthSuccess}
         onClose={() => setAuthModal({ open: false, reason: '', pendingAction: null })}
-      />
-
-      <ProfileModal
-        open={profileModalOpen}
-        onClose={closeProfileModal}
-        onNotify={notify}
-        onProfileDeleted={() => {
-          setCloudResumeId(null);
-          setView('landing');
-        }}
       />
 
       <RazorpayModal
