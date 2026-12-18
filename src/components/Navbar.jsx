@@ -20,7 +20,7 @@ export default function Navbar({ theme, activeTab, onSelectTab, onToggleTheme, o
 
   return (
     <header className="no-print sticky top-0 z-40 w-full backdrop-blur-xl bg-white/85 dark:bg-[#2a1107]/75 border-b border-neutral-200/80 dark:border-orange-900/35">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
         <a
           href="#top"
@@ -80,10 +80,11 @@ export default function Navbar({ theme, activeTab, onSelectTab, onToggleTheme, o
           <button
             type="button"
             onClick={onStartBuilder}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/35 hover:shadow-xl hover:shadow-orange-500/45 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/35 hover:shadow-xl hover:shadow-orange-500/45 transition-all cursor-pointer shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span>Create Resume</span>
+            <span className="hidden sm:inline">Create Resume</span>
+            <span className="sm:hidden">Create</span>
           </button>
 
           {/* Mobile Hamburger Toggle */}

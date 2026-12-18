@@ -137,7 +137,7 @@ export default function LandingPage({
   const visibleTemplates = filterTemplatesByCategory(activeCategory);
 
   return (
-    <div className="min-h-screen bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 transition-colors">
+    <div className="min-h-screen w-full overflow-x-hidden bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 transition-colors">
       <Navbar
         theme={theme}
         activeTab={activeTab}
@@ -211,10 +211,10 @@ export default function LandingPage({
                 onClick={() => onSelectTemplate(tpl)}
                 className="group relative rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 p-3.5 sm:p-4 shadow-sm hover:shadow-2xl hover:shadow-orange-500/15 hover:border-orange-400/70 dark:hover:border-orange-500/60 transition-all cursor-pointer overflow-hidden"
               >
-                {/* Live Scaled A4 Preview */}
-                <div className="relative h-[260px] sm:h-[300px] w-full rounded-xl bg-neutral-100 dark:bg-neutral-950 overflow-hidden border border-neutral-200/80 dark:border-neutral-800 flex justify-center pt-3">
+                {/* Live Scaled A4 Preview (absolute so 210mm never expands mobile grid width) */}
+                <div className="relative h-[260px] sm:h-[300px] w-full rounded-xl bg-neutral-100 dark:bg-neutral-950 overflow-hidden border border-neutral-200/80 dark:border-neutral-800">
                   <div
-                    className="origin-top pointer-events-none select-none shadow-md scale-[0.30] sm:scale-[0.35]"
+                    className="absolute top-3 left-1/2 -translate-x-1/2 origin-top pointer-events-none select-none shadow-md scale-[0.29] sm:scale-[0.35]"
                     style={{ width: '210mm', height: '297mm' }}
                   >
                     <ResumeRenderer
