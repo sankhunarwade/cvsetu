@@ -26,6 +26,16 @@ import AuroraGradientPro from './AuroraGradientPro';
 import MonarchSerifGold from './MonarchSerifGold';
 import CarbonTechGrid from './CarbonTechGrid';
 import StudioPortraitSplit from './StudioPortraitSplit';
+import NumberedIndexClean from './NumberedIndexClean';
+import AzureTimelineSidebar from './AzureTimelineSidebar';
+import MonogramBoxSplit from './MonogramBoxSplit';
+import SageRightSidebar from './SageRightSidebar';
+import RetroPlayfulCard from './RetroPlayfulCard';
+import GraphGridEditorial from './GraphGridEditorial';
+import BrutalistNoirBlocks from './BrutalistNoirBlocks';
+import OrganicWavePortrait from './OrganicWavePortrait';
+import SlateConsultantPro from './SlateConsultantPro';
+import DarkBannerPills from './DarkBannerPills';
 
 const TEMPLATE_MAP = {
   'minimalist-ats': MinimalistATS,
@@ -56,6 +66,16 @@ const TEMPLATE_MAP = {
   'monarch-serif-gold': MonarchSerifGold,
   'carbon-tech-grid': CarbonTechGrid,
   'studio-portrait-split': StudioPortraitSplit,
+  'numbered-index-clean': NumberedIndexClean,
+  'azure-timeline-sidebar': AzureTimelineSidebar,
+  'monogram-box-split': MonogramBoxSplit,
+  'sage-right-sidebar': SageRightSidebar,
+  'retro-playful-card': RetroPlayfulCard,
+  'graph-grid-editorial': GraphGridEditorial,
+  'brutalist-noir-blocks': BrutalistNoirBlocks,
+  'organic-wave-portrait': OrganicWavePortrait,
+  'slate-consultant-pro': SlateConsultantPro,
+  'dark-banner-pills': DarkBannerPills,
 };
 
 export default function ResumeRenderer({ templateId, resume, accentColor, fontFamily, spacing }) {
