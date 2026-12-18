@@ -78,9 +78,7 @@ export default function Navbar({
 
         {/* Actions */}
         <div className="flex items-center gap-2">
-          {user ? (
-            <UserMenu onOpenDashboard={onOpenDashboard} />
-          ) : (
+          {!user && (
             <button
               type="button"
               onClick={onOpenAuth}
@@ -110,6 +108,8 @@ export default function Navbar({
             <span className="hidden sm:inline">Create Resume</span>
             <span className="sm:hidden">Create</span>
           </button>
+
+          {user && <UserMenu onOpenDashboard={onOpenDashboard} />}
 
           {/* Mobile Hamburger Toggle */}
           <button

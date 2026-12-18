@@ -217,8 +217,6 @@ export default function BuilderWorkspace({
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
-          {user && <UserMenu onOpenDashboard={onOpenDashboard} onSignedOut={onBackHome} />}
-
           {/* Save to Cloud */}
           <button
             type="button"
@@ -252,6 +250,8 @@ export default function BuilderWorkspace({
             <span className="hidden sm:inline">{isLockedPremium ? 'Unlock ₹30' : 'Download PDF'}</span>
             <span className="sm:hidden">{isLockedPremium ? '₹30' : 'PDF'}</span>
           </button>
+
+          {user && <UserMenu onOpenDashboard={onOpenDashboard} onSignedOut={onBackHome} />}
 
           {/* Mobile / Tablet Overflow Actions Menu */}
           <div className="relative md:hidden">
