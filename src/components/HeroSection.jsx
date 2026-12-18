@@ -27,12 +27,6 @@ const HERO_SLIDES = [
     badge: 'Photo Templates',
     caption: '28 Free & PRO Designs',
   },
-  {
-    id: 'slide-card',
-    type: 'card',
-    badge: '98% ATS Score',
-    caption: 'Live Interactive Preview',
-  },
 ];
 
 export default function HeroSection({ onStartFree, onTrySample }) {
@@ -204,102 +198,32 @@ export default function HeroSection({ onStartFree, onTrySample }) {
               {/* Borderless Auto-Scrolling Slide Content with Feathered Dust Edge */}
               <div className="relative h-[300px] sm:h-[340px] w-full overflow-hidden">
                 <AnimatePresence mode="wait">
-                  {currentSlide.type === 'image' ? (
-                    <motion.div
-                      key={currentSlide.id}
-                      initial={{ opacity: 0, scale: 1.03 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.98 }}
-                      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-0"
-                    >
-                      <img
-                        src={currentSlide.src}
-                        alt={currentSlide.alt}
-                        className="w-full h-full object-cover"
-                      />
-                      {/* Soft dust vignette dissolving edges */}
-                      <div
-                        className="pointer-events-none absolute inset-0"
-                        style={{
-                          boxShadow: 'inset 0 0 42px 14px rgba(21, 18, 16, 0.55)',
-                        }}
-                      />
-                      <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/30 to-transparent flex items-end p-4">
-                        <span className="text-xs sm:text-sm font-semibold text-white">
-                          {currentSlide.caption}
-                        </span>
-                      </div>
-                    </motion.div>
-                  ) : (
-                    <motion.div
-                      key={currentSlide.id}
-                      initial={{ opacity: 0, scale: 1.03 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.98 }}
-                      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                      className="h-full w-full bg-white text-slate-900 p-5 sm:p-6 flex flex-col justify-between"
-                    >
-                      <div className="border-b border-slate-200 pb-3 mb-3">
-                        <div className="w-8 h-1 rounded-full bg-orange-600 mb-2" />
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <h3 className="font-display font-extrabold text-base sm:text-lg text-slate-950">
-                              Elena Vance
-                            </h3>
-                            <p className="text-xs font-semibold text-orange-600">
-                              Senior Full-Stack Engineer
-                            </p>
-                          </div>
-                          <div className="text-right text-[10px] text-slate-500 space-y-0.5">
-                            <div>San Francisco, CA</div>
-                            <div>elena.vance@example.com</div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="space-y-3 flex-1">
-                        <div>
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-orange-600 mb-1">
-                            Experience
-                          </div>
-                          <div className="pl-2.5 border-l-2 border-orange-200 space-y-1">
-                            <div className="flex justify-between text-xs font-bold text-slate-900">
-                              <span>Staff Frontend Engineer · Linearity</span>
-                              <span className="text-[10px] font-normal text-slate-500">2023–Present</span>
-                            </div>
-                            <p className="text-[10px] text-slate-600 leading-relaxed">
-                              • Architected unified React workspace editor for 180K+ weekly teams, cutting bundle size by 38%.
-                            </p>
-                            <p className="text-[10px] text-slate-600 leading-relaxed">
-                              • Spearheaded edge-cached GraphQL migration, reducing p95 latency from 420ms to 115ms.
-                            </p>
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-orange-600 mb-1">
-                            Core Skills
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {['TypeScript', 'React 19', 'Node.js', 'PostgreSQL', 'GraphQL', 'AWS'].map((sk) => (
-                              <span
-                                key={sk}
-                                className="px-2 py-0.5 rounded bg-orange-50 text-orange-700 text-[9.5px] font-semibold"
-                              >
-                                {sk}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="pt-2 border-t border-slate-100 flex justify-between items-center text-[10px]">
-                        <span className="font-semibold text-slate-800">B.S. Computer Science — UT Austin</span>
-                        <span className="text-slate-500">GPA 3.87</span>
-                      </div>
-                    </motion.div>
-                  )}
+                  <motion.div
+                    key={currentSlide.id}
+                    initial={{ opacity: 0, scale: 1.03 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.98 }}
+                    transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                    className="absolute inset-0"
+                  >
+                    <img
+                      src={currentSlide.src}
+                      alt={currentSlide.alt}
+                      className="w-full h-full object-cover"
+                    />
+                    {/* Soft dust vignette dissolving edges */}
+                    <div
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        boxShadow: 'inset 0 0 42px 14px rgba(21, 18, 16, 0.55)',
+                      }}
+                    />
+                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/30 to-transparent flex items-end p-4">
+                      <span className="text-xs sm:text-sm font-semibold text-white">
+                        {currentSlide.caption}
+                      </span>
+                    </div>
+                  </motion.div>
                 </AnimatePresence>
               </div>
             </motion.div>
