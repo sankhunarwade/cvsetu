@@ -167,7 +167,13 @@ export default function DashboardPage({
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
-          <UserMenu onOpenDashboard={() => {}} onSignedOut={onBackHome} />
+          <UserMenu
+            onOpenDashboard={() => {}}
+            onSignedOut={() => {
+              onNotify?.('You have signed out.', 'info');
+              onBackHome();
+            }}
+          />
         </div>
       </header>
 

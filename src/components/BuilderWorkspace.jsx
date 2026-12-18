@@ -251,7 +251,15 @@ export default function BuilderWorkspace({
             <span className="sm:hidden">{isLockedPremium ? '₹30' : 'PDF'}</span>
           </button>
 
-          {user && <UserMenu onOpenDashboard={onOpenDashboard} onSignedOut={onBackHome} />}
+          {user && (
+            <UserMenu
+              onOpenDashboard={onOpenDashboard}
+              onSignedOut={() => {
+                onNotify?.('You have signed out.', 'info');
+                onBackHome();
+              }}
+            />
+          )}
 
           {/* Mobile / Tablet Overflow Actions Menu */}
           <div className="relative md:hidden">

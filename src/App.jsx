@@ -243,6 +243,7 @@ function ResumovaApp() {
               onSelectTemplate={handleSelectTemplateFromLanding}
               onOpenAuth={() => setAuthModal({ open: true, reason: '', pendingAction: null })}
               onOpenDashboard={() => setView('dashboard')}
+              onNotify={notify}
             />
           )}
 

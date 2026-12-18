@@ -96,6 +96,7 @@ export default function LandingPage({
   onSelectTemplate,
   onOpenAuth,
   onOpenDashboard,
+  onNotify,
 }) {
   const [activePage, setActivePage] = useState('home'); // 'home' | 'templates' | 'features' | 'guide' | 'faq'
   const [activeCategory, setActiveCategory] = useState('all');
@@ -132,6 +133,7 @@ export default function LandingPage({
         onStartBuilder={onStartBuilder}
         onOpenAuth={onOpenAuth}
         onOpenDashboard={onOpenDashboard}
+        onNotify={onNotify}
       />
 
       <main className="flex-1">

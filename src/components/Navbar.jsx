@@ -20,6 +20,7 @@ export default function Navbar({
   onStartBuilder,
   onOpenAuth,
   onOpenDashboard,
+  onNotify,
 }) {
   const { user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -109,7 +110,12 @@ export default function Navbar({
             <span className="sm:hidden">Create</span>
           </button>
 
-          {user && <UserMenu onOpenDashboard={onOpenDashboard} />}
+          {user && (
+            <UserMenu
+              onOpenDashboard={onOpenDashboard}
+              onSignedOut={() => onNotify?.('You have signed out.', 'info')}
+            />
+          )}
 
           {/* Mobile Hamburger Toggle */}
           <button

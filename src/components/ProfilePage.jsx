@@ -157,7 +157,13 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
-          <UserMenu onOpenDashboard={onOpenDashboard} onSignedOut={onBack} />
+          <UserMenu
+            onOpenDashboard={onOpenDashboard}
+            onSignedOut={() => {
+              onNotify?.('You have signed out.', 'info');
+              onBack();
+            }}
+          />
         </div>
       </header>
 
