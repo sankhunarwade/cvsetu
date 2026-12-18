@@ -1,0 +1,363 @@
+import { useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Mail,
+  Save,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
+import { useAuth } from '../context/useAuth';
+import { useScrollLock } from '../utils/useScrollLock';
+import { readAndCompressImage } from '../utils/imageResize';
+
+function ProfileModalContent({ onClose, onNotify, onProfileDeleted }) {
+  const { user, profile, updateProfile, changePassword, deleteProfile } = useAuth();
+
+  const [fullName, setFullName] = useState(
+    () => profile?.full_name || user?.user_metadata?.full_name || ''
+  );
+  const [email, setEmail] = useState(() => profile?.email || user?.email || '');
+  const [avatarUrl, setAvatarUrl] = useState(
+    () => profile?.avatar_url || user?.user_metadata?.avatar_url || ''
+  );
+
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPwd, setShowNewPwd] = useState(false);
+
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [savingPwd, setSavingPwd] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  const fileRef = useRef(null);
+
+  const handlePhotoUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError('');
+    try {
+      const compressed = await readAndCompressImage(file, 256);
+      setAvatarUrl(compressed);
+    } catch (err) {
+      setError(err.message || 'Could not process photo.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleSaveDetails = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMsg('');
+    if (!fullName.trim()) {
+      setError('Full name cannot be empty.');
+      return;
+    }
+    if (!email.trim() || !email.includes('@')) {
+      setError('Please enter a valid email.');
+      return;
+    }
+    setSavingDetails(true);
+    try {
+      await updateProfile({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        avatarUrl,
+      });
+      setSuccessMsg('Profile details updated!');
+      onNotify?.('Profile updated!');
+    } catch (err) {
+      setError(err.message || 'Failed to update profile.');
+    } finally {
+      setSavingDetails(false);
+    }
+  };
+
+  const handleUpdatePassword = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMsg('');
+    if (newPassword.length < 6) {
+      setError('New password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setSavingPwd(true);
+    try {
+      await changePassword(newPassword);
+      setNewPassword('');
+      setConfirmPassword('');
+      setSuccessMsg('Password changed successfully!');
+      onNotify?.('Password updated!');
+    } catch (err) {
+      setError(err.message || 'Could not change password.');
+    } finally {
+      setSavingPwd(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    setError('');
+    try {
+      await deleteProfile();
+      onNotify?.('Profile deleted', 'info');
+      onProfileDeleted?.();
+      onClose();
+    } catch (err) {
+      setError(err.message || 'Could not delete profile.');
+      setDeleting(false);
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95, y: 12 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96, y: 8 }}
+      transition={{ duration: 0.2 }}
+      onClick={(e) => e.stopPropagation()}
+      className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#1a1411] border border-neutral-200 dark:border-orange-900/50 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+    >
+      {/* Header */}
+      <div className="px-6 py-4 border-b border-neutral-200 dark:border-orange-950/60 bg-neutral-50 dark:bg-[#2a1107]/70 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2.5">
+          <User className="w-5 h-5 text-orange-500" />
+          <h2 className="font-display font-bold text-base text-neutral-950 dark:text-white">
+            Edit Profile &amp; Account
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-white cursor-pointer"
+          aria-label="Close profile modal"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Scrollable Body */}
+      <div className="p-6 space-y-6 overflow-y-auto">
+        {error && (
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300">
+            {error}
+          </div>
+        )}
+        {successMsg && (
+          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{successMsg}</span>
+          </div>
+        )}
+
+        {/* Section 1: Photo & Profile Details */}
+        <form onSubmit={handleSaveDetails} className="space-y-4">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 border-2 border-orange-500/50 flex items-center justify-center shrink-0">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Profile avatar" className="w-full h-full object-cover" />
+              ) : (
+                <Camera className="w-6 h-6 text-neutral-400" />
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                Profile Photo
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-500 text-white cursor-pointer"
+                >
+                  {avatarUrl ? 'Change Photo' : 'Upload Photo'}
+                </button>
+                {avatarUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setAvatarUrl('')}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                )}
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
+                Full Name
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={savingDetails}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-md shadow-orange-600/25 cursor-pointer disabled:opacity-60"
+          >
+            <Save className="w-3.5 h-3.5" />
+            <span>{savingDetails ? 'Saving...' : 'Save Profile Details'}</span>
+          </button>
+        </form>
+
+        {/* Section 2: Change Password */}
+        <form onSubmit={handleUpdatePassword} className="pt-5 border-t border-neutral-200 dark:border-orange-950/60 space-y-3">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
+            <KeyRound className="w-3.5 h-3.5 text-orange-500" />
+            <span>Change Password</span>
+          </h3>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="relative">
+              <input
+                type={showNewPwd ? 'text' : 'password'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password (min 6 chars)"
+                className="w-full px-3 pr-9 py-2 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPwd((p) => !p)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                aria-label="Toggle password visibility"
+              >
+                {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            <input
+              type={showNewPwd ? 'text' : 'password'}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Confirm new password"
+              className="w-full px-3 py-2 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={savingPwd}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-orange-500 text-neutral-800 dark:text-neutral-200 cursor-pointer disabled:opacity-60"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-orange-500" />
+            <span>{savingPwd ? 'Updating...' : 'Update Password'}</span>
+          </button>
+        </form>
+
+        {/* Section 3: Delete Profile */}
+        <div className="pt-5 border-t border-neutral-200 dark:border-orange-950/60">
+          <div className="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-900/50 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-bold text-rose-700 dark:text-rose-400">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Danger Zone — Delete Profile</span>
+            </div>
+            <p className="text-xs text-rose-700/80 dark:text-rose-300/80">
+              Permanently remove your profile and saved resumes from this account. This cannot be undone.
+            </p>
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete Profile</span>
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={handleDeleteAccount}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-700 hover:bg-rose-600 text-white cursor-pointer disabled:opacity-60"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{deleting ? 'Deleting...' : 'Confirm Permanent Delete'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(false)}
+                  className="px-3 py-2 rounded-xl text-xs font-semibold border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+export default function ProfileModal({ open, onClose, onNotify, onProfileDeleted }) {
+  useScrollLock(open);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          onClick={onClose}
+        >
+          <ProfileModalContent
+            onClose={onClose}
+            onNotify={onNotify}
+            onProfileDeleted={onProfileDeleted}
+          />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

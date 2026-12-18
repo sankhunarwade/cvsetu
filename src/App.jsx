@@ -3,6 +3,7 @@ import LandingPage from './components/LandingPage';
 import BuilderWorkspace from './components/BuilderWorkspace';
 import DashboardPage from './components/DashboardPage';
 import AuthModal from './components/AuthModal';
+import ProfileModal from './components/ProfileModal';
 import RazorpayModal from './components/RazorpayModal';
 import Toast from './components/Toast';
 import { AuthProvider } from './context/AuthContext';
@@ -24,7 +25,7 @@ import { saveCloudResume } from './utils/cloudResumes';
 import { exportResumeDOCX } from './utils/docxExport';
 
 function ResumovaApp() {
-  const { user } = useAuth();
+  const { user, profileModalOpen, closeProfileModal } = useAuth();
   const [view, setView] = useState('landing'); // 'landing' | 'builder' | 'dashboard'
   const [theme, setTheme] = useState(() => loadThemeFromStorage());
   const [resume, setResume] = useState(() => loadResumeFromStorage() || structuredClone(SAMPLE_RESUME));
@@ -270,6 +271,16 @@ function ResumovaApp() {
         reason={authModal.reason}
         onSuccess={handleAuthSuccess}
         onClose={() => setAuthModal({ open: false, reason: '', pendingAction: null })}
+      />
+
+      <ProfileModal
+        open={profileModalOpen}
+        onClose={closeProfileModal}
+        onNotify={notify}
+        onProfileDeleted={() => {
+          setCloudResumeId(null);
+          setView('landing');
+        }}
       />
 
       <RazorpayModal

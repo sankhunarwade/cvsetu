@@ -5,6 +5,7 @@ import { AuthContext } from './useAuth';
 const LOCAL_UNLOCKS_KEY = 'resumova_unlocked_templates_v1';
 const LOCAL_USER_KEY = 'resumova_local_user_v1';
 const LOCAL_ACCOUNTS_KEY = 'resumova_local_accounts_v1';
+const LOCAL_CLOUD_KEY = 'resumova_local_cloud_resumes_v1';
 
 function loadLocalUnlocks() {
   try {
@@ -64,10 +65,18 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(() => {
     if (isSupabaseConfigured) return null;
     const lu = loadLocalUser();
-    return lu ? { id: lu.id, full_name: lu.user_metadata?.full_name || '', email: lu.email } : null;
+    return lu
+      ? {
+          id: lu.id,
+          full_name: lu.user_metadata?.full_name || '',
+          email: lu.email,
+          avatar_url: lu.user_metadata?.avatar_url || '',
+        }
+      : null;
   });
   const [authLoading, setAuthLoading] = useState(Boolean(isSupabaseConfigured));
   const [unlockedTemplates, setUnlockedTemplates] = useState(() => loadLocalUnlocks());
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   const fetchUserData = useCallback(async (activeUser) => {
     if (!supabase || !activeUser) {
@@ -135,11 +144,16 @@ export function AuthProvider({ children }) {
       const localUser = {
         id: found.id,
         email: found.email,
-        user_metadata: { full_name: found.fullName },
+        user_metadata: { full_name: found.fullName, avatar_url: found.avatarUrl || '' },
       };
       saveLocalUser(localUser);
       setUser(localUser);
-      setProfile({ id: found.id, full_name: found.fullName, email: found.email });
+      setProfile({
+        id: found.id,
+        full_name: found.fullName,
+        email: found.email,
+        avatar_url: found.avatarUrl || '',
+      });
       return { user: localUser, session: { user: localUser } };
     }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -147,7 +161,7 @@ export function AuthProvider({ children }) {
     return data;
   };
 
-  const signUpWithEmail = async (fullName, email, password) => {
+  const signUpWithEmail = async (fullName, email, password, avatarUrl = '') => {
     if (!supabase) {
       const accounts = loadLocalAccounts();
       if (accounts.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
@@ -158,23 +172,29 @@ export function AuthProvider({ children }) {
         fullName,
         email,
         password,
+        avatarUrl,
       };
       saveLocalAccounts([...accounts, newAcc]);
       const localUser = {
         id: newAcc.id,
         email: newAcc.email,
-        user_metadata: { full_name: newAcc.fullName },
+        user_metadata: { full_name: newAcc.fullName, avatar_url: avatarUrl },
       };
       saveLocalUser(localUser);
       setUser(localUser);
-      setProfile({ id: newAcc.id, full_name: newAcc.fullName, email: newAcc.email });
+      setProfile({
+        id: newAcc.id,
+        full_name: newAcc.fullName,
+        email: newAcc.email,
+        avatar_url: avatarUrl,
+      });
       return { user: localUser, session: { user: localUser } };
     }
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { full_name: fullName },
+        data: { full_name: fullName, avatar_url: avatarUrl },
       },
     });
     if (error) throw error;
@@ -200,11 +220,11 @@ export function AuthProvider({ children }) {
       const localUser = {
         id: 'local-google-user',
         email: 'demo.user@resumova.app',
-        user_metadata: { full_name: 'Resumova User' },
+        user_metadata: { full_name: 'Resumova User', avatar_url: '' },
       };
       saveLocalUser(localUser);
       setUser(localUser);
-      setProfile({ id: localUser.id, full_name: 'Resumova User', email: localUser.email });
+      setProfile({ id: localUser.id, full_name: 'Resumova User', email: localUser.email, avatar_url: '' });
       return { user: localUser, session: { user: localUser } };
     }
     const { error } = await supabase.auth.signInWithOAuth({
@@ -212,6 +232,7 @@ export function AuthProvider({ children }) {
       options: { redirectTo: window.location.origin },
     });
     if (error) throw error;
+    return null;
   };
 
   const signOut = async () => {
@@ -221,6 +242,109 @@ export function AuthProvider({ children }) {
       setProfile(null);
       return;
     }
+    await supabase.auth.signOut();
+    setUser(null);
+    setSession(null);
+    setProfile(null);
+  };
+
+  const updateProfile = async ({ fullName, email, avatarUrl }) => {
+    if (!user) throw new Error('Not signed in.');
+    if (!supabase) {
+      const accounts = loadLocalAccounts();
+      const updatedAccounts = accounts.map((a) =>
+        a.id === user.id
+          ? {
+              ...a,
+              fullName: fullName ?? a.fullName,
+              email: email ?? a.email,
+              avatarUrl: avatarUrl !== undefined ? avatarUrl : a.avatarUrl,
+            }
+          : a
+      );
+      saveLocalAccounts(updatedAccounts);
+      const nextUser = {
+        ...user,
+        email: email ?? user.email,
+        user_metadata: {
+          ...user.user_metadata,
+          full_name: fullName ?? user.user_metadata?.full_name,
+          avatar_url: avatarUrl !== undefined ? avatarUrl : user.user_metadata?.avatar_url,
+        },
+      };
+      saveLocalUser(nextUser);
+      setUser(nextUser);
+      setProfile({
+        id: user.id,
+        full_name: nextUser.user_metadata.full_name || '',
+        email: nextUser.email,
+        avatar_url: nextUser.user_metadata.avatar_url || '',
+      });
+      return;
+    }
+
+    const { error: authErr } = await supabase.auth.updateUser({
+      email: email && email !== user.email ? email : undefined,
+      data: {
+        full_name: fullName,
+        avatar_url: avatarUrl,
+      },
+    });
+    if (authErr) throw authErr;
+
+    const { data: updatedRow, error: dbErr } = await supabase
+      .from('profiles')
+      .upsert({
+        id: user.id,
+        full_name: fullName,
+        email: email || user.email,
+        avatar_url: avatarUrl,
+      })
+      .select()
+      .single();
+    if (dbErr) throw dbErr;
+    setProfile(updatedRow);
+  };
+
+  const changePassword = async (newPassword) => {
+    if (!user) throw new Error('Not signed in.');
+    if (!newPassword || newPassword.length < 6) {
+      throw new Error('New password must be at least 6 characters.');
+    }
+    if (!supabase) {
+      const accounts = loadLocalAccounts();
+      if (!accounts.some((a) => a.id === user.id)) {
+        throw new Error('Password cannot be changed for social demo accounts.');
+      }
+      saveLocalAccounts(accounts.map((a) => (a.id === user.id ? { ...a, password: newPassword } : a)));
+      return;
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+  };
+
+  const deleteProfile = async () => {
+    if (!user) throw new Error('Not signed in.');
+    if (!supabase) {
+      saveLocalAccounts(loadLocalAccounts().filter((a) => a.id !== user.id));
+      try {
+        const rawCloud = localStorage.getItem(LOCAL_CLOUD_KEY);
+        if (rawCloud) {
+          const rows = JSON.parse(rawCloud).filter((r) => r.user_id !== user.id);
+          localStorage.setItem(LOCAL_CLOUD_KEY, JSON.stringify(rows));
+        }
+      } catch {
+        // ignore
+      }
+      saveLocalUser(null);
+      setUser(null);
+      setProfile(null);
+      return;
+    }
+
+    await supabase.from('resumes').delete().eq('user_id', user.id);
+    await supabase.from('unlocked_templates').delete().eq('user_id', user.id);
+    await supabase.from('profiles').delete().eq('id', user.id);
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);
@@ -280,6 +404,12 @@ export function AuthProvider({ children }) {
         resetPassword,
         signInWithGoogle,
         signOut,
+        updateProfile,
+        changePassword,
+        deleteProfile,
+        profileModalOpen,
+        openProfileModal: () => setProfileModalOpen(true),
+        closeProfileModal: () => setProfileModalOpen(false),
       }}
     >
       {children}

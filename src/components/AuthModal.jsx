@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, CheckCircle2, Eye, EyeOff, Lock, Mail, User, X } from 'lucide-react';
+import { AlertCircle, ArrowRight, Camera, CheckCircle2, Eye, EyeOff, Lock, Mail, User, X } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useScrollLock } from '../utils/useScrollLock';
+import { readAndCompressImage } from '../utils/imageResize';
 
 export default function AuthModal({ open, onClose, initialMode = 'signin', reason = '', onSuccess }) {
   useScrollLock(open);
@@ -11,10 +12,25 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const avatarInputRef = useRef(null);
+
+  const handleAvatarUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await readAndCompressImage(file, 256);
+      setAvatarUrl(compressed);
+    } catch (err) {
+      setError(err.message || 'Could not process image.');
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -41,7 +57,7 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
         if (onSuccess) await onSuccess(data?.user);
         else onClose();
       } else if (mode === 'signup') {
-        const data = await signUpWithEmail(fullName.trim(), email.trim(), password);
+        const data = await signUpWithEmail(fullName.trim(), email.trim(), password, avatarUrl);
         if (data?.session) {
           if (onSuccess) await onSuccess(data?.user);
           else onClose();
@@ -184,21 +200,64 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
 
               <form onSubmit={handleSubmit} className="space-y-3">
                 {mode === 'signup' && (
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
-                      Full Name
-                    </label>
-                    <div className="relative">
-                      <User className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="Elena Vance"
-                        className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-[#09090b] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
-                      />
+                  <>
+                    {/* Optional Profile Photo on Sign Up */}
+                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-neutral-50 dark:bg-[#09090b] border border-neutral-200 dark:border-neutral-800">
+                      <div className="w-12 h-12 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 flex items-center justify-center shrink-0">
+                        {avatarUrl ? (
+                          <img src={avatarUrl} alt="Avatar preview" className="w-full h-full object-cover" />
+                        ) : (
+                          <Camera className="w-5 h-5 text-neutral-400" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                          Profile Photo (Optional)
+                        </p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <button
+                            type="button"
+                            onClick={() => avatarInputRef.current?.click()}
+                            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-orange-600 hover:bg-orange-500 text-white cursor-pointer"
+                          >
+                            {avatarUrl ? 'Change' : 'Upload Photo'}
+                          </button>
+                          {avatarUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setAvatarUrl('')}
+                              className="text-[11px] font-semibold text-rose-500 hover:underline cursor-pointer"
+                            >
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          ref={avatarInputRef}
+                          type="file"
+                          accept="image/*"
+                          onChange={handleAvatarUpload}
+                          className="hidden"
+                        />
+                      </div>
                     </div>
-                  </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
+                        Full Name
+                      </label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          placeholder="Elena Vance"
+                          className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-[#09090b] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                        />
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 <div>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, FolderKanban, LogOut, User } from 'lucide-react';
+import { ChevronDown, FolderKanban, LogOut, User, UserCog } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 
 function getUserInitials(name, email) {
@@ -11,7 +11,7 @@ function getUserInitials(name, email) {
 }
 
 export default function UserMenu({ onOpenDashboard, onSignedOut }) {
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, signOut, openProfileModal } = useAuth();
   const [open, setOpen] = useState(false);
 
   if (!user) return null;
@@ -80,6 +80,18 @@ export default function UserMenu({ onOpenDashboard, onSignedOut }) {
 
               {/* Menu Options */}
               <div className="p-1.5 space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    openProfileModal();
+                  }}
+                  className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-orange-50 dark:hover:bg-orange-950/50 hover:text-orange-600 dark:hover:text-orange-400 flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <UserCog className="w-4 h-4 text-orange-500" />
+                  <span>Edit Profile</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
