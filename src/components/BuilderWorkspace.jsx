@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -8,7 +8,6 @@ import {
   Download,
   Edit3,
   Eye,
-  FileJson,
   FileText,
   LayoutTemplate,
   Moon,
@@ -17,7 +16,6 @@ import {
   Sparkles,
   Sun,
   Trash2,
-  Upload,
 } from 'lucide-react';
 import EditorPanel from './EditorPanel';
 import PreviewPanel from './PreviewPanel';
@@ -42,8 +40,6 @@ export default function BuilderWorkspace({
   onLoadSample,
   onClearResume,
   onUndo,
-  onExportJSON,
-  onImportJSON,
   onSaveToCloud,
   onRequireAuth,
   onUnlockTemplate,
@@ -54,7 +50,6 @@ export default function BuilderWorkspace({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
-  const fileInputRef = useRef(null);
 
   const activeTemplate = TEMPLATES.find((t) => t.id === settings.templateId) || TEMPLATES[1];
   const isLockedPremium = Boolean(activeTemplate.isPremium && !isTemplateUnlocked(activeTemplate.id));
@@ -85,19 +80,6 @@ export default function BuilderWorkspace({
     }
     await exportResumeDOCX(resume, settings.accentColor);
     onNotify('Resume exported as editable Word (.docx)!');
-  };
-
-  const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      onImportJSON(text);
-    } catch {
-      onNotify('Could not parse JSON file. Please select a valid Resumova backup.', 'info');
-    } finally {
-      e.target.value = '';
-    }
   };
 
   return (
@@ -169,34 +151,6 @@ export default function BuilderWorkspace({
             </button>
           )}
 
-          {/* Export / Import JSON */}
-          <button
-            type="button"
-            onClick={onExportJSON}
-            className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/70 dark:bg-neutral-900/70 border border-neutral-200/80 dark:border-orange-900/35 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
-            title="Export JSON Backup"
-          >
-            <FileJson className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">Export JSON</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/70 dark:bg-neutral-900/70 border border-neutral-200/80 dark:border-orange-900/35 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
-            title="Import JSON Backup"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span className="hidden xl:inline">Import</span>
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            onChange={handleFileChange}
-            className="hidden"
-          />
-
           {/* Template Switcher Drawer */}
           <button
             type="button"
@@ -240,15 +194,14 @@ export default function BuilderWorkspace({
             <span className="hidden md:inline">DOCX</span>
           </button>
 
-          {/* Prominent Download PDF / Unlock */}
+          {/* Prominent Download PDF / Unlock (sm+ bar; moved to dropdown on mobile) */}
           <button
             type="button"
             onClick={handlePrintPDF}
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-400 hover:to-amber-400 shadow-lg shadow-orange-600/35 hover:shadow-xl hover:shadow-orange-500/45 transition-all cursor-pointer shrink-0"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-400 hover:to-amber-400 shadow-lg shadow-orange-600/35 hover:shadow-xl hover:shadow-orange-500/45 transition-all cursor-pointer shrink-0"
           >
             {isLockedPremium ? <Crown className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{isLockedPremium ? 'Unlock ₹30' : 'Download PDF'}</span>
-            <span className="sm:hidden">{isLockedPremium ? '₹30' : 'PDF'}</span>
+            <span>{isLockedPremium ? 'Unlock ₹30' : 'Download PDF'}</span>
           </button>
 
           {user && (
@@ -289,6 +242,17 @@ export default function BuilderWorkspace({
                     <button
                       type="button"
                       onClick={() => {
+                        setMobileMenuOpen(false);
+                        handlePrintPDF();
+                      }}
+                      className="sm:hidden w-full px-3 py-2 rounded-xl text-left text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 flex items-center gap-2 cursor-pointer mb-1"
+                    >
+                      {isLockedPremium ? <Crown className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
+                      <span>{isLockedPremium ? 'Unlock PRO (₹30)' : 'Download PDF'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
                         onSaveToCloud();
                         setMobileMenuOpen(false);
                       }}
@@ -318,28 +282,6 @@ export default function BuilderWorkspace({
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>Load Sample Data</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onExportJSON();
-                        setMobileMenuOpen(false);
-                      }}
-                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center gap-2 cursor-pointer"
-                    >
-                      <FileJson className="w-3.5 h-3.5" />
-                      <span>Export JSON</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        fileInputRef.current?.click();
-                      }}
-                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center gap-2 cursor-pointer"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>Import JSON</span>
                     </button>
                     {canUndo ? (
                       <button
