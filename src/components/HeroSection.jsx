@@ -25,7 +25,7 @@ const HERO_SLIDES = [
     src: '/hero/hero-3.jpg',
     alt: 'Modern photo resume design mockup',
     badge: 'Photo Templates',
-    caption: '20 Free & PRO Designs',
+    caption: '28 Free & PRO Designs',
   },
   {
     id: 'slide-card',
@@ -165,7 +165,7 @@ export default function HeroSection({ onStartFree, onTrySample }) {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              20 recruiter-tested templates
+              28 recruiter-tested templates
             </span>
           </motion.div>
         </motion.div>

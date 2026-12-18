@@ -18,6 +18,14 @@ import FaangImpactPro from './FaangImpactPro';
 import CSuitePrestige from './CSuitePrestige';
 import StartupFounderPitch from './StartupFounderPitch';
 import CreativePortfolioPhoto from './CreativePortfolioPhoto';
+import ClassicHarvard from './ClassicHarvard';
+import ModernSlateBand from './ModernSlateBand';
+import RightSidebarClean from './RightSidebarClean';
+import CompactTwoColumnATS from './CompactTwoColumnATS';
+import AuroraGradientPro from './AuroraGradientPro';
+import MonarchSerifGold from './MonarchSerifGold';
+import CarbonTechGrid from './CarbonTechGrid';
+import StudioPortraitSplit from './StudioPortraitSplit';
 
 const TEMPLATE_MAP = {
   'minimalist-ats': MinimalistATS,
@@ -40,6 +48,14 @@ const TEMPLATE_MAP = {
   'c-suite-prestige': CSuitePrestige,
   'startup-founder-pitch': StartupFounderPitch,
   'creative-portfolio-photo': CreativePortfolioPhoto,
+  'classic-harvard': ClassicHarvard,
+  'modern-slate-band': ModernSlateBand,
+  'right-sidebar-clean': RightSidebarClean,
+  'compact-two-column-ats': CompactTwoColumnATS,
+  'aurora-gradient-pro': AuroraGradientPro,
+  'monarch-serif-gold': MonarchSerifGold,
+  'carbon-tech-grid': CarbonTechGrid,
+  'studio-portrait-split': StudioPortraitSplit,
 };
 
 export default function ResumeRenderer({ templateId, resume, accentColor, fontFamily, spacing }) {

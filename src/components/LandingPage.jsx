@@ -190,7 +190,7 @@ export default function LandingPage({
                       onClick={() => navigateToPage('templates')}
                       className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50 border border-orange-200/70 dark:border-orange-900/50 hover:bg-orange-100 dark:hover:bg-orange-900/50 transition-colors cursor-pointer"
                     >
-                      <span>Browse All 14 Templates</span>
+                      <span>Browse All {TEMPLATES.length} Templates</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -204,7 +204,7 @@ export default function LandingPage({
                     Ready to Build Your Next Opportunity?
                   </h2>
                   <p className="mt-3 text-neutral-300 text-sm sm:text-base max-w-xl mx-auto">
-                    Start from scratch or load our sample senior engineer resume to test all 14 templates in seconds.
+                    Start from scratch or load our sample senior engineer resume to test all {TEMPLATES.length} templates in seconds.
                   </p>
                   <div className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
                     <button
@@ -279,22 +279,22 @@ export default function LandingPage({
                 })}
               </div>
 
-              {/* Template Cards Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7">
+              {/* Template Cards Grid (Compact 4-col on xl) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                 {visibleTemplates.map((tpl, idx) => (
                   <motion.div
                     key={tpl.id}
                     layout
                     initial={{ opacity: 0, y: 16, scale: 0.97 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.35, delay: idx * 0.03 }}
-                    whileHover={{ y: -6 }}
+                    transition={{ duration: 0.35, delay: idx * 0.02 }}
+                    whileHover={{ y: -5 }}
                     onClick={() => onSelectTemplate(tpl)}
-                    className="group relative rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 p-3.5 sm:p-4 shadow-sm hover:shadow-2xl hover:shadow-orange-500/15 hover:border-orange-400/70 dark:hover:border-orange-500/60 transition-all cursor-pointer overflow-hidden"
+                    className="group relative rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 p-3 shadow-sm hover:shadow-2xl hover:shadow-orange-500/15 hover:border-orange-400/70 dark:hover:border-orange-500/60 transition-all cursor-pointer overflow-hidden"
                   >
-                    <div className="relative h-[260px] sm:h-[300px] w-full rounded-xl bg-neutral-100 dark:bg-neutral-950 overflow-hidden border border-neutral-200/80 dark:border-neutral-800">
+                    <div className="relative h-[195px] sm:h-[210px] w-full rounded-xl bg-neutral-100 dark:bg-neutral-950 overflow-hidden border border-neutral-200/80 dark:border-neutral-800">
                       <div
-                        className="absolute top-3 left-1/2 -translate-x-1/2 origin-top pointer-events-none select-none shadow-md scale-[0.29] sm:scale-[0.35]"
+                        className="absolute top-2.5 left-1/2 -translate-x-1/2 origin-top pointer-events-none select-none shadow-md scale-[0.22] sm:scale-[0.24]"
                         style={{ width: '210mm', height: '297mm' }}
                       >
                         <ResumeRenderer
