@@ -74,7 +74,17 @@ function ProjectTags({ proj, accentColor }) {
  * Architectural drafting sheet aesthetic: 0.5px hairline grid rules, uppercase tracked micro-labels, monospace dates/areas.
  */
 export function MinimalAtelier({ resume, accentColor, fontFamily, spacing }) {
-  const { meta, personal, summary, experience, education, projects, skills, certifications, languages } = resume;
+  const {
+    meta = {},
+    personal = {},
+    summary = '',
+    experience = [],
+    education = [],
+    projects = [],
+    skills = [],
+    certifications = [],
+    languages = [],
+  } = resume || {};
   const s = getSpacingTokens(spacing);
   const fontClass = getFontClass(fontFamily);
 
@@ -242,7 +252,15 @@ export function MinimalAtelier({ resume, accentColor, fontFamily, spacing }) {
  * 12-column editorial grid designed for design freshers with top portfolio bar and central projects showcase.
  */
 export function StudioGridFresher({ resume, accentColor, fontFamily, spacing }) {
-  const { meta, personal, summary, experience, education, projects, skills } = resume;
+  const {
+    meta = {},
+    personal = {},
+    summary = '',
+    experience = [],
+    education = [],
+    projects = [],
+    skills = [],
+  } = resume || {};
   const s = getSpacingTokens(spacing);
   const fontClass = getFontClass(fontFamily);
 
@@ -394,7 +412,15 @@ export function StudioGridFresher({ resume, accentColor, fontFamily, spacing }) 
  * Bold International Typographic Style: oversized grotesk name, stark black/white rules, asymmetrical split.
  */
 export function MonochromeSwiss({ resume, accentColor, fontFamily, spacing }) {
-  const { personal, summary, experience, education, projects, skills, certifications } = resume;
+  const {
+    personal = {},
+    summary = '',
+    experience = [],
+    education = [],
+    projects = [],
+    skills = [],
+    certifications = [],
+  } = resume || {};
   const s = getSpacingTokens(spacing);
   const fontClass = getFontClass(fontFamily);
 
@@ -538,7 +564,15 @@ export function MonochromeSwiss({ resume, accentColor, fontFamily, spacing }) {
  * Architecture-student friendly layout with a vertical ruler/tick-mark timeline on the left margin.
  */
 export function DraftingLine({ resume, accentColor, fontFamily, spacing }) {
-  const { meta, personal, summary, experience, education, projects, skills } = resume;
+  const {
+    meta = {},
+    personal = {},
+    summary = '',
+    experience = [],
+    education = [],
+    projects = [],
+    skills = [],
+  } = resume || {};
   const s = getSpacingTokens(spacing);
   const fontClass = getFontClass(fontFamily);
 
@@ -702,7 +736,15 @@ export function DraftingLine({ resume, accentColor, fontFamily, spacing }) {
  * Warm, refined layout with earthy terracotta/orange accent bar, optional portrait frame, classic serif headings, software tags.
  */
 export function TerracottaFrame({ resume, accentColor, fontFamily, spacing }) {
-  const { personal, summary, experience, education, projects, skills, languages } = resume;
+  const {
+    personal = {},
+    summary = '',
+    experience = [],
+    education = [],
+    projects = [],
+    skills = [],
+    languages = [],
+  } = resume || {};
   const s = getSpacingTokens(spacing);
   const fontClass = getFontClass(fontFamily);
 

@@ -28,7 +28,16 @@ function QrBadge({ personal, size = 48, light = false }) {
  * Matte obsidian header with subtle drafting-grid SVG pattern, COA Reg. badge, project metrics strip, crisp white 2-col body.
  */
 export function BlueprintDarkHeader({ resume, accentColor, fontFamily, spacing }) {
-  const { meta, personal, summary, experience, education, projects, skills, certifications } = resume;
+  const {
+    meta = {},
+    personal = {},
+    summary = '',
+    experience = [],
+    education = [],
+    projects = [],
+    skills = [],
+    certifications = [],
+  } = resume || {};
   const s = getSpacingTokens(spacing);
   const fontClass = getFontClass(fontFamily);
   const metrics = meta?.metrics || {};
@@ -228,7 +237,14 @@ export function BlueprintDarkHeader({ resume, accentColor, fontFamily, spacing }
  * Modern bento-box card layout on clean white A4 with rounded bordered cards for Summary, Tool Grid, Case Studies, and Experience.
  */
 export function BentoPortfolioCV({ resume, accentColor, fontFamily, spacing }) {
-  const { personal, summary, experience, education, projects, skills } = resume;
+  const {
+    personal = {},
+    summary = '',
+    experience = [],
+    education = [],
+    projects = [],
+    skills = [],
+  } = resume || {};
   const s = getSpacingTokens(spacing);
   const fontClass = getFontClass(fontFamily);
 
@@ -367,7 +383,14 @@ export function BentoPortfolioCV({ resume, accentColor, fontFamily, spacing }) {
  * High-fashion creative director layout: oversized serif name overlapping soft tinted block, bold italic pull-quote summary.
  */
 export function EditorialMagazineSpread({ resume, accentColor, fontFamily, spacing }) {
-  const { personal, summary, experience, education, projects, skills } = resume;
+  const {
+    personal = {},
+    summary = '',
+    experience = [],
+    education = [],
+    projects = [],
+    skills = [],
+  } = resume || {};
   const s = getSpacingTokens(spacing);
   const fontClass = getFontClass(fontFamily);
 
@@ -494,7 +517,16 @@ export function EditorialMagazineSpread({ resume, accentColor, fontFamily, spaci
  * Offset square portrait top-right, vertical elevation timeline with Typology & Area tags per project, Awards/Languages footer band.
  */
 export function ElevationTimelinePhoto({ resume, accentColor, fontFamily, spacing }) {
-  const { personal, summary, experience, education, projects, skills, certifications, languages } = resume;
+  const {
+    personal = {},
+    summary = '',
+    experience = [],
+    education = [],
+    projects = [],
+    skills = [],
+    certifications = [],
+    languages = [],
+  } = resume || {};
   const s = getSpacingTokens(spacing);
   const fontClass = getFontClass(fontFamily);
 
@@ -684,7 +716,15 @@ export function ElevationTimelinePhoto({ resume, accentColor, fontFamily, spacin
  * optional Portfolio QR code at bottom of sidebar, crisp white 68% right column with warm orange accents.
  */
 export function ObsidianAmberStudio({ resume, accentColor, fontFamily, spacing }) {
-  const { personal, summary, experience, education, projects, skills, certifications } = resume;
+  const {
+    personal = {},
+    summary = '',
+    experience = [],
+    education = [],
+    projects = [],
+    skills = [],
+    certifications = [],
+  } = resume || {};
   const s = getSpacingTokens(spacing);
   const fontClass = getFontClass(fontFamily);
 
