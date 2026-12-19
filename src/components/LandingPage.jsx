@@ -131,6 +131,15 @@ export default function LandingPage({
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
   const [policyModal, setPolicyModal] = useState(null);
+  const [activeStep, setActiveStep] = useState(0);
+
+  useEffect(() => {
+    if (activePage !== 'home') return undefined;
+    const timer = setInterval(() => {
+      setActiveStep((prev) => (prev + 1) % STEPS.length);
+    }, 1800);
+    return () => clearInterval(timer);
+  }, [activePage]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -195,38 +204,64 @@ export default function LandingPage({
                   </div>
 
                   <div className="relative grid md:grid-cols-3 gap-8">
-                    <div className="hidden md:block absolute top-9 left-[16%] right-[16%] h-0.5 bg-gradient-to-r from-orange-500/20 via-orange-500/60 to-orange-500/20" />
-
-                    {STEPS.map((step, idx) => (
+                    {/* Connecting Progress Line (Desktop) */}
+                    <div className="hidden md:block absolute top-12 left-[16.66%] right-[16.66%] h-0.5 bg-neutral-200 dark:bg-neutral-800 overflow-hidden rounded-full">
                       <motion.div
-                        key={step.num}
-                        initial={{ opacity: 0, y: 16 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4, delay: idx * 0.08 }}
-                        className="relative flex flex-col items-center text-center p-6 rounded-2xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800"
-                      >
-                        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-600 to-orange-500 text-white font-display font-extrabold text-sm flex items-center justify-center shadow-lg shadow-orange-500/25 mb-4 relative z-10">
-                          {step.num}
-                        </div>
-                        <h3 className="font-display font-bold text-lg text-neutral-900 dark:text-white">
-                          {step.title}
-                        </h3>
-                        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                          {step.description}
-                        </p>
-                      </motion.div>
-                    ))}
+                        className="h-full bg-gradient-to-r from-orange-600 via-amber-400 to-orange-500 shadow-[0_0_12px_rgba(249,115,22,0.85)]"
+                        animate={{
+                          width: activeStep === 0 ? '0%' : activeStep === 1 ? '50%' : '100%',
+                        }}
+                        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                      />
+                    </div>
+
+                    {STEPS.map((step, idx) => {
+                      const isCurrent = activeStep === idx;
+                      const isReached = activeStep >= idx;
+                      return (
+                        <motion.div
+                          key={step.num}
+                          initial={{ opacity: 0, y: 16 }}
+                          animate={{ opacity: 1, y: isCurrent ? -4 : 0 }}
+                          transition={{ duration: 0.35, delay: idx * 0.06 }}
+                          className={`relative flex flex-col items-center text-center p-6 rounded-2xl transition-all duration-500 border ${
+                            isCurrent
+                              ? 'bg-white dark:bg-[#1a120e] border-orange-500/80 shadow-xl shadow-orange-500/15'
+                              : isReached
+                              ? 'bg-neutral-50 dark:bg-neutral-900 border-orange-500/30'
+                              : 'bg-neutral-50 dark:bg-neutral-900 border-neutral-200/80 dark:border-neutral-800'
+                          }`}
+                        >
+                          <div
+                            className={`w-12 h-12 rounded-2xl font-display font-extrabold text-sm flex items-center justify-center mb-4 relative z-10 transition-all duration-500 ${
+                              isCurrent
+                                ? 'bg-gradient-to-br from-orange-500 to-amber-500 text-white scale-110 ring-4 ring-orange-500/25 shadow-xl shadow-orange-500/40'
+                                : isReached
+                                ? 'bg-gradient-to-br from-orange-600 to-orange-500 text-white shadow-lg shadow-orange-500/25'
+                                : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300'
+                            }`}
+                          >
+                            {step.num}
+                          </div>
+                          <h3
+                            className={`font-display font-bold text-lg transition-colors duration-300 ${
+                              isCurrent
+                                ? 'text-orange-600 dark:text-orange-400'
+                                : 'text-neutral-900 dark:text-white'
+                            }`}
+                          >
+                            {step.title}
+                          </h3>
+                          <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                            {step.description}
+                          </p>
+                        </motion.div>
+                      );
+                    })}
                   </div>
 
                   <div className="mt-10 text-center">
-                    <button
-                      type="button"
-                      onClick={() => navigateToPage('templates')}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50 border border-orange-200/70 dark:border-orange-900/50 hover:bg-orange-100 dark:hover:bg-orange-900/50 transition-colors cursor-pointer"
-                    >
-                      <span>Browse All {TEMPLATES.length} Templates</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
+
                   </div>
                 </div>
               </section>
@@ -609,8 +644,8 @@ export default function LandingPage({
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
-          <span>© {CURRENT_YEAR} Resumova. All rights reserved. |  Designed & developed by Sanket.</span>
+        <div className="max-w-7xl mx-auto pt-6 flex items-center justify-center text-center text-[11px] text-neutral-500 dark:text-neutral-400">
+          <span>© {CURRENT_YEAR} Resumova. All rights reserved. | Designed &amp; developed by Sanket.</span>
         </div>
       </footer>
 
