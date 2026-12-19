@@ -24,16 +24,22 @@ const CURRENT_YEAR = new Date().getFullYear();
 const TEMPLATE_CATEGORIES = [
   { id: 'all', label: `All (${TEMPLATES.length})` },
   { id: 'free', label: 'Free' },
-  { id: 'premium', label: 'Premium (₹30)' },
+  { id: 'premium', label: 'PRO (₹30)' },
+  { id: 'designers', label: 'Designers & UI/UX' },
+  { id: 'architects', label: 'Architects (Fresher & Exp.)' },
   { id: 'photo', label: 'With Photo' },
-  { id: 'ats', label: 'ATS Friendly' },
 ];
 
 function filterTemplatesByCategory(categoryId) {
   if (categoryId === 'free') return TEMPLATES.filter((t) => !t.isPremium);
   if (categoryId === 'premium') return TEMPLATES.filter((t) => t.isPremium);
+  if (categoryId === 'designers')
+    return TEMPLATES.filter(
+      (t) => t.audience?.includes('designer') || t.id.includes('designer') || t.id.includes('creative')
+    );
+  if (categoryId === 'architects')
+    return TEMPLATES.filter((t) => t.audience?.includes('architect'));
   if (categoryId === 'photo') return TEMPLATES.filter((t) => t.supportsPhoto);
-  if (categoryId === 'ats') return TEMPLATES.filter((t) => !t.supportsPhoto);
   return TEMPLATES;
 }
 

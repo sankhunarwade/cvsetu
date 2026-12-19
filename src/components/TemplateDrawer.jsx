@@ -7,9 +7,10 @@ import ResumeRenderer from '../templates/ResumeRenderer';
 const DRAWER_TABS = [
   { id: 'all', label: `All (${TEMPLATES.length})` },
   { id: 'free', label: 'Free' },
-  { id: 'premium', label: 'Premium (₹30)' },
+  { id: 'premium', label: 'PRO (₹30)' },
+  { id: 'designers', label: 'Designers & UI/UX' },
+  { id: 'architects', label: 'Architects (Fresher & Exp.)' },
   { id: 'photo', label: 'With Photo' },
-  { id: 'ats', label: 'ATS Friendly' },
 ];
 
 export default function TemplateDrawer({ open, onClose, activeTemplateId, onSelectTemplate }) {
@@ -20,10 +21,14 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
       ? TEMPLATES.filter((t) => !t.isPremium)
       : filter === 'premium'
       ? TEMPLATES.filter((t) => t.isPremium)
+      : filter === 'designers'
+      ? TEMPLATES.filter(
+          (t) => t.audience?.includes('designer') || t.id.includes('designer') || t.id.includes('creative')
+        )
+      : filter === 'architects'
+      ? TEMPLATES.filter((t) => t.audience?.includes('architect'))
       : filter === 'photo'
       ? TEMPLATES.filter((t) => t.supportsPhoto)
-      : filter === 'ats'
-      ? TEMPLATES.filter((t) => !t.supportsPhoto)
       : TEMPLATES;
 
   return (

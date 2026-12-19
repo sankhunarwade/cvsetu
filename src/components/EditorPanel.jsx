@@ -2,9 +2,11 @@ import { useRef, useState } from 'react';
 import { AnimatePresence, motion, Reorder } from 'framer-motion';
 import {
   Award,
+  BadgeCheck,
   Briefcase,
   Camera,
   ChevronDown,
+  Compass,
   Copy,
   FileText,
   FolderGit2,
@@ -12,12 +14,14 @@ import {
   GripVertical,
   Layers,
   Plus,
+  QrCode,
   Sparkles,
   Trash2,
   User,
   Wrench,
   X,
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { ACTION_VERBS } from '../data/resumeData';
 import { calculateCompletion, uid } from '../utils/storage';
 
@@ -84,7 +88,18 @@ export default function EditorPanel({ resume, onChange, onScroll }) {
   });
   const [skillInput, setSkillInput] = useState('');
   const [langInput, setLangInput] = useState('');
+  const [showStudioFields, setShowStudioFields] = useState(false);
   const photoInputRef = useRef(null);
+
+  const experienceMode = resume.meta?.experienceMode || 'experienced';
+  const metrics = resume.meta?.metrics || { years: '', projects: '', builtArea: '' };
+
+  const updateMeta = (patch) => {
+    onChange({
+      ...resume,
+      meta: { ...(resume.meta || {}), ...patch },
+    });
+  };
 
   const { percent } = calculateCompletion(resume);
 
@@ -252,6 +267,81 @@ export default function EditorPanel({ resume, onChange, onScroll }) {
             className="h-full rounded-full bg-gradient-to-r from-orange-600 to-amber-500"
           />
         </div>
+      </div>
+
+      {/* Fresher vs Experienced Mode Toggle */}
+      <div className="p-3.5 rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 shadow-xs space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5">
+            <Compass className="w-3.5 h-3.5 text-orange-500" />
+            Career Focus Mode
+          </span>
+          <div className="inline-flex rounded-lg p-0.5 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
+            {[
+              { id: 'experienced', label: 'Experienced' },
+              { id: 'fresher', label: 'Fresher' },
+            ].map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => updateMeta({ experienceMode: m.id })}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                  experienceMode === m.id
+                    ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-xs'
+                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {experienceMode === 'fresher' ? (
+          <div>
+            <label className={LABEL_CLASS}>Academic Thesis / Capstone Highlight</label>
+            <input
+              type="text"
+              value={resume.meta?.thesisTitle || ''}
+              onChange={(e) => updateMeta({ thesisTitle: e.target.value })}
+              placeholder="e.g. Modular Parametric Timber Pavilion — Spatial Study"
+              className={INPUT_CLASS}
+            />
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className={LABEL_CLASS}>Experience</label>
+              <input
+                type="text"
+                value={metrics.years}
+                onChange={(e) => updateMeta({ metrics: { ...metrics, years: e.target.value } })}
+                placeholder="7+ Yrs"
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Projects</label>
+              <input
+                type="text"
+                value={metrics.projects}
+                onChange={(e) => updateMeta({ metrics: { ...metrics, projects: e.target.value } })}
+                placeholder="24+ Built"
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLASS}>Built Area</label>
+              <input
+                type="text"
+                value={metrics.builtArea}
+                onChange={(e) => updateMeta({ metrics: { ...metrics, builtArea: e.target.value } })}
+                placeholder="180K Sq.Ft"
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 1. Personal Info */}
@@ -480,6 +570,116 @@ export default function EditorPanel({ resume, onChange, onScroll }) {
               className={INPUT_CLASS}
             />
           </div>
+          <div className="sm:col-span-2">
+            <label className={LABEL_CLASS}>Registration / License ID (COA Reg. No. / Cert ID)</label>
+            <input
+              type="text"
+              value={resume.personal.registrationNo || ''}
+              onChange={(e) => updatePersonal('registrationNo', e.target.value)}
+              placeholder="e.g. COA/2021/148290 or Google UX Cert"
+              className={INPUT_CLASS}
+            />
+          </div>
+        </div>
+
+        {/* Toggleable Designer & Architect Portfolio Strip + QR Code */}
+        <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800/80">
+          <button
+            type="button"
+            onClick={() => setShowStudioFields((prev) => !prev)}
+            className="w-full py-2 px-3 rounded-xl bg-orange-50/70 dark:bg-orange-950/30 border border-orange-200/70 dark:border-orange-900/50 flex items-center justify-between text-xs font-semibold text-orange-700 dark:text-orange-300 cursor-pointer"
+          >
+            <span className="flex items-center gap-1.5">
+              <BadgeCheck className="w-3.5 h-3.5" />
+              Designer &amp; Architect Portfolio Links + QR Code
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform ${showStudioFields ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {showStudioFields && (
+            <div className="mt-2.5 space-y-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className={LABEL_CLASS}>Behance</label>
+                  <input
+                    type="text"
+                    value={resume.personal.behance || ''}
+                    onChange={(e) => updatePersonal('behance', e.target.value)}
+                    placeholder="behance.net/username"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>Dribbble</label>
+                  <input
+                    type="text"
+                    value={resume.personal.dribbble || ''}
+                    onChange={(e) => updatePersonal('dribbble', e.target.value)}
+                    placeholder="dribbble.com/username"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>Figma Community</label>
+                  <input
+                    type="text"
+                    value={resume.personal.figma || ''}
+                    onChange={(e) => updatePersonal('figma', e.target.value)}
+                    placeholder="figma.com/@username"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL_CLASS}>ArchDaily</label>
+                  <input
+                    type="text"
+                    value={resume.personal.archdaily || ''}
+                    onChange={(e) => updatePersonal('archdaily', e.target.value)}
+                    placeholder="archdaily.com/office/..."
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={LABEL_CLASS}>Instagram / Studio Handle</label>
+                  <input
+                    type="text"
+                    value={resume.personal.instagram || ''}
+                    onChange={(e) => updatePersonal('instagram', e.target.value)}
+                    placeholder="@studio.handle"
+                    className={INPUT_CLASS}
+                  />
+                </div>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-neutral-50 dark:bg-neutral-950/70 border border-neutral-200/80 dark:border-neutral-800 flex items-center justify-between gap-3">
+                <label className="flex items-center gap-2 text-xs font-semibold text-neutral-700 dark:text-neutral-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(resume.personal.showQrCode)}
+                    onChange={(e) => updatePersonal('showQrCode', e.target.checked)}
+                    className="rounded border-neutral-300 text-orange-600 focus:ring-orange-500"
+                  />
+                  <QrCode className="w-3.5 h-3.5 text-orange-500" />
+                  <span>Show Portfolio QR Code on Resume</span>
+                </label>
+                {resume.personal.showQrCode &&
+                  (resume.personal.website || resume.personal.behance || resume.personal.figma) && (
+                    <div className="p-1 bg-white rounded-md border border-neutral-200 shrink-0">
+                      <QRCodeSVG
+                        value={`https://${(
+                          resume.personal.website ||
+                          resume.personal.behance ||
+                          resume.personal.figma
+                        ).replace(/^https?:\/\//, '')}`}
+                        size={36}
+                      />
+                    </div>
+                  )}
+              </div>
+            </div>
+          )}
         </div>
       </AccordionSection>
 
@@ -853,6 +1053,29 @@ export default function EditorPanel({ resume, onChange, onScroll }) {
                   placeholder="Tech Stack (e.g. React, TypeScript, Node.js)"
                   className={INPUT_CLASS}
                 />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input
+                    type="text"
+                    value={proj.area || ''}
+                    onChange={(e) => updateItemField('projects', proj.id, 'area', e.target.value)}
+                    placeholder="Sq. Ft. / Area"
+                    className={INPUT_CLASS}
+                  />
+                  <input
+                    type="text"
+                    value={proj.typology || ''}
+                    onChange={(e) => updateItemField('projects', proj.id, 'typology', e.target.value)}
+                    placeholder="Typology (UI/UX, Residential)"
+                    className={INPUT_CLASS}
+                  />
+                  <input
+                    type="text"
+                    value={proj.tools || ''}
+                    onChange={(e) => updateItemField('projects', proj.id, 'tools', e.target.value)}
+                    placeholder="Tools (AutoCAD, Figma)"
+                    className={INPUT_CLASS}
+                  />
+                </div>
                 <textarea
                   rows={2}
                   value={proj.description}
@@ -867,7 +1090,10 @@ export default function EditorPanel({ resume, onChange, onScroll }) {
           <button
             type="button"
             onClick={() =>
-              updateList('projects', [...resume.projects, { id: uid('proj'), name: '', tech: '', link: '', description: '' }])
+              updateList('projects', [
+                ...resume.projects,
+                { id: uid('proj'), name: '', tech: '', area: '', typology: '', tools: '', link: '', description: '' },
+              ])
             }
             className="w-full py-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-indigo-400 hover:text-indigo-600 flex items-center justify-center gap-1.5 cursor-pointer"
           >

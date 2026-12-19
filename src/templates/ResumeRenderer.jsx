@@ -36,6 +36,20 @@ import BrutalistNoirBlocks from './BrutalistNoirBlocks';
 import OrganicWavePortrait from './OrganicWavePortrait';
 import SlateConsultantPro from './SlateConsultantPro';
 import DarkBannerPills from './DarkBannerPills';
+import {
+  MinimalAtelier,
+  StudioGridFresher,
+  MonochromeSwiss,
+  DraftingLine,
+  TerracottaFrame,
+} from './CreativeFreeTemplates';
+import {
+  BlueprintDarkHeader,
+  BentoPortfolioCV,
+  EditorialMagazineSpread,
+  ElevationTimelinePhoto,
+  ObsidianAmberStudio,
+} from './CreativeProTemplates';
 
 const TEMPLATE_MAP = {
   'minimalist-ats': MinimalistATS,
@@ -76,6 +90,16 @@ const TEMPLATE_MAP = {
   'organic-wave-portrait': OrganicWavePortrait,
   'slate-consultant-pro': SlateConsultantPro,
   'dark-banner-pills': DarkBannerPills,
+  'minimal-atelier': MinimalAtelier,
+  'studio-grid-fresher': StudioGridFresher,
+  'monochrome-swiss': MonochromeSwiss,
+  'drafting-line': DraftingLine,
+  'terracotta-frame': TerracottaFrame,
+  'blueprint-dark-header': BlueprintDarkHeader,
+  'bento-portfolio-cv': BentoPortfolioCV,
+  'editorial-magazine-spread': EditorialMagazineSpread,
+  'elevation-timeline-photo': ElevationTimelinePhoto,
+  'obsidian-amber-studio': ObsidianAmberStudio,
 };
 
 export default function ResumeRenderer({ templateId, resume, accentColor, fontFamily, spacing }) {
