@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -88,8 +89,17 @@ const STEPS = [
   },
 ];
 
+const PAGE_ROUTES = {
+  home: '/',
+  templates: '/templates',
+  features: '/features',
+  guide: '/guide',
+  faq: '/faq',
+};
+
 export default function LandingPage({
   theme,
+  initialPage = 'home',
   onToggleTheme,
   onStartBuilder,
   onTrySample,
@@ -98,7 +108,8 @@ export default function LandingPage({
   onOpenDashboard,
   onNotify,
 }) {
-  const [activePage, setActivePage] = useState('home'); // 'home' | 'templates' | 'features' | 'guide' | 'faq'
+  const navigate = useNavigate();
+  const activePage = initialPage; // 'home' | 'templates' | 'features' | 'guide' | 'faq'
   const [pageRefreshKey, setPageRefreshKey] = useState(0);
   const [activeCategory, setActiveCategory] = useState('all');
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -114,12 +125,13 @@ export default function LandingPage({
   }, []);
 
   const navigateToPage = (pageId) => {
-    setActivePage(pageId);
+    const targetRoute = PAGE_ROUTES[pageId] || '/';
     setPageRefreshKey((prev) => prev + 1);
     setActiveCategory('all');
     setOpenFaq(0);
     setPolicyModal(null);
     window.scrollTo({ top: 0, behavior: 'instant' });
+    navigate(targetRoute);
   };
 
   const scrollToTop = () => {

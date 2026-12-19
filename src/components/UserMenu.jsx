@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, FolderKanban, LogOut, User, UserCog } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
@@ -11,7 +12,8 @@ function getUserInitials(name, email) {
 }
 
 export default function UserMenu({ onOpenDashboard, onSignedOut }) {
-  const { user, profile, signOut, openProfileModal } = useAuth();
+  const { user, profile, signOut } = useAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
   if (!user) return null;
@@ -84,7 +86,7 @@ export default function UserMenu({ onOpenDashboard, onSignedOut }) {
                   type="button"
                   onClick={() => {
                     setOpen(false);
-                    openProfileModal();
+                    navigate('/profile');
                   }}
                   className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-orange-50 dark:hover:bg-orange-950/50 hover:text-orange-600 dark:hover:text-orange-400 flex items-center gap-2 transition-colors cursor-pointer"
                 >
@@ -96,7 +98,8 @@ export default function UserMenu({ onOpenDashboard, onSignedOut }) {
                   type="button"
                   onClick={() => {
                     setOpen(false);
-                    onOpenDashboard?.();
+                    if (onOpenDashboard) onOpenDashboard();
+                    else navigate('/dashboard');
                   }}
                   className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-orange-50 dark:hover:bg-orange-950/50 hover:text-orange-600 dark:hover:text-orange-400 flex items-center gap-2 transition-colors cursor-pointer"
                 >

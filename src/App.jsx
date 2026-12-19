@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import LandingPage from './components/LandingPage';
 import BuilderWorkspace from './components/BuilderWorkspace';
 import DashboardPage from './components/DashboardPage';
 import AuthModal from './components/AuthModal';
 import ProfilePage from './components/ProfilePage';
+import ProtectedRoute from './components/ProtectedRoute';
 import RazorpayModal from './components/RazorpayModal';
 import Toast from './components/Toast';
 import { AuthProvider } from './context/AuthContext';
@@ -26,7 +28,8 @@ import { exportResumeDOCX } from './utils/docxExport';
 
 function ResumovaApp() {
   const { user, profileModalOpen, closeProfileModal } = useAuth();
-  const [view, setView] = useState('landing'); // 'landing' | 'builder' | 'dashboard'
+  const navigate = useNavigate();
+  const location = useLocation();
   const [theme, setTheme] = useState(() => loadThemeFromStorage());
   const [resume, setResume] = useState(() => loadResumeFromStorage() || structuredClone(SAMPLE_RESUME));
   const [settings, setSettings] = useState(() => loadSettingsFromStorage() || DEFAULT_SETTINGS);
@@ -41,10 +44,28 @@ function ResumovaApp() {
   const [unlockModalTemplate, setUnlockModalTemplate] = useState(null);
   const toastTimer = useRef(null);
 
-  // Reset scroll position when navigating between top-level pages
+  // Reset scroll position when navigating between routes
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [view, profileModalOpen]);
+  }, [location.pathname]);
+
+  // Support legacy profileModalOpen trigger by routing to /profile
+  useEffect(() => {
+    if (profileModalOpen && user) {
+      closeProfileModal();
+      navigate('/profile');
+    }
+  }, [profileModalOpen, user, closeProfileModal, navigate]);
+
+  const redirectedFromProtected = Boolean(location.state?.requireAuth && !user);
+  const authOpen = authModal.open || redirectedFromProtected;
+  const authReason = authModal.reason || (redirectedFromProtected ? location.state?.reason : '');
+  const closeAuthModal = () => {
+    setAuthModal({ open: false, reason: '', pendingAction: null, mode: 'signin' });
+    if (location.state?.requireAuth) {
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  };
 
   // Sync dark mode class on <html>
   useEffect(() => {
@@ -98,7 +119,7 @@ function ResumovaApp() {
     }
 
     if (action === 'open-builder') {
-      setView('builder');
+      navigate('/builder');
     } else if (action === 'docx') {
       await exportResumeDOCX(resume, settings.accentColor);
       notify('DOCX downloaded!');
@@ -192,13 +213,13 @@ function ResumovaApp() {
       });
       return;
     }
-    setView('builder');
+    navigate('/builder');
   };
 
   const handleTrySampleFromLanding = () => {
     setCloudResumeId(null);
     updateResume(structuredClone(SAMPLE_RESUME));
-    setView('builder');
+    navigate('/builder');
     notify('Sample resume loaded — customize or download PDF/DOCX!');
   };
 
@@ -210,62 +231,42 @@ function ResumovaApp() {
       ...(row.style_config || {}),
       templateId: row.template_id || DEFAULT_SETTINGS.templateId,
     });
-    setView('builder');
+    navigate('/builder');
   };
 
   const handleCreateNewFromDashboard = () => {
     setCloudResumeId(null);
     updateResume(structuredClone(EMPTY_RESUME));
-    setView('builder');
+    navigate('/builder');
   };
+
+  const renderLanding = (initialPage) => (
+    <LandingPage
+      key={initialPage}
+      theme={theme}
+      initialPage={initialPage}
+      onToggleTheme={handleToggleTheme}
+      onStartBuilder={() => navigate('/builder')}
+      onTrySample={handleTrySampleFromLanding}
+      onSelectTemplate={handleSelectTemplateFromLanding}
+      onOpenAuth={() => setAuthModal({ open: true, reason: '', pendingAction: null, mode: 'signin' })}
+      onOpenDashboard={() => navigate('/dashboard')}
+      onNotify={notify}
+    />
+  );
 
   return (
     <>
-      {profileModalOpen && user ? (
-        <ProfilePage
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          onBack={closeProfileModal}
-          onOpenDashboard={() => {
-            closeProfileModal();
-            setView('dashboard');
-          }}
-          onNotify={notify}
-          onProfileDeleted={() => {
-            closeProfileModal();
-            setCloudResumeId(null);
-            setView('landing');
-          }}
-        />
-      ) : (
-        <>
-          {view === 'landing' && (
-            <LandingPage
-              theme={theme}
-              onToggleTheme={handleToggleTheme}
-              onStartBuilder={() => setView('builder')}
-              onTrySample={handleTrySampleFromLanding}
-              onSelectTemplate={handleSelectTemplateFromLanding}
-              onOpenAuth={() => setAuthModal({ open: true, reason: '', pendingAction: null })}
-              onOpenDashboard={() => setView('dashboard')}
-              onNotify={notify}
-            />
-          )}
-
-          {view === 'dashboard' && (
-            <DashboardPage
-              theme={theme}
-              onToggleTheme={handleToggleTheme}
-              onBackHome={() => setView('landing')}
-              onCreateNew={handleCreateNewFromDashboard}
-              onEditResume={handleEditCloudResume}
-              onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
-              onOpenDashboard={() => setView('dashboard')}
-              onNotify={notify}
-            />
-          )}
-
-          {view === 'builder' && (
+      <Routes>
+        {/* Public Pages */}
+        <Route path="/" element={renderLanding('home')} />
+        <Route path="/templates" element={renderLanding('templates')} />
+        <Route path="/features" element={renderLanding('features')} />
+        <Route path="/guide" element={renderLanding('guide')} />
+        <Route path="/faq" element={renderLanding('faq')} />
+        <Route
+          path="/builder"
+          element={
             <BuilderWorkspace
               resume={resume}
               settings={settings}
@@ -274,7 +275,7 @@ function ResumovaApp() {
               savedAt={savedAt}
               isSavingCloud={isSavingCloud}
               onToggleTheme={handleToggleTheme}
-              onBackHome={() => setView(user ? 'dashboard' : 'landing')}
+              onBackHome={() => navigate(user ? '/dashboard' : '/')}
               onChangeResume={updateResume}
               onUpdateSettings={handleUpdateSettings}
               onLoadSample={handleLoadSample}
@@ -287,20 +288,64 @@ function ResumovaApp() {
                 setAuthModal({ open: true, reason, pendingAction, mode })
               }
               onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
-              onOpenDashboard={() => setView('dashboard')}
+              onOpenDashboard={() => navigate('/dashboard')}
               onNotify={notify}
             />
-          )}
-        </>
-      )}
+          }
+        />
+
+        {/* Protected Routes (Authenticated Users Only) */}
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute reason="Sign in to access My Cloud Resumes">
+              <DashboardPage
+                theme={theme}
+                onToggleTheme={handleToggleTheme}
+                onBackHome={() => navigate('/')}
+                onCreateNew={handleCreateNewFromDashboard}
+                onEditResume={handleEditCloudResume}
+                onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
+                onOpenDashboard={() => navigate('/dashboard')}
+                onNotify={notify}
+              />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute reason="Sign in to edit your profile and account">
+              <ProfilePage
+                theme={theme}
+                onToggleTheme={handleToggleTheme}
+                onBack={() => navigate(-1)}
+                onOpenDashboard={() => navigate('/dashboard')}
+                onNotify={notify}
+                onProfileDeleted={() => {
+                  setCloudResumeId(null);
+                  navigate('/');
+                }}
+              />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Catch-all fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
 
       <AuthModal
         key={authModal.mode || 'signin'}
-        open={authModal.open}
+        open={authOpen}
         initialMode={authModal.mode || 'signin'}
-        reason={authModal.reason}
-        onSuccess={handleAuthSuccess}
-        onClose={() => setAuthModal({ open: false, reason: '', pendingAction: null, mode: 'signin' })}
+        reason={authReason}
+        onSuccess={async (signedInUser) => {
+          const targetFrom = location.state?.from;
+          await handleAuthSuccess(signedInUser);
+          if (targetFrom) navigate(targetFrom, { replace: true, state: {} });
+        }}
+        onClose={closeAuthModal}
       />
 
       <RazorpayModal
