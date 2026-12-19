@@ -101,7 +101,7 @@ export default function HeroSection({ onStartFree, onTrySample }) {
         >
           <motion.div variants={itemVariants} className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-800/70 text-orange-700 dark:text-orange-300 text-xs font-semibold mb-6">
             <Lock className="w-3.5 h-3.5" />
-            <span>100% Free, ATS-Friendly, Runs in Your Browser</span>
+            <span>Free Account • Cloud Sync • ATS-Friendly PDF &amp; DOCX</span>
           </motion.div>
 
           <motion.h1
@@ -119,7 +119,7 @@ export default function HeroSection({ onStartFree, onTrySample }) {
             variants={itemVariants}
             className="mt-5 text-base sm:text-lg text-neutral-600 dark:text-neutral-300 max-w-xl mx-auto lg:mx-0 leading-relaxed"
           >
-            Zero sign-up, zero watermarks, zero servers. Your data stays privately in your browser with instant live A4 preview and crisp vector PDF &amp; DOCX export.
+            Preview 38 ATS-friendly templates freely. Sign in with Email or Google to edit, sync to My Cloud Resumes, and export crisp vector PDFs &amp; editable Word (.docx) files.
           </motion.p>
 
           <motion.div

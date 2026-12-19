@@ -761,16 +761,16 @@ export const RESUME_TIPS = [
 
 export const FAQ_ITEMS = [
   {
-    q: 'Is Resumova really 100% free with no watermarks?',
-    a: 'Yes. Every template, customization option, JSON backup, and A4 PDF export is completely free with zero watermarks, paywalls, or account requirements.',
+    q: 'Do I need an account to use Resumova, and is it free?',
+    a: 'You can browse and preview all 38 templates as a guest anytime. Creating a free account with Email or Google unlocks full resume editing, My Cloud Resumes storage, and watermark-free A4 PDF & Word (.docx) downloads on all free templates.',
   },
   {
     q: 'Where is my resume data stored?',
-    a: 'Your data never leaves your device. Everything is automatically saved in your browser’s localStorage as you type, and you can export or import a JSON backup anytime.',
+    a: 'Your drafts auto-save locally in your browser’s localStorage as you type, and signed-in users can sync, rename, duplicate, and manage multiple resumes from My Cloud Resumes (/my_resumes). You can also edit or delete your profile anytime from the Profile page.',
   },
   {
-    q: 'Are the exported PDFs ATS-friendly?',
-    a: 'Yes. Unlike canvas-based screenshot generators that turn your resume into a flat image, Resumova uses native browser vector print rendering so Applicant Tracking Systems can read every word cleanly.',
+    q: 'Are the exported PDFs and Word (.docx) files ATS-friendly?',
+    a: 'Yes. Unlike canvas-based screenshot generators that turn your resume into a flat image, Resumova uses native browser vector print rendering for PDFs and structured Word paragraphs for .docx exports so Applicant Tracking Systems can parse every word cleanly.',
   },
   {
     q: 'How do I get the cleanest PDF export?',
@@ -778,6 +778,10 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Can I switch templates after I enter my information?',
-    a: 'Instantly! Your content is stored separately from the template layout, so you can preview and switch between all 6 templates with zero data loss.',
+    a: 'Instantly! Your content is stored separately from the template layout, so you can preview and switch between all 38 Free and PRO templates with zero data loss.',
+  },
+  {
+    q: 'How do ₹30 PRO templates work?',
+    a: 'PRO templates are optional designer layouts marked with a PRO • ₹30 badge. You can preview any PRO template live with your own data before unlocking it with a one-time ₹30 payment for unlimited PDF & DOCX exports.',
   },
 ];

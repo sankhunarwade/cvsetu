@@ -5,7 +5,6 @@ import {
   ArrowRight,
   ArrowUp,
   ChevronDown,
-  FileJson,
   GripVertical,
   Layers,
   Lock,
@@ -41,18 +40,21 @@ function filterTemplatesByCategory(categoryId) {
 const FEATURES = [
   {
     icon: Lock,
-    title: '100% Private & Local',
-    description: 'Zero accounts, zero backend. Every keystroke auto-saves locally in your browser via localStorage.',
+    title: 'Free Accounts & Cloud Sync',
+    description:
+      'Sign in free with Email or Google to save multiple resumes to My Cloud Resumes, manage your profile, and auto-save drafts.',
   },
   {
     icon: Printer,
-    title: 'Real Vector ATS PDF',
-    description: 'Exports sharp, selectable A4 vector text using native @media print CSS—never blurry canvas screenshots.',
+    title: 'Vector ATS PDF & Word (.docx)',
+    description:
+      'Export sharp, selectable A4 vector PDFs via native print CSS plus editable Microsoft Word (.docx) documents in one click.',
   },
   {
     icon: Layers,
-    title: '14 Distinct Templates',
-    description: 'Switch seamlessly between ATS, Photo, Executive, Tech, Creative, Split, and Academic layouts.',
+    title: `${TEMPLATES.length} Free & PRO Templates`,
+    description:
+      'Switch seamlessly between ATS, Photo, Executive, Tech, Creative, and Academic layouts—plus optional ₹30 PRO templates.',
   },
   {
     icon: GripVertical,
@@ -65,9 +67,10 @@ const FEATURES = [
     description: 'Customize accent colors, typography pairings (Sans, Jakarta, Serif, Mono), and page density.',
   },
   {
-    icon: FileJson,
-    title: 'Portable JSON Backup',
-    description: 'Export your resume as a clean JSON file anytime and re-import it on any browser or device.',
+    icon: Sparkles,
+    title: 'Profile Photo & Framing',
+    description:
+      'Upload a portrait photo with circle, rounded, or square shapes plus zoom and vertical framing controls.',
   },
 ];
 
@@ -75,17 +78,19 @@ const STEPS = [
   {
     num: '01',
     title: 'Pick a Template',
-    description: 'Choose from 14 recruiter-tested A4 designs tailored for tech, executive, creative, or academic roles.',
+    description: `Choose from ${TEMPLATES.length} recruiter-tested Free & PRO A4 designs tailored for tech, executive, creative, or academic roles.`,
   },
   {
     num: '02',
-    title: 'Fill Your Details',
-    description: 'Use the guided accordion editor with built-in action verbs, tag skills, and live completion tracking.',
+    title: 'Sign In & Customize',
+    description:
+      'Sign in free with Email or Google, then fill your details with guided sections, action verbs, and live preview.',
   },
   {
     num: '03',
-    title: 'Download ATS PDF',
-    description: 'Export a crisp, selectable-text A4 PDF in one click—with zero watermarks or sign-up prompts.',
+    title: 'Download PDF & DOCX',
+    description:
+      'Save to My Cloud Resumes and export a crisp, selectable-text A4 PDF or editable Word (.docx) file anytime.',
   },
 ];
 
@@ -346,13 +351,13 @@ export default function LandingPage({
             >
               <div className="text-center max-w-2xl mx-auto mb-12">
                 <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
-                  Built for Speed & Privacy
+                  Built for Speed, Cloud Sync &amp; ATS
                 </span>
                 <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-2 text-neutral-950 dark:text-white">
                   Everything You Need. Nothing You Don’t.
                 </h1>
                 <p className="mt-3 text-neutral-600 dark:text-neutral-400 text-sm sm:text-base">
-                  Engineered to keep your data 100% private in your browser while producing crisp, ATS-readable PDFs.
+                  Engineered with free cloud accounts, live A4 preview, and crisp ATS-readable PDF &amp; Word (.docx) exports.
                 </p>
               </div>
 
@@ -532,12 +537,12 @@ export default function LandingPage({
                   Resumova
                 </span>
                 <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                  100% Client-Side, ATS-Friendly Resume Builder
+                  Cloud-Synced, ATS-Friendly Resume Builder
                 </span>
               </div>
             </button>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed max-w-sm mt-1">
-              Build crisp, selectable-text A4 PDFs directly in your browser. Zero sign-ups, zero watermarks, and automatic localStorage persistence.
+              Build crisp, selectable-text A4 PDFs and editable Word (.docx) resumes. Sign in free with Email or Google to save and manage your resumes in the cloud.
             </p>
           </div>
 
@@ -618,8 +623,8 @@ export default function LandingPage({
         </div>
 
         <div className="max-w-7xl mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
-          <span>© {CURRENT_YEAR} Resumova. All data stays locally in your browser.</span>
-          <span>A4 Vector PDF Ready</span>
+          <span>© {CURRENT_YEAR} Resumova. Cloud-synced &amp; ATS-ready.</span>
+          <span>A4 Vector PDF &amp; DOCX Ready</span>
         </div>
       </footer>
 

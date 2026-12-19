@@ -50,10 +50,10 @@ export default function InfoModal({ mode, onClose }) {
                     <Lock className="w-5 h-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-semibold text-orange-950 dark:text-orange-300">
-                        Zero Server Uploads. 100% Client-Side.
+                        Privacy-First Cloud &amp; Local Storage
                       </p>
                       <p className="text-xs text-orange-900/80 dark:text-orange-200/80 mt-1">
-                        Resumova runs entirely in your browser. We do not operate a backend database, user accounts, or analytics trackers that collect your resume content.
+                        Preview templates as a guest anytime. When you sign in with Email or Google, your resumes and profile details are stored securely in your account (Supabase Cloud or local browser storage) and are never sold or shared with ad trackers.
                       </p>
                     </div>
                   </div>
@@ -61,53 +61,49 @@ export default function InfoModal({ mode, onClose }) {
                   <div>
                     <h3 className="font-semibold text-neutral-900 dark:text-white mb-1 flex items-center gap-2">
                       <Database className="w-4 h-4 text-orange-500" />
-                      How Your Data Is Stored
+                      How Your Data &amp; Account Work
                     </h3>
                     <p>
-                      All resume fields, template selections, and theme preferences are stored locally in your browser via{' '}
+                      Drafts auto-save in your browser via{' '}
                       <code className="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-black/50 border border-neutral-200 dark:border-orange-950/60 text-orange-700 dark:text-orange-300 text-xs">
                         localStorage
                       </code>
-                      . Your data persists across refreshes on this device and can be cleared anytime using the &ldquo;Undo / Clear&rdquo; button or your browser settings.
+                      , and signed-in users can save, rename, duplicate, or delete resumes in <strong>My Cloud Resumes</strong>. You can update your details, change your password, or permanently delete your profile anytime from your Profile page.
                     </p>
                   </div>
 
                   <div>
                     <h3 className="font-semibold text-neutral-900 dark:text-white mb-1">
-                      PDF Generation & JSON Backups
+                      PDF, DOCX &amp; PRO Unlocks
                     </h3>
                     <p>
-                      When you click &ldquo;Download PDF&rdquo;, your browser renders the A4 print stylesheet directly on your device—no external PDF API is called. You can also export a portable{' '}
-                      <code className="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-black/50 border border-neutral-200 dark:border-orange-950/60 text-orange-700 dark:text-orange-300 text-xs">
-                        .json
-                      </code>{' '}
-                      file to back up or transfer your resume between devices.
+                      PDF and Word (<code className="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-black/50 border border-neutral-200 dark:border-orange-950/60 text-orange-700 dark:text-orange-300 text-xs">.docx</code>) exports are generated directly on your device—no third-party document converter reads your resume. Optional ₹30 PRO template unlocks are recorded on your account for unlimited exports.
                     </p>
                   </div>
                 </>
               ) : (
                 <>
                   <p>
-                    <strong className="text-neutral-900 dark:text-white">Resumova</strong> is a modern, privacy-first Resume Generator built for job seekers who want recruiter-ready, ATS-compatible resumes without subscriptions, paywalls, or sign-up walls.
+                    <strong className="text-neutral-900 dark:text-white">Resumova</strong> is a modern, ATS-first Resume Generator built for job seekers who want recruiter-ready resumes, cloud sync across sessions, and clean PDF &amp; Word (.docx) exports without expensive monthly subscriptions.
                   </p>
                   <p>
-                    Many online resume builders lock PDF downloads behind surprise paywalls or rasterize your text into unsearchable images that fail Applicant Tracking Systems. Resumova solves both: every template is engineered with semantic HTML, clean typographic hierarchy, and exact A4 vector print CSS.
+                    Many online resume builders lock basic PDF downloads behind recurring subscriptions or rasterize text into unsearchable images that fail Applicant Tracking Systems. Resumova solves both with semantic HTML templates, exact A4 vector print CSS, and real editable Word exports.
                   </p>
                   <div className="grid sm:grid-cols-2 gap-3 pt-2">
                     <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-black/35 border border-neutral-200 dark:border-orange-950/60">
                       <p className="font-semibold text-orange-600 dark:text-orange-400 text-xs uppercase tracking-wider">
-                        6 Distinct Templates
+                        38 Free &amp; PRO Templates
                       </p>
                       <p className="text-xs mt-1">
-                        Minimalist ATS, Modern Executive, Tech/Developer, Creative Designer, Corporate Split, and Academic/Fresher.
+                        ATS-safe, photo-ready, executive, tech, creative, and academic layouts—plus optional ₹30 PRO designs.
                       </p>
                     </div>
                     <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-black/35 border border-neutral-200 dark:border-orange-950/60">
                       <p className="font-semibold text-orange-600 dark:text-orange-400 text-xs uppercase tracking-wider">
-                        Instant Customization
+                        Free Account &amp; Dual Export
                       </p>
                       <p className="text-xs mt-1">
-                        Switch accent colors, font pairings, and spacing density in real time with zero flicker.
+                        Sign in with Email or Google to manage multiple resumes in My Cloud Resumes and export vector PDF or .docx.
                       </p>
                     </div>
                   </div>
