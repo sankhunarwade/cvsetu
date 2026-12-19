@@ -7,6 +7,7 @@ import AuthModal from './components/AuthModal';
 import ProfilePage from './components/ProfilePage';
 import ProtectedRoute from './components/ProtectedRoute';
 import RazorpayModal from './components/RazorpayModal';
+import TemplateDrawer from './components/TemplateDrawer';
 import Toast from './components/Toast';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
@@ -42,6 +43,7 @@ function ResumovaApp() {
   const [toast, setToast] = useState(null);
   const [authModal, setAuthModal] = useState({ open: false, reason: '', pendingAction: null, mode: 'signin' });
   const [unlockModalTemplate, setUnlockModalTemplate] = useState(null);
+  const [landingTemplateDrawerOpen, setLandingTemplateDrawerOpen] = useState(false);
   const toastTimer = useRef(null);
 
   // Reset scroll position when navigating between routes
@@ -246,7 +248,7 @@ function ResumovaApp() {
       theme={theme}
       initialPage={initialPage}
       onToggleTheme={handleToggleTheme}
-      onStartBuilder={() => navigate('/builder')}
+      onStartBuilder={() => setLandingTemplateDrawerOpen(true)}
       onTrySample={handleTrySampleFromLanding}
       onSelectTemplate={handleSelectTemplateFromLanding}
       onOpenAuth={() => setAuthModal({ open: true, reason: '', pendingAction: null, mode: 'signin' })}
@@ -352,6 +354,21 @@ function ResumovaApp() {
         template={unlockModalTemplate}
         onClose={() => setUnlockModalTemplate(null)}
         onUnlocked={(tpl) => notify(`${tpl.name} unlocked! Unlimited PDF & DOCX enabled.`)}
+      />
+
+      <TemplateDrawer
+        open={landingTemplateDrawerOpen}
+        onClose={() => setLandingTemplateDrawerOpen(false)}
+        activeTemplateId={settings.templateId}
+        onSelectTemplate={(tpl) => {
+          setLandingTemplateDrawerOpen(false);
+          handleUpdateSettings({
+            templateId: tpl.id,
+            accentColor: tpl.defaultAccent,
+            fontFamily: tpl.defaultFont,
+          });
+          navigate('/builder');
+        }}
       />
 
       <Toast toast={toast} onClose={() => setToast(null)} />

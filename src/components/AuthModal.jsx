@@ -115,10 +115,10 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
                 <div>
                   <h2 className="font-display font-bold text-base text-neutral-950 dark:text-white">
                     {mode === 'signin'
-                      ? 'Welcome Back'
+                      ? 'Welcome'
                       : mode === 'signup'
-                      ? 'Create Your Account'
-                      : 'Reset Password'}
+                        ? 'Create Your Account'
+                        : 'Reset Password'}
                   </h2>
                   {reason && (
                     <p className="text-[11px] text-orange-600 dark:text-orange-400 font-medium">{reason}</p>
@@ -202,25 +202,25 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
                 {mode === 'signup' && (
                   <>
                     {/* Optional Profile Photo on Sign Up */}
-                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-neutral-50 dark:bg-[#09090b] border border-neutral-200 dark:border-neutral-800">
-                      <div className="w-12 h-12 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 flex items-center justify-center shrink-0">
+                    <div className="flex flex-col items-center text-center gap-2.5 p-3.5 rounded-xl bg-neutral-50 dark:bg-[#09090b] border border-neutral-200 dark:border-neutral-800">
+                      <div className="w-20 h-20 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 border-2 border-orange-500/60 shadow-md shadow-orange-500/15 flex items-center justify-center shrink-0">
                         {avatarUrl ? (
                           <img src={avatarUrl} alt="Avatar preview" className="w-full h-full object-cover" />
                         ) : (
-                          <Camera className="w-5 h-5 text-neutral-400" />
+                          <Camera className="w-7 h-7 text-neutral-400" />
                         )}
                       </div>
-                      <div className="flex-1 min-w-0">
+                      <div className="space-y-1.5">
                         <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
                           Profile Photo (Optional)
                         </p>
-                        <div className="flex items-center gap-2 mt-1">
+                        <div className="flex flex-wrap items-center justify-center gap-2">
                           <button
                             type="button"
                             onClick={() => avatarInputRef.current?.click()}
-                            className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-orange-600 hover:bg-orange-500 text-white cursor-pointer"
+                            className="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-orange-600 hover:bg-orange-500 text-white shadow-sm shadow-orange-600/25 cursor-pointer"
                           >
-                            {avatarUrl ? 'Change' : 'Upload Photo'}
+                            {avatarUrl ? 'Change Photo' : 'Upload Photo'}
                           </button>
                           {avatarUrl && (
                             <button
@@ -326,10 +326,10 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
                     {loading
                       ? 'Please wait...'
                       : mode === 'signin'
-                      ? 'Sign In'
-                      : mode === 'signup'
-                      ? 'Create Account'
-                      : 'Send Reset Link'}
+                        ? 'Sign In'
+                        : mode === 'signup'
+                          ? 'Create Account'
+                          : 'Send Reset Link'}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>

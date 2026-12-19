@@ -92,7 +92,7 @@ export default function InfoModal({ mode, onClose }) {
                   <div className="grid sm:grid-cols-2 gap-3 pt-2">
                     <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-black/35 border border-neutral-200 dark:border-orange-950/60">
                       <p className="font-semibold text-orange-600 dark:text-orange-400 text-xs uppercase tracking-wider">
-                        38 Free &amp; PRO Templates
+                        Curated Free &amp; PRO Templates
                       </p>
                       <p className="text-xs mt-1">
                         ATS-safe, photo-ready, executive, tech, creative, and academic layouts—plus optional ₹30 PRO designs.

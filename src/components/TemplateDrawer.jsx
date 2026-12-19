@@ -6,10 +6,11 @@ import ResumeRenderer from '../templates/ResumeRenderer';
 
 const DRAWER_TABS = [
   { id: 'all', label: `All (${TEMPLATES.length})` },
+  { id: 'ats', label: 'ATS Friendly' },
+  { id: 'non-ats', label: 'Non-ATS / Infographic' },
   { id: 'free', label: 'Free' },
   { id: 'premium', label: 'PRO (₹30)' },
-  { id: 'designers', label: 'Designers & UI/UX' },
-  { id: 'architects', label: 'Architects (Fresher & Exp.)' },
+  { id: 'designers-architects', label: 'Designers & Architects' },
   { id: 'photo', label: 'With Photo' },
 ];
 
@@ -17,16 +18,22 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
   const [filter, setFilter] = useState('all');
 
   const filteredTemplates =
-    filter === 'free'
+    filter === 'ats'
+      ? TEMPLATES.filter((t) => !t.isNonAts && !t.supportsPhoto)
+      : filter === 'non-ats'
+      ? TEMPLATES.filter((t) => t.isNonAts)
+      : filter === 'free'
       ? TEMPLATES.filter((t) => !t.isPremium)
       : filter === 'premium'
       ? TEMPLATES.filter((t) => t.isPremium)
-      : filter === 'designers'
+      : filter === 'designers-architects'
       ? TEMPLATES.filter(
-          (t) => t.audience?.includes('designer') || t.id.includes('designer') || t.id.includes('creative')
+          (t) =>
+            t.audience?.includes('designer') ||
+            t.audience?.includes('architect') ||
+            t.id.includes('designer') ||
+            t.id.includes('creative')
         )
-      : filter === 'architects'
-      ? TEMPLATES.filter((t) => t.audience?.includes('architect'))
       : filter === 'photo'
       ? TEMPLATES.filter((t) => t.supportsPhoto)
       : TEMPLATES;

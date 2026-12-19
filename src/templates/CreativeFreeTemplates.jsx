@@ -2,6 +2,12 @@ import { QRCodeSVG } from 'qrcode.react';
 import ProfileAvatar from './ProfileAvatar';
 import { getFontClass, getSpacingTokens, hasItems, hexToRgba } from './templateHelpers';
 
+function formatCert(c) {
+  if (!c) return '';
+  if (typeof c === 'string') return c;
+  return [c.name, c.issuer, c.year].filter(Boolean).join(' · ');
+}
+
 function getPortfolioUrl(personal) {
   const raw = personal.website || personal.behance || personal.dribbble || personal.figma || personal.archdaily || '';
   if (!raw) return '';
@@ -236,7 +242,7 @@ export function MinimalAtelier({ resume, accentColor, fontFamily, spacing }) {
               )}
               {(hasItems(certifications) || hasItems(languages)) && (
                 <div className="pt-1 text-[8.5px] font-mono text-neutral-500">
-                  {[...certifications, ...languages].slice(0, 4).join(' • ')}
+                  {[...certifications.map(formatCert), ...languages].filter(Boolean).slice(0, 4).join(' • ')}
                 </div>
               )}
             </div>
@@ -494,7 +500,7 @@ export function MonochromeSwiss({ resume, accentColor, fontFamily, spacing }) {
               <h2 className="text-[9.5px] font-black uppercase tracking-[0.15em] mb-1.5">Credentials</h2>
               <div className="text-[9px] text-neutral-700 space-y-0.5">
                 {certifications.map((c, i) => (
-                  <div key={i}>— {c}</div>
+                  <div key={c?.id || i}>— {formatCert(c)}</div>
                 ))}
               </div>
             </section>

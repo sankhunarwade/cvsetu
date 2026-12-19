@@ -5,11 +5,13 @@ import {
   ArrowLeft,
   Camera,
   CheckCircle2,
+  Edit3,
   Eye,
   EyeOff,
-  KeyRound,
+  Lock,
   Mail,
   Moon,
+  RefreshCw,
   Save,
   Sun,
   Trash2,
@@ -21,21 +23,31 @@ import { useScrollLock } from '../utils/useScrollLock';
 import UserMenu from './UserMenu';
 
 export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashboard, onNotify, onProfileDeleted }) {
-  const { user, profile, updateProfile, changePassword, deleteProfile } = useAuth();
+  const { user, profile, isGoogleUser, updateProfile, changePassword, deleteProfile } = useAuth();
 
-  const [fullName, setFullName] = useState(
-    () => profile?.full_name || user?.user_metadata?.full_name || ''
-  );
-  const [email, setEmail] = useState(() => profile?.email || user?.email || '');
-  const [avatarUrl, setAvatarUrl] = useState(
-    () => profile?.avatar_url || user?.user_metadata?.avatar_url || ''
-  );
+  const initialFullName = profile?.full_name || user?.user_metadata?.full_name || '';
+  const initialEmail = profile?.email || user?.email || '';
+  const initialAvatarUrl = profile?.avatar_url || user?.user_metadata?.avatar_url || '';
 
+  const [fullName, setFullName] = useState(() => initialFullName);
+  const [email, setEmail] = useState(() => initialEmail);
+  const [avatarUrl, setAvatarUrl] = useState(() => initialAvatarUrl);
+
+  const hasProfileChanges =
+    fullName.trim() !== initialFullName.trim() ||
+    email.trim() !== initialEmail.trim() ||
+    avatarUrl !== initialAvatarUrl;
+
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPwd, setShowCurrentPwd] = useState(false);
   const [showNewPwd, setShowNewPwd] = useState(false);
+  const [showConfirmPwd, setShowConfirmPwd] = useState(false);
+  const hasPasswordInput = Boolean(currentPassword || newPassword || confirmPassword);
 
   const [savingDetails, setSavingDetails] = useState(false);
+  const [isEditingInfo, setIsEditingInfo] = useState(false);
   const [savingPwd, setSavingPwd] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -79,6 +91,7 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
         email: email.trim(),
         avatarUrl,
       });
+      setIsEditingInfo(false);
       setSuccessMsg('Profile details updated!');
       onNotify?.('Profile updated!');
     } catch (err) {
@@ -92,8 +105,20 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
     e.preventDefault();
     setError('');
     setSuccessMsg('');
+    if (isGoogleUser) {
+      setError('Password cannot be changed because your account is signed in with Google.');
+      return;
+    }
+    if (!currentPassword) {
+      setError('Please enter your current password.');
+      return;
+    }
     if (newPassword.length < 6) {
       setError('New password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setError('New password must be different from your current password.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -102,7 +127,8 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
     }
     setSavingPwd(true);
     try {
-      await changePassword(newPassword);
+      await changePassword(currentPassword, newPassword);
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       onNotify?.('Password updated successfully!');
@@ -143,7 +169,7 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
           </button>
           <span className="hidden sm:inline-block text-neutral-300 dark:text-neutral-700">/</span>
           <span className="hidden sm:inline-block text-sm font-semibold text-orange-600 dark:text-orange-400">
-            Edit Profile
+            My Profile
           </span>
         </div>
 
@@ -182,7 +208,7 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
             </button>
             <div>
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-neutral-950 dark:text-white">
-                Edit Profile &amp; Account
+                Profile &amp; Account
               </h1>
               <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
                 Update your photo, personal details, password, or manage account deletion.
@@ -193,15 +219,15 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
           <button
             type="submit"
             form="profile-details-form"
-            disabled={savingDetails}
-            className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/30 hover:shadow-xl transition-all cursor-pointer disabled:opacity-60 shrink-0"
+            disabled={savingDetails || !hasProfileChanges}
+            className="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/30 hover:shadow-xl transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:shadow-none shrink-0"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{savingDetails ? 'Saving...' : 'Save Profile Details'}</span>
           </button>
         </div>
 
-        <div className="max-w-3xl mx-auto rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-6 sm:p-8 space-y-7">
+        <div className="space-y-4">
           {error && (
             <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300">
               {error}
@@ -214,143 +240,268 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
             </div>
           )}
 
-          {/* Section 1: Photo & Profile Details */}
-          <form id="profile-details-form" onSubmit={handleSaveDetails} className="space-y-4">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 border-2 border-orange-500/50 flex items-center justify-center shrink-0">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt="Profile avatar" className="w-full h-full object-cover" />
-                ) : (
-                  <Camera className="w-6 h-6 text-neutral-400" />
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
-                  Profile Photo
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => fileRef.current?.click()}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-500 text-white cursor-pointer"
-                  >
-                    {avatarUrl ? 'Change Photo' : 'Upload Photo'}
-                  </button>
-                  {avatarUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setAvatarUrl('')}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-                    >
-                      Remove
-                    </button>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Column: Profile Summary + Delete Profile */}
+            <div className="lg:col-span-4 space-y-5">
+              <aside className="rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-6 sm:p-7 flex flex-col items-center text-center">
+              <div className="relative mb-4">
+                <div className="w-28 h-28 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 ring-4 ring-orange-500/80 shadow-xl shadow-orange-500/20 flex items-center justify-center">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt="Profile avatar" className="w-full h-full object-cover" />
+                  ) : (
+                    <User className="w-12 h-12 text-neutral-400" />
                   )}
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePhotoUpload}
-                    className="hidden"
-                  />
                 </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
-                  Full Name
-                </label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
-                  />
-                </div>
-              </div>
-            </div>
-          </form>
-
-          {/* Section 2: Change Password */}
-          <form onSubmit={handleUpdatePassword} className="pt-6 border-t border-neutral-200 dark:border-orange-950/60 space-y-3">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300 flex items-center gap-1.5">
-              <KeyRound className="w-3.5 h-3.5 text-orange-500" />
-              <span>Change Password</span>
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="relative">
-                <input
-                  type={showNewPwd ? 'text' : 'password'}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="New password (min 6 chars)"
-                  className="w-full px-3 pr-9 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
-                />
                 <button
                   type="button"
-                  onClick={() => setShowNewPwd((p) => !p)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
-                  aria-label="Toggle password visibility"
+                  onClick={() => fileRef.current?.click()}
+                  title={avatarUrl ? 'Change Photo' : 'Upload Photo'}
+                  aria-label={avatarUrl ? 'Change Photo' : 'Upload Photo'}
+                  className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-white dark:bg-[#1e1714] border border-neutral-200 dark:border-orange-500/40 text-orange-600 dark:text-orange-400 shadow-lg flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
                 >
-                  {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <Camera className="w-4 h-4" />
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                />
+              </div>
+
+              <h2 className="font-display font-bold text-lg text-neutral-950 dark:text-white">
+                {fullName || 'Resumova User'}
+              </h2>
+
+              {avatarUrl && (
+                <button
+                  type="button"
+                  onClick={() => setAvatarUrl('')}
+                  className="mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                >
+                  Remove Photo
+                </button>
+              )}
+
+              <div className="w-full mt-5 pt-4 border-t border-neutral-200/80 dark:border-orange-950/60 text-xs text-neutral-600 dark:text-neutral-300">
+                <div className="flex items-center justify-center gap-2">
+                  <Mail className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                  <span className="truncate">{email || 'No email'}</span>
+                </div>
+              </div>
+              </aside>
+
+              {/* Danger Zone — Delete Profile */}
+              <div className="rounded-2xl bg-rose-50/75 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-900/50 shadow-xl p-5 space-y-3.5">
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div>
+                    <h2 className="text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-400">
+                      Danger Zone — Delete Profile
+                    </h2>
+                    <p className="text-xs text-rose-700/80 dark:text-rose-300/80 mt-0.5 leading-relaxed">
+                      Permanently remove your profile and saved resumes from this account. This cannot be undone.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setDeleteDialogOpen(true)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/25 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Profile</span>
                 </button>
               </div>
-              <input
-                type={showNewPwd ? 'text' : 'password'}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm new password"
-                className="w-full px-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
-              />
             </div>
 
-            <button
-              type="submit"
-              disabled={savingPwd}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-orange-500 text-neutral-800 dark:text-neutral-200 cursor-pointer disabled:opacity-60"
-            >
-              <KeyRound className="w-3.5 h-3.5 text-orange-500" />
-              <span>{savingPwd ? 'Updating...' : 'Update Password'}</span>
-            </button>
-          </form>
-
-          {/* Section 3: Delete Profile */}
-          <div className="pt-6 border-t border-neutral-200 dark:border-orange-950/60">
-            <div className="p-4 rounded-xl bg-rose-50/70 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-900/50 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-bold text-rose-700 dark:text-rose-400">
-                <AlertTriangle className="w-4 h-4" />
-                <span>Danger Zone — Delete Profile</span>
-              </div>
-              <p className="text-xs text-rose-700/80 dark:text-rose-300/80">
-                Permanently remove your profile and saved resumes from this account. This cannot be undone.
-              </p>
-              <button
-                type="button"
-                onClick={() => setDeleteDialogOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+            {/* Right Option Cards Column */}
+            <div className="lg:col-span-8 space-y-5">
+              {/* Card 1: Personal Information */}
+              <form
+                id="profile-details-form"
+                onSubmit={handleSaveDetails}
+                className="rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-5 sm:p-6 space-y-4"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Delete Profile</span>
-              </button>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+                      <User className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="font-display font-bold text-sm sm:text-base text-neutral-950 dark:text-white">
+                        Personal Information
+                      </h2>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Update your personal details
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isEditingInfo) {
+                        setFullName(initialFullName);
+                        setEmail(initialEmail);
+                      }
+                      setIsEditingInfo((prev) => !prev);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-orange-500/30 bg-neutral-50 dark:bg-black/35 text-neutral-800 dark:text-neutral-100 hover:border-orange-500 transition-colors cursor-pointer shrink-0"
+                  >
+                    <Edit3 className="w-3.5 h-3.5 text-orange-500" />
+                    <span>{isEditingInfo ? 'Cancel' : 'Edit Profile'}</span>
+                  </button>
+                </div>
+
+                {isEditingInfo ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
+                        Full Name
+                      </label>
+                      <div className="relative">
+                        <User className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <Mail className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-neutral-100 dark:border-orange-950/40">
+                    <div>
+                      <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Full Name</p>
+                      <p className="text-sm font-semibold text-neutral-950 dark:text-white mt-0.5">
+                        {fullName || '—'}
+                      </p>
+                    </div>
+                    <div className="sm:border-l sm:border-neutral-200/80 sm:dark:border-orange-950/50 sm:pl-4">
+                      <p className="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Email Address</p>
+                      <p className="text-sm font-semibold text-neutral-950 dark:text-white mt-0.5 truncate">
+                        {email || '—'}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </form>
+
+              {/* Card 2: Change Password */}
+              <form
+                onSubmit={handleUpdatePassword}
+                className="rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-5 sm:p-6 space-y-4"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+                      <Lock className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="font-display font-bold text-sm sm:text-base text-neutral-950 dark:text-white">
+                        Change Password
+                      </h2>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Keep your account secure
+                      </p>
+                    </div>
+                  </div>
+
+                  {!isGoogleUser && (
+                    <button
+                      type="submit"
+                      disabled={savingPwd || !hasPasswordInput}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-orange-500/30 bg-neutral-50 dark:bg-black/35 text-neutral-800 dark:text-neutral-100 hover:border-orange-500 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5 text-orange-500" />
+                      <span>{savingPwd ? 'Updating...' : 'Update Password'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {isGoogleUser ? (
+                  <div className="p-3.5 rounded-xl bg-orange-50/80 dark:bg-orange-950/35 border border-orange-200/80 dark:border-orange-500/25 text-xs text-orange-800 dark:text-orange-200 leading-relaxed">
+                    <strong>Google Account Connected:</strong> You signed in with Google, so password changes are managed directly through your Google account.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2">
+                    <div className="space-y-3">
+                      <div className="relative">
+                        <input
+                          type={showCurrentPwd ? 'text' : 'password'}
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder="Current Password"
+                          className="w-full px-3 pr-9 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowCurrentPwd((p) => !p)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                          aria-label="Toggle current password visibility"
+                        >
+                          {showCurrentPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+
+                      <div className="relative">
+                        <input
+                          type={showNewPwd ? 'text' : 'password'}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="New Password (min 6 chars)"
+                          className="w-full px-3 pr-9 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowNewPwd((p) => !p)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                          aria-label="Toggle new password visibility"
+                        >
+                          {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+
+                      <div className="relative">
+                        <input
+                          type={showConfirmPwd ? 'text' : 'password'}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Confirm New Password"
+                          className="w-full px-3 pr-9 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowConfirmPwd((p) => !p)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                          aria-label="Toggle confirm password visibility"
+                        >
+                          {showConfirmPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </form>
             </div>
           </div>
         </div>

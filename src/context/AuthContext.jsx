@@ -220,6 +220,7 @@ export function AuthProvider({ children }) {
       const localUser = {
         id: 'local-google-user',
         email: 'demo.user@resumova.app',
+        app_metadata: { provider: 'google' },
         user_metadata: { full_name: 'Resumova User', avatar_url: '' },
       };
       saveLocalUser(localUser);
@@ -306,14 +307,33 @@ export function AuthProvider({ children }) {
     setProfile(updatedRow);
   };
 
-  const changePassword = async (newPassword) => {
+  const isGoogleUser = Boolean(
+    user &&
+      (user.id === 'local-google-user' ||
+        user.app_metadata?.provider === 'google' ||
+        (Array.isArray(user.identities) &&
+          user.identities.some((i) => i.provider === 'google') &&
+          !user.identities.some((i) => i.provider === 'email')))
+  );
+
+  const changePassword = async (currentPassword, newPassword) => {
     if (!user) throw new Error('Not signed in.');
+    if (isGoogleUser) {
+      throw new Error('Password cannot be changed for accounts signed in with Google.');
+    }
+    if (!currentPassword) {
+      throw new Error('Please enter your current password.');
+    }
     if (!newPassword || newPassword.length < 6) {
       throw new Error('New password must be at least 6 characters.');
     }
     if (!supabase) {
       const accounts = loadLocalAccounts();
-      if (accounts.some((a) => a.id === user.id)) {
+      const existing = accounts.find((a) => a.id === user.id);
+      if (existing && existing.password !== currentPassword) {
+        throw new Error('Current password is incorrect.');
+      }
+      if (existing) {
         saveLocalAccounts(accounts.map((a) => (a.id === user.id ? { ...a, password: newPassword } : a)));
       } else {
         saveLocalAccounts([
@@ -328,6 +348,13 @@ export function AuthProvider({ children }) {
         ]);
       }
       return;
+    }
+    const { error: verifyErr } = await supabase.auth.signInWithPassword({
+      email: user.email || '',
+      password: currentPassword,
+    });
+    if (verifyErr) {
+      throw new Error('Current password is incorrect.');
     }
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) throw error;
@@ -414,6 +441,7 @@ export function AuthProvider({ children }) {
         resetPassword,
         signInWithGoogle,
         signOut,
+        isGoogleUser,
         updateProfile,
         changePassword,
         deleteProfile,

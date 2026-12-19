@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Lock, Play, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
 
 const HERO_SLIDES = [
   {
@@ -25,11 +25,11 @@ const HERO_SLIDES = [
     src: '/hero/hero-3.jpg',
     alt: 'Modern photo resume design mockup',
     badge: 'Photo Templates',
-    caption: '38 Free & PRO Designs',
+    caption: 'Curated Free & PRO Designs',
   },
 ];
 
-export default function HeroSection({ onStartFree, onTrySample }) {
+export default function HeroSection({ onStartFree }) {
   const cardRef = useRef(null);
   const [activeSlide, setActiveSlide] = useState(0);
 
@@ -119,29 +119,20 @@ export default function HeroSection({ onStartFree, onTrySample }) {
             variants={itemVariants}
             className="mt-5 text-base sm:text-lg text-neutral-600 dark:text-neutral-300 max-w-xl mx-auto lg:mx-0 leading-relaxed"
           >
-            Preview 38 ATS-friendly templates freely. Sign in with Email or Google to edit, sync to My Cloud Resumes, and export crisp vector PDFs &amp; editable Word (.docx) files.
+            Preview ATS-friendly &amp; visual designer templates freely. Sign in with Email or Google to edit, sync to My Cloud Resumes, and export crisp vector PDFs &amp; editable Word (.docx) files.
           </motion.p>
 
           <motion.div
             variants={itemVariants}
-            className="mt-8 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5"
+            className="mt-8 flex items-center justify-center lg:justify-start"
           >
             <button
               type="button"
               onClick={onStartFree}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-500/25 hover:shadow-xl hover:shadow-orange-500/30 hover:-translate-y-0.5 transition-all cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-500/25 hover:shadow-xl hover:shadow-orange-500/30 hover:-translate-y-0.5 transition-all cursor-pointer"
             >
               <span>Start Building Free</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onTrySample}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl text-sm font-semibold text-neutral-800 dark:text-neutral-200 bg-white/85 dark:bg-neutral-900/85 border border-neutral-200 dark:border-neutral-700 hover:border-orange-300 dark:hover:border-orange-700 hover:bg-neutral-50 dark:hover:bg-neutral-800/80 backdrop-blur-sm transition-all cursor-pointer"
-            >
-              <Play className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-              <span>Try Sample Resume</span>
             </button>
           </motion.div>
 
@@ -159,7 +150,7 @@ export default function HeroSection({ onStartFree, onTrySample }) {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-              38 recruiter-tested templates
+              Recruiter-tested &amp; visual templates
             </span>
           </motion.div>
         </motion.div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Crown, Maximize2, Palette, Type, AlignJustify } from 'lucide-react';
-import { ACCENT_COLORS, FONT_OPTIONS, SPACING_OPTIONS } from '../data/resumeData';
+import { Crown, Info, Maximize2, Palette, Type, AlignJustify } from 'lucide-react';
+import { ACCENT_COLORS, FONT_OPTIONS, SPACING_OPTIONS, TEMPLATES } from '../data/resumeData';
 import ResumeRenderer from '../templates/ResumeRenderer';
 
 export default function PreviewPanel({
@@ -32,6 +32,7 @@ export default function PreviewPanel({
   }, []);
 
   const scale = zoomMode === 'fit' ? fitScale : parseFloat(zoomMode);
+  const activeTemplate = TEMPLATES.find((t) => t.id === settings.templateId);
 
   return (
     <div
@@ -123,6 +124,16 @@ export default function PreviewPanel({
           ))}
         </div>
       </div>
+
+      {/* Smart Info Banner for Non-ATS Visual / Infographic Templates */}
+      {activeTemplate?.isNonAts && (
+        <div className="mb-4 max-w-xl px-3.5 py-2 rounded-xl bg-orange-50/90 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-500/30 text-[11px] text-orange-900 dark:text-orange-200 flex items-center gap-2 shadow-xs">
+          <Info className="w-4 h-4 text-orange-500 shrink-0" />
+          <span>
+            <strong>Visual / Portfolio Template</strong> — Best for direct emails, creative studios &amp; walk-in interviews (not intended for strict automated ATS bots).
+          </span>
+        </div>
+      )}
 
       {/* Locked PRO Unlock Banner */}
       {isLockedPremium && (

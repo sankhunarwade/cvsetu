@@ -2,6 +2,12 @@ import { QRCodeSVG } from 'qrcode.react';
 import ProfileAvatar from './ProfileAvatar';
 import { getFontClass, getSpacingTokens, hasItems, hexToRgba } from './templateHelpers';
 
+function formatCert(c) {
+  if (!c) return '';
+  if (typeof c === 'string') return c;
+  return [c.name, c.issuer, c.year].filter(Boolean).join(' · ');
+}
+
 function getPortfolioUrl(personal) {
   const raw = personal.website || personal.behance || personal.dribbble || personal.figma || personal.archdaily || '';
   if (!raw) return '';
@@ -221,7 +227,7 @@ export function BlueprintDarkHeader({ resume, accentColor, fontFamily, spacing }
               </h2>
               <ul className="space-y-1 text-[9px] text-neutral-700">
                 {certifications.map((c, i) => (
-                  <li key={i}>• {c}</li>
+                  <li key={c?.id || i}>• {formatCert(c)}</li>
                 ))}
               </ul>
             </section>
@@ -693,7 +699,7 @@ export function ElevationTimelinePhoto({ resume, accentColor, fontFamily, spacin
               <span className="font-bold uppercase tracking-wider mr-1.5" style={{ color: accentColor }}>
                 Awards &amp; Licenses:
               </span>
-              <span className="text-neutral-800">{certifications.join(' · ')}</span>
+              <span className="text-neutral-800">{certifications.map(formatCert).filter(Boolean).join(' · ')}</span>
             </div>
           )}
           {hasItems(languages) && (
@@ -897,7 +903,7 @@ export function ObsidianAmberStudio({ resume, accentColor, fontFamily, spacing }
               </h2>
               <ul className="space-y-0.5 text-[8.5px] text-neutral-700">
                 {certifications.map((c, i) => (
-                  <li key={i}>• {c}</li>
+                  <li key={c?.id || i}>• {formatCert(c)}</li>
                 ))}
               </ul>
             </section>

@@ -50,6 +50,20 @@ import {
   ElevationTimelinePhoto,
   ObsidianAmberStudio,
 } from './CreativeProTemplates';
+import {
+  InfographicSplitWave,
+  MetroTileGrid,
+  VerticalRibbonLeft,
+  DualToneSplitCanvas,
+  CreativeBubblePill,
+} from './NonAtsFreeTemplates';
+import {
+  MidnightNeonDark,
+  IsometricCardStack,
+  MagazineCoverFeature,
+  InfographicCareerRoadmap,
+  ObsidianAmberGlass,
+} from './NonAtsProTemplates';
 
 const TEMPLATE_MAP = {
   'minimalist-ats': MinimalistATS,
@@ -100,6 +114,16 @@ const TEMPLATE_MAP = {
   'editorial-magazine-spread': EditorialMagazineSpread,
   'elevation-timeline-photo': ElevationTimelinePhoto,
   'obsidian-amber-studio': ObsidianAmberStudio,
+  'infographic-split-wave': InfographicSplitWave,
+  'metro-tile-grid': MetroTileGrid,
+  'vertical-ribbon-left': VerticalRibbonLeft,
+  'dual-tone-split-canvas': DualToneSplitCanvas,
+  'creative-bubble-pill': CreativeBubblePill,
+  'midnight-neon-dark': MidnightNeonDark,
+  'isometric-card-stack': IsometricCardStack,
+  'magazine-cover-feature': MagazineCoverFeature,
+  'infographic-career-roadmap': InfographicCareerRoadmap,
+  'obsidian-amber-glass': ObsidianAmberGlass,
 };
 
 export default function ResumeRenderer({ templateId, resume, accentColor, fontFamily, spacing }) {

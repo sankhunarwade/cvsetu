@@ -91,7 +91,7 @@ export default function UserMenu({ onOpenDashboard, onSignedOut }) {
                   className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-orange-50 dark:hover:bg-orange-950/50 hover:text-orange-600 dark:hover:text-orange-400 flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <UserCog className="w-4 h-4 text-orange-500" />
-                  <span>Edit Profile</span>
+                  <span>My Profile</span>
                 </button>
 
                 <button

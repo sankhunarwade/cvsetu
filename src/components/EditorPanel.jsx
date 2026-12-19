@@ -6,6 +6,7 @@ import {
   Briefcase,
   Camera,
   ChevronDown,
+  Code,
   Compass,
   Copy,
   FileText,
@@ -13,8 +14,12 @@ import {
   GraduationCap,
   GripVertical,
   Layers,
+  Music,
+  PenTool,
+  Plane,
   Plus,
   QrCode,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   User,
@@ -88,8 +93,39 @@ export default function EditorPanel({ resume, onChange, onScroll }) {
   });
   const [skillInput, setSkillInput] = useState('');
   const [langInput, setLangInput] = useState('');
+  const [interestInput, setInterestInput] = useState('');
+  const [interestIcon, setInterestIcon] = useState('Camera');
+  const [showSkillRatings, setShowSkillRatings] = useState(false);
   const [showStudioFields, setShowStudioFields] = useState(false);
   const photoInputRef = useRef(null);
+
+  const skillRatings = resume.skillRatings || {};
+  const languageRatings = resume.languageRatings || {};
+  const interests = resume.interests || [];
+
+  const updateSkillRating = (skill, val) => {
+    onChange({
+      ...resume,
+      skillRatings: { ...skillRatings, [skill]: Number(val) },
+    });
+  };
+
+  const updateLanguageRating = (lang, level) => {
+    onChange({
+      ...resume,
+      languageRatings: { ...languageRatings, [lang]: level },
+    });
+  };
+
+  const addInterest = () => {
+    const trimmed = interestInput.trim();
+    if (!trimmed) return;
+    onChange({
+      ...resume,
+      interests: [...interests, { name: trimmed, icon: interestIcon }],
+    });
+    setInterestInput('');
+  };
 
   const experienceMode = resume.meta?.experienceMode || 'experienced';
   const metrics = resume.meta?.metrics || { years: '', projects: '', builtArea: '' };
@@ -1159,6 +1195,47 @@ export default function EditorPanel({ resume, onChange, onScroll }) {
               </span>
             ))}
           </div>
+
+          {resume.skills.length > 0 && (
+            <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800/80">
+              <button
+                type="button"
+                onClick={() => setShowSkillRatings((prev) => !prev)}
+                className="w-full py-1.5 px-2.5 rounded-xl bg-neutral-100/80 dark:bg-neutral-900 border border-neutral-200/70 dark:border-neutral-800 flex items-center justify-between text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 cursor-pointer"
+              >
+                <span className="flex items-center gap-1.5">
+                  <SlidersHorizontal className="w-3.5 h-3.5 text-orange-500" />
+                  Skill Proficiency Ratings (for Visual / Non-ATS Templates)
+                </span>
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showSkillRatings ? 'rotate-180' : ''}`} />
+              </button>
+
+              {showSkillRatings && (
+                <div className="mt-2.5 space-y-2">
+                  {resume.skills.slice(0, 10).map((skill, idx) => {
+                    const val = skillRatings[skill] ?? Math.max(70, 95 - idx * 3);
+                    return (
+                      <div key={skill} className="flex items-center gap-2.5 text-xs">
+                        <span className="w-28 truncate font-medium text-neutral-700 dark:text-neutral-300">{skill}</span>
+                        <input
+                          type="range"
+                          min="20"
+                          max="100"
+                          step="5"
+                          value={val}
+                          onChange={(e) => updateSkillRating(skill, e.target.value)}
+                          className="flex-1 accent-orange-500 cursor-pointer"
+                        />
+                        <span className="w-9 text-right font-mono text-[11px] text-orange-600 dark:text-orange-400">
+                          {val}%
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </AccordionSection>
 
@@ -1250,28 +1327,115 @@ export default function EditorPanel({ resume, onChange, onScroll }) {
                 Add
               </button>
             </div>
-            <div className="flex flex-wrap gap-1.5">
-              {resume.languages.map((lang, idx) => (
-                <span
-                  key={idx}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                >
-                  <span>{lang}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChange({
-                        ...resume,
-                        languages: resume.languages.filter((_, i) => i !== idx),
-                      })
-                    }
-                    className="hover:text-rose-500 cursor-pointer"
+            <div className="space-y-1.5">
+              {resume.languages.map((lang, idx) => {
+                const level = languageRatings[lang] ?? 4;
+                return (
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                   >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
+                    <span className="truncate">{lang}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1" title="Fluency level (1-5)">
+                        {[1, 2, 3, 4, 5].map((dot) => (
+                          <button
+                            key={dot}
+                            type="button"
+                            onClick={() => updateLanguageRating(lang, dot)}
+                            className={`w-2.5 h-2.5 rounded-full transition-colors cursor-pointer ${
+                              dot <= level ? 'bg-orange-500' : 'bg-neutral-300 dark:bg-neutral-600'
+                            }`}
+                            aria-label={`Set ${lang} fluency to ${dot} of 5`}
+                          />
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChange({
+                            ...resume,
+                            languages: resume.languages.filter((_, i) => i !== idx),
+                          })
+                        }
+                        className="hover:text-rose-500 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
+          </div>
+
+          {/* Interests & Hobbies with Icons */}
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+            <label className={LABEL_CLASS}>Interests &amp; Hobbies (for Visual Templates)</label>
+            <div className="flex gap-1.5">
+              <select
+                value={interestIcon}
+                onChange={(e) => setInterestIcon(e.target.value)}
+                aria-label="Interest icon"
+                className="px-2 py-2 rounded-xl text-xs bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200"
+              >
+                <option value="Camera">Camera</option>
+                <option value="PenTool">Design</option>
+                <option value="Plane">Travel</option>
+                <option value="Code">Code</option>
+                <option value="Music">Music</option>
+                <option value="Compass">Explore</option>
+              </select>
+              <input
+                type="text"
+                value={interestInput}
+                onChange={(e) => setInterestInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addInterest();
+                  }
+                }}
+                placeholder="e.g. Photography"
+                className={`${INPUT_CLASS} min-w-0 flex-1`}
+              />
+              <button
+                type="button"
+                onClick={addInterest}
+                className="px-3 py-2 rounded-xl bg-orange-600 text-white text-xs font-semibold cursor-pointer shrink-0"
+              >
+                Add
+              </button>
+            </div>
+            {interests.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {interests.map((item, idx) => {
+                  const IconMap = { Camera, PenTool, Plane, Code, Music, Compass };
+                  const InterestIcon = IconMap[item.icon] || Compass;
+                  return (
+                    <span
+                      key={`${item.name}-${idx}`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border border-orange-200/70 dark:border-orange-800/60"
+                    >
+                      <InterestIcon className="w-3 h-3" />
+                      <span>{item.name}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChange({
+                            ...resume,
+                            interests: interests.filter((_, i) => i !== idx),
+                          })
+                        }
+                        className="hover:text-rose-500 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </AccordionSection>

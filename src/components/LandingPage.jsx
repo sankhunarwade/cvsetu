@@ -23,22 +23,27 @@ const CURRENT_YEAR = new Date().getFullYear();
 
 const TEMPLATE_CATEGORIES = [
   { id: 'all', label: `All (${TEMPLATES.length})` },
+  { id: 'ats', label: 'ATS Friendly' },
+  { id: 'non-ats', label: 'Non-ATS / Infographic' },
   { id: 'free', label: 'Free' },
   { id: 'premium', label: 'PRO (₹30)' },
-  { id: 'designers', label: 'Designers & UI/UX' },
-  { id: 'architects', label: 'Architects (Fresher & Exp.)' },
+  { id: 'designers-architects', label: 'Designers & Architects' },
   { id: 'photo', label: 'With Photo' },
 ];
 
 function filterTemplatesByCategory(categoryId) {
+  if (categoryId === 'ats') return TEMPLATES.filter((t) => !t.isNonAts && !t.supportsPhoto);
+  if (categoryId === 'non-ats') return TEMPLATES.filter((t) => t.isNonAts);
   if (categoryId === 'free') return TEMPLATES.filter((t) => !t.isPremium);
   if (categoryId === 'premium') return TEMPLATES.filter((t) => t.isPremium);
-  if (categoryId === 'designers')
+  if (categoryId === 'designers-architects')
     return TEMPLATES.filter(
-      (t) => t.audience?.includes('designer') || t.id.includes('designer') || t.id.includes('creative')
+      (t) =>
+        t.audience?.includes('designer') ||
+        t.audience?.includes('architect') ||
+        t.id.includes('designer') ||
+        t.id.includes('creative')
     );
-  if (categoryId === 'architects')
-    return TEMPLATES.filter((t) => t.audience?.includes('architect'));
   if (categoryId === 'photo') return TEMPLATES.filter((t) => t.supportsPhoto);
   return TEMPLATES;
 }
@@ -259,11 +264,10 @@ export default function LandingPage({
                       key={cat.id}
                       type="button"
                       onClick={() => setActiveCategory(cat.id)}
-                      className={`relative px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                        active
-                          ? 'text-white'
-                          : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-neutral-800'
-                      }`}
+                      className={`relative px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${active
+                        ? 'text-white'
+                        : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-neutral-800'
+                        }`}
                     >
                       {active && (
                         <motion.span
@@ -294,52 +298,51 @@ export default function LandingPage({
                       onClick={() => onSelectTemplate(tpl)}
                       className="group relative rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 p-3 shadow-sm hover:-translate-y-1 hover:shadow-2xl hover:shadow-orange-500/15 hover:border-orange-400/70 dark:hover:border-orange-500/60 transition-all duration-200 cursor-pointer overflow-hidden"
                     >
-                    <div className="relative h-[195px] sm:h-[210px] w-full rounded-xl bg-neutral-100 dark:bg-neutral-950 overflow-hidden border border-neutral-200/80 dark:border-neutral-800">
-                      <div
-                        className="absolute top-2.5 left-1/2 -translate-x-1/2 origin-top pointer-events-none select-none shadow-md scale-[0.22] sm:scale-[0.24]"
-                        style={{ width: '210mm', height: '297mm' }}
-                      >
-                        <ResumeRenderer
-                          templateId={tpl.id}
-                          resume={SAMPLE_RESUME}
-                          accentColor={tpl.defaultAccent}
-                          fontFamily={tpl.defaultFont}
-                          spacing="normal"
-                        />
+                      <div className="relative h-[195px] sm:h-[210px] w-full rounded-xl bg-neutral-100 dark:bg-neutral-950 overflow-hidden border border-neutral-200/80 dark:border-neutral-800">
+                        <div
+                          className="absolute top-2.5 left-1/2 -translate-x-1/2 origin-top pointer-events-none select-none shadow-md scale-[0.22] sm:scale-[0.24]"
+                          style={{ width: '210mm', height: '297mm' }}
+                        >
+                          <ResumeRenderer
+                            templateId={tpl.id}
+                            resume={SAMPLE_RESUME}
+                            accentColor={tpl.defaultAccent}
+                            fontFamily={tpl.defaultFont}
+                            spacing="normal"
+                          />
+                        </div>
+
+                        <div className="absolute inset-0 bg-neutral-950/0 group-hover:bg-neutral-950/40 transition-colors flex items-center justify-center">
+                          <span className="opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-neutral-950 text-xs font-bold shadow-xl">
+                            <span>Use This Template</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-orange-600" />
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="absolute inset-0 bg-neutral-950/0 group-hover:bg-neutral-950/40 transition-colors flex items-center justify-center">
-                        <span className="opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-neutral-950 text-xs font-bold shadow-xl">
-                          <span>Use This Template</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-orange-600" />
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 px-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-display font-bold text-base text-neutral-900 dark:text-white">
-                          {tpl.name}
-                        </h3>
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                            tpl.isPremium
+                      <div className="mt-4 px-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-display font-bold text-sm sm:text-[15px] text-neutral-900 dark:text-white leading-snug">
+                            {tpl.name}
+                          </h3>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap shrink-0 ${tpl.isPremium
                               ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm shadow-orange-500/30'
                               : 'bg-orange-50 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 border border-orange-200/60 dark:border-orange-800/60'
-                          }`}
-                        >
-                          {tpl.badge}
-                        </span>
+                              }`}
+                          >
+                            {tpl.badge}
+                          </span>
+                        </div>
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">
+                          {tpl.description}
+                        </p>
+                        <p className="text-[11px] font-medium text-neutral-400 dark:text-neutral-500 mt-2">
+                          Best for: {tpl.bestFor}
+                        </p>
                       </div>
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">
-                        {tpl.description}
-                      </p>
-                      <p className="text-[11px] font-medium text-neutral-400 dark:text-neutral-500 mt-2">
-                        Best for: {tpl.bestFor}
-                      </p>
                     </div>
-                  </div>
-                ))}
+                  ))}
                 </motion.div>
               </AnimatePresence>
             </motion.section>
@@ -390,17 +393,6 @@ export default function LandingPage({
                     </motion.div>
                   );
                 })}
-              </div>
-
-              <div className="mt-12 text-center">
-                <button
-                  type="button"
-                  onClick={onStartBuilder}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/30 cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Open Resume Builder</span>
-                </button>
               </div>
             </motion.section>
           )}
@@ -494,9 +486,8 @@ export default function LandingPage({
                       >
                         <span>{item.q}</span>
                         <ChevronDown
-                          className={`w-4 h-4 text-neutral-400 shrink-0 transition-transform duration-200 ${
-                            isOpen ? 'rotate-180 text-orange-500' : ''
-                          }`}
+                          className={`w-4 h-4 text-neutral-400 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 text-orange-500' : ''
+                            }`}
                         />
                       </button>
                       <AnimatePresence initial={false}>
@@ -536,7 +527,7 @@ export default function LandingPage({
               <img
                 src="/logo.png"
                 alt="Resumova logo"
-                className="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow-lg group-hover:scale-105 transition-transform"
+                className="w-16 h-16 sm:w-16 sm:h-16 object-contain drop-shadow-lg group-hover:scale-105 transition-transform"
               />
               <div>
                 <span className="font-display font-extrabold text-xl tracking-tight text-neutral-950 dark:text-white block">
@@ -569,11 +560,10 @@ export default function LandingPage({
                   <button
                     type="button"
                     onClick={() => navigateToPage(lnk.id)}
-                    className={`transition-colors cursor-pointer ${
-                      activePage === lnk.id
-                        ? 'text-orange-600 dark:text-orange-400 font-semibold'
-                        : 'hover:text-orange-600 dark:hover:text-orange-400'
-                    }`}
+                    className={`transition-colors cursor-pointer ${activePage === lnk.id
+                      ? 'text-orange-600 dark:text-orange-400 font-semibold'
+                      : 'hover:text-orange-600 dark:hover:text-orange-400'
+                      }`}
                   >
                     {lnk.label}
                   </button>
@@ -600,15 +590,6 @@ export default function LandingPage({
               <li>
                 <button
                   type="button"
-                  onClick={onTrySample}
-                  className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
-                >
-                  Try Sample Resume
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
                   onClick={() => setPolicyModal('about')}
                   className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
                 >
@@ -629,8 +610,7 @@ export default function LandingPage({
         </div>
 
         <div className="max-w-7xl mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
-          <span>© {CURRENT_YEAR} Resumova. Cloud-synced &amp; ATS-ready.</span>
-          <span>A4 Vector PDF &amp; DOCX Ready</span>
+          <span>© {CURRENT_YEAR} Resumova. All rights reserved. |  Designed & developed by Sanket.</span>
         </div>
       </footer>
 

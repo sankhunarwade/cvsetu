@@ -44,23 +44,58 @@
   backdrop-filter: blur(12px);
 }
 
-/* Custom subtle scrollbars */
+/* Custom theme-matched scrollbars */
+:root {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+  background-color: #151210;
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #f5f3f0;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(234, 88, 12, 0.38);
   border-radius: 9999px;
+  border: 2px solid #f5f3f0;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.6);
+  background: rgba(234, 88, 12, 0.7);
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #151210;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.55), rgba(217, 119, 6, 0.45));
+  border-radius: 9999px;
+  border: 2px solid #151210;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(249, 115, 22, 0.88), rgba(245, 158, 11, 0.8));
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(234, 88, 12, 0.5) #f5f3f0;
+  }
+
+  html.dark {
+    scrollbar-color: rgba(249, 115, 22, 0.55) #151210;
+  }
 }
 
 /* A4 Sheet Dimensions */

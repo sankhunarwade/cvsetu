@@ -675,6 +675,158 @@ export const TEMPLATES = [
     defaultAccent: '#f97316',
     defaultFont: 'jakarta',
   },
+  // 5 New FREE Non-ATS Visual & Infographic Templates
+  {
+    id: 'infographic-split-wave',
+    name: 'Infographic Split Wave',
+    tagline: 'SVG Wave Header + Skill Bars',
+    badge: 'Free • Visual',
+    category: 'creative',
+    isNonAts: true,
+    supportsPhoto: true,
+    description:
+      'Smooth curved SVG wave header in the active accent color, overlapping circular portrait, icon-badged contact grid, and gradient skill bars.',
+    bestFor: 'Creative Studios, Direct Applications & Walk-Ins',
+    defaultAccent: '#ea580c',
+    defaultFont: 'jakarta',
+  },
+  {
+    id: 'metro-tile-grid',
+    name: 'Metro Tile Grid',
+    tagline: 'Modular Soft-Tinted Tile Cards',
+    badge: 'Free • Infographic',
+    category: 'creative',
+    isNonAts: true,
+    supportsPhoto: false,
+    description:
+      'Structured multi-box tile layout dividing Summary, Experience, Education, Skills, and Projects into distinct soft-tinted modular cards.',
+    bestFor: 'Product Managers, Designers & Visual Portfolios',
+    defaultAccent: '#0f766e',
+    defaultFont: 'sans',
+  },
+  {
+    id: 'vertical-ribbon-left',
+    name: 'Vertical Ribbon Left',
+    tagline: 'Vertical Strip + Rotated Labels',
+    badge: 'Free • Ribbon',
+    category: 'photo',
+    isNonAts: true,
+    supportsPhoto: true,
+    description:
+      'Full-height colored vertical strip on the left housing a rounded-square portrait, rotated typography labels, and iconized interest badges.',
+    bestFor: 'Creative Leads, Brand Strategists & Studios',
+    defaultAccent: '#be123c',
+    defaultFont: 'jakarta',
+  },
+  {
+    id: 'dual-tone-split-canvas',
+    name: 'Dual-Tone Split Canvas',
+    tagline: '40/60 Split + Dotted Timeline',
+    badge: 'Free • Dual-Tone',
+    category: 'photo',
+    isNonAts: true,
+    supportsPhoto: true,
+    description:
+      '40/60 two-tone vertical split background with a centered overlapping circular photo, dotted vertical timeline connectors, and tool pills.',
+    bestFor: 'UI/UX Designers, Architects & Marketing Leads',
+    defaultAccent: '#1d4ed8',
+    defaultFont: 'sans',
+  },
+  {
+    id: 'creative-bubble-pill',
+    name: 'Creative Bubble & Pill',
+    tagline: 'Color Banner + Multi-Size Tag Cloud',
+    badge: 'Free • Agency',
+    category: 'creative',
+    isNonAts: true,
+    supportsPhoto: false,
+    description:
+      'Agency-style layout featuring a bold color-blocked top banner, floating soft-shadow section cards, and a visual multi-size skill tag cloud.',
+    bestFor: 'Agencies, Content Creators & Growth Designers',
+    defaultAccent: '#d97706',
+    defaultFont: 'jakarta',
+  },
+  // 5 New PRO (₹30) Non-ATS Visual & Infographic Templates
+  {
+    id: 'midnight-neon-dark',
+    name: 'Midnight Neon Dark CV',
+    tagline: 'Full Dark A4 + Radial Donut Rings',
+    badge: 'PRO • ₹30',
+    isPremium: true,
+    price: 30,
+    category: 'creative',
+    isNonAts: true,
+    supportsPhoto: false,
+    description:
+      'Full-bleed dark obsidian A4 sheet (#111113) with high-contrast silver typography, glowing SVG radial donut skill rings, and elevated cards.',
+    bestFor: 'Creative Technologists, Game Designers & Dark-Mode Portfolios',
+    defaultAccent: '#f97316',
+    defaultFont: 'jakarta',
+  },
+  {
+    id: 'isometric-card-stack',
+    name: '3D Isometric Card Stack',
+    tagline: 'Layered Panels + 5-Dot Scales',
+    badge: 'PRO • ₹30',
+    isPremium: true,
+    price: 30,
+    category: 'creative',
+    isNonAts: true,
+    supportsPhoto: false,
+    description:
+      'Layered editorial aesthetic with crisp white floating panels, offset drop shadows over a warm-gray canvas, and 5-dot software rating scales.',
+    bestFor: 'Design Directors, Consultants & Visual Storytellers',
+    defaultAccent: '#ea580c',
+    defaultFont: 'sans',
+  },
+  {
+    id: 'magazine-cover-feature',
+    name: 'Magazine Cover Feature',
+    tagline: 'Tall Portrait + Overlapping Serif',
+    badge: 'PRO • ₹30',
+    isPremium: true,
+    price: 30,
+    category: 'photo',
+    isNonAts: true,
+    supportsPhoto: true,
+    description:
+      'High-impact creative director layout with a tall vertical portrait card, oversized serif name overlapping the photo edge, and 3-col lower grid.',
+    bestFor: 'Art Directors, Fashion & Editorial Designers',
+    defaultAccent: '#be123c',
+    defaultFont: 'serif',
+  },
+  {
+    id: 'infographic-career-roadmap',
+    name: 'Infographic Career Roadmap',
+    tagline: 'Numbered Pins + 3-Box Metrics',
+    badge: 'PRO • ₹30',
+    isPremium: true,
+    price: 30,
+    category: 'creative',
+    isNonAts: true,
+    supportsPhoto: false,
+    description:
+      'Visual milestone path with numbered circular pins connecting Experience & Education chronologically, paired with a 3-card Key Metrics bar.',
+    bestFor: 'Senior Leads, Founders & Walk-In Interviews',
+    defaultAccent: '#0f766e',
+    defaultFont: 'jakarta',
+  },
+  {
+    id: 'obsidian-amber-glass',
+    name: 'Obsidian & Amber Glass',
+    tagline: 'Flagship Angled Header + QR + Rings',
+    badge: 'PRO • ₹30',
+    isPremium: true,
+    price: 30,
+    category: 'photo',
+    isNonAts: true,
+    supportsPhoto: true,
+    description:
+      'Signature Resumova flagship visual template—angled orange-and-black geometric header, glowing photo ring, SVG charts, interests & QR code.',
+    bestFor: 'Flagship Visual Portfolios, Studio Leads & Direct Emails',
+    defaultAccent: '#f97316',
+    defaultFont: 'jakarta',
+  },
 ];
 
 export const ACCENT_COLORS = [
@@ -756,8 +908,11 @@ export const EMPTY_RESUME = {
   education: [],
   projects: [],
   skills: [],
+  skillRatings: {},
   certifications: [],
   languages: [],
+  languageRatings: {},
+  interests: [],
   customSection: {
     title: 'Awards & Volunteering',
     items: [],
@@ -894,6 +1049,14 @@ export const SAMPLE_RESUME = {
     'CI/CD',
     'Accessibility (WCAG)',
   ],
+  skillRatings: {
+    TypeScript: 95,
+    'React 19': 94,
+    'Next.js': 90,
+    'Node.js': 88,
+    'Tailwind CSS': 92,
+    PostgreSQL: 84,
+  },
   certifications: [
     {
       id: 'cert-1',
@@ -909,6 +1072,16 @@ export const SAMPLE_RESUME = {
     },
   ],
   languages: ['English (Native)', 'Spanish (Conversational)'],
+  languageRatings: {
+    'English (Native)': 5,
+    'Spanish (Conversational)': 3,
+  },
+  interests: [
+    { name: 'Photography', icon: 'Camera' },
+    { name: 'UI Sketching', icon: 'PenTool' },
+    { name: 'Architecture Travel', icon: 'Plane' },
+    { name: 'Open Source', icon: 'Code' },
+  ],
   customSection: {
     title: 'Speaking & Open Source',
     items: [
@@ -948,7 +1121,7 @@ export const RESUME_TIPS = [
 export const FAQ_ITEMS = [
   {
     q: 'Do I need an account to use Resumova, and is it free?',
-    a: 'You can browse and preview all 38 templates as a guest anytime. Creating a free account with Email or Google unlocks full resume editing, My Cloud Resumes storage, and watermark-free A4 PDF & Word (.docx) downloads on all free templates.',
+    a: 'You can browse and preview all Free and PRO templates as a guest anytime. Creating a free account with Email or Google unlocks full resume editing, My Cloud Resumes storage, and watermark-free A4 PDF & Word (.docx) downloads on all free templates.',
   },
   {
     q: 'Where is my resume data stored?',
@@ -964,7 +1137,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Can I switch templates after I enter my information?',
-    a: 'Instantly! Your content is stored separately from the template layout, so you can preview and switch between all 38 Free and PRO templates with zero data loss.',
+    a: 'Instantly! Your content is stored separately from the template layout, so you can preview and switch between all Free and PRO templates with zero data loss.',
   },
   {
     q: 'How do ₹30 PRO templates work?',
