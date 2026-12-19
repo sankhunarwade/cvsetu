@@ -99,7 +99,7 @@ export default function UserMenu({ onOpenDashboard, onSignedOut }) {
                   onClick={() => {
                     setOpen(false);
                     if (onOpenDashboard) onOpenDashboard();
-                    else navigate('/dashboard');
+                    else navigate('/my_resumes');
                   }}
                   className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-orange-50 dark:hover:bg-orange-950/50 hover:text-orange-600 dark:hover:text-orange-400 flex items-center gap-2 transition-colors cursor-pointer"
                 >

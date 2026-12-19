@@ -250,7 +250,7 @@ function ResumovaApp() {
       onTrySample={handleTrySampleFromLanding}
       onSelectTemplate={handleSelectTemplateFromLanding}
       onOpenAuth={() => setAuthModal({ open: true, reason: '', pendingAction: null, mode: 'signin' })}
-      onOpenDashboard={() => navigate('/dashboard')}
+      onOpenDashboard={() => navigate('/my_resumes')}
       onNotify={notify}
     />
   );
@@ -275,7 +275,7 @@ function ResumovaApp() {
               savedAt={savedAt}
               isSavingCloud={isSavingCloud}
               onToggleTheme={handleToggleTheme}
-              onBackHome={() => navigate(user ? '/dashboard' : '/')}
+              onBackHome={() => navigate(user ? '/my_resumes' : '/')}
               onChangeResume={updateResume}
               onUpdateSettings={handleUpdateSettings}
               onLoadSample={handleLoadSample}
@@ -288,7 +288,7 @@ function ResumovaApp() {
                 setAuthModal({ open: true, reason, pendingAction, mode })
               }
               onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
-              onOpenDashboard={() => navigate('/dashboard')}
+              onOpenDashboard={() => navigate('/my_resumes')}
               onNotify={notify}
             />
           }
@@ -296,7 +296,7 @@ function ResumovaApp() {
 
         {/* Protected Routes (Authenticated Users Only) */}
         <Route
-          path="/dashboard"
+          path="/my_resumes"
           element={
             <ProtectedRoute reason="Sign in to access My Cloud Resumes">
               <DashboardPage
@@ -306,7 +306,7 @@ function ResumovaApp() {
                 onCreateNew={handleCreateNewFromDashboard}
                 onEditResume={handleEditCloudResume}
                 onUnlockTemplate={(tpl) => setUnlockModalTemplate(tpl)}
-                onOpenDashboard={() => navigate('/dashboard')}
+                onOpenDashboard={() => navigate('/my_resumes')}
                 onNotify={notify}
               />
             </ProtectedRoute>
@@ -320,7 +320,7 @@ function ResumovaApp() {
                 theme={theme}
                 onToggleTheme={handleToggleTheme}
                 onBack={() => navigate(-1)}
-                onOpenDashboard={() => navigate('/dashboard')}
+                onOpenDashboard={() => navigate('/my_resumes')}
                 onNotify={notify}
                 onProfileDeleted={() => {
                   setCloudResumeId(null);
