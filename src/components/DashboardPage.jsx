@@ -26,6 +26,7 @@ import {
 import { TEMPLATES } from '../data/resumeData';
 import ResumeRenderer from '../templates/ResumeRenderer';
 import { exportResumeDOCX } from '../utils/docxExport';
+import { useScrollLock } from '../utils/useScrollLock';
 
 export default function DashboardPage({
   theme,
@@ -43,6 +44,8 @@ export default function DashboardPage({
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [printingRow, setPrintingRow] = useState(null);
+
+  useScrollLock(Boolean(deleteTarget));
 
   useEffect(() => {
     if (!user) return;

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Camera, Check, X } from 'lucide-react';
 import { TEMPLATES, SAMPLE_RESUME } from '../data/resumeData';
 import ResumeRenderer from '../templates/ResumeRenderer';
+import { useScrollLock } from '../utils/useScrollLock';
 
 const DRAWER_TABS = [
   { id: 'all', label: `All (${TEMPLATES.length})` },
@@ -16,6 +17,7 @@ const DRAWER_TABS = [
 
 export default function TemplateDrawer({ open, onClose, activeTemplateId, onSelectTemplate }) {
   const [filter, setFilter] = useState('all');
+  useScrollLock(open);
 
   const filteredTemplates =
     filter === 'ats'

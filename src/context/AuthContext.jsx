@@ -141,6 +141,11 @@ export function AuthProvider({ children }) {
       if (!found || found.password !== password) {
         throw new Error('Invalid email or password. (Please sign up first if new.)');
       }
+      const nowIso = new Date().toISOString();
+      const updatedAccounts = accounts.map((a) =>
+        a.id === found.id ? { ...a, lastLoginAt: nowIso } : a
+      );
+      saveLocalAccounts(updatedAccounts);
       const localUser = {
         id: found.id,
         email: found.email,
@@ -167,12 +172,16 @@ export function AuthProvider({ children }) {
       if (accounts.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
         throw new Error('An account with this email already exists. Please sign in.');
       }
+      const nowIso = new Date().toISOString();
       const newAcc = {
         id: `local-${Date.now().toString(36)}`,
         fullName,
         email,
         password,
         avatarUrl,
+        provider: 'Direct Signup',
+        createdAt: nowIso,
+        lastLoginAt: nowIso,
       };
       saveLocalAccounts([...accounts, newAcc]);
       const localUser = {
@@ -217,15 +226,37 @@ export function AuthProvider({ children }) {
 
   const signInWithGoogle = async () => {
     if (!supabase) {
-      const localUser = {
+      const nowIso = new Date().toISOString();
+      const accounts = loadLocalAccounts();
+      const existingIdx = accounts.findIndex((a) => a.id === 'local-google-user');
+      const googleAcc = {
         id: 'local-google-user',
+        fullName: existingIdx >= 0 ? accounts[existingIdx].fullName || 'CVSetu User' : 'CVSetu User',
         email: 'demo.user@cvsetu.app',
+        avatarUrl: existingIdx >= 0 ? accounts[existingIdx].avatarUrl || '' : '',
+        provider: 'Google',
+        createdAt: existingIdx >= 0 ? accounts[existingIdx].createdAt || nowIso : nowIso,
+        lastLoginAt: nowIso,
+      };
+      const nextAccounts =
+        existingIdx >= 0
+          ? accounts.map((a, i) => (i === existingIdx ? googleAcc : a))
+          : [googleAcc, ...accounts];
+      saveLocalAccounts(nextAccounts);
+      const localUser = {
+        id: googleAcc.id,
+        email: googleAcc.email,
         app_metadata: { provider: 'google' },
-        user_metadata: { full_name: 'CVSetu User', avatar_url: '' },
+        user_metadata: { full_name: googleAcc.fullName, avatar_url: googleAcc.avatarUrl },
       };
       saveLocalUser(localUser);
       setUser(localUser);
-      setProfile({ id: localUser.id, full_name: 'CVSetu User', email: localUser.email, avatar_url: '' });
+      setProfile({
+        id: localUser.id,
+        full_name: googleAcc.fullName,
+        email: localUser.email,
+        avatar_url: googleAcc.avatarUrl,
+      });
       return { user: localUser, session: { user: localUser } };
     }
     const { error } = await supabase.auth.signInWithOAuth({

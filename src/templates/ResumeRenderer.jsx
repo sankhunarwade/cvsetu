@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { getCustomTemplates } from '../utils/adminService';
 import MinimalistATS from './MinimalistATS';
 import ModernExecutive from './ModernExecutive';
 import TechDeveloper from './TechDeveloper';
@@ -148,7 +149,14 @@ export default function ResumeRenderer({
   showPageFooter = false,
 }) {
   const wrapperRef = useRef(null);
-  const Component = TEMPLATE_MAP[templateId] || ModernExecutive;
+  const customTpl = !TEMPLATE_MAP[templateId]
+    ? getCustomTemplates().find((t) => t.id === templateId)
+    : null;
+  const resolvedId = TEMPLATE_MAP[templateId]
+    ? templateId
+    : customTpl?.baseTemplateId || templateId;
+  const Component = TEMPLATE_MAP[resolvedId] || ModernExecutive;
+  const effectiveFont = customTpl?.fontFamily || fontFamily;
 
   // Apply manual page breaks and smart auto-pagination spacing so entries never slice across A4 boundaries
   useEffect(() => {
@@ -226,12 +234,22 @@ export default function ResumeRenderer({
     }
   }, [templateId, resume, spacing, fontFamily, pageMode, manualBreakBefore, showPageFooter]);
 
+  if (customTpl?.customHtml) {
+    return (
+      <div
+        ref={wrapperRef}
+        className="a4-sheet bg-white text-neutral-900 w-[210mm] min-h-[297mm] p-8 overflow-hidden"
+        dangerouslySetInnerHTML={{ __html: customTpl.customHtml }}
+      />
+    );
+  }
+
   return (
     <div ref={wrapperRef} className={`relative ${pageMode === 'fit1' ? 'fit-one-page' : ''}`}>
       <Component
         resume={resume}
         accentColor={accentColor}
-        fontFamily={fontFamily}
+        fontFamily={effectiveFont}
         spacing={spacing}
       />
     </div>

@@ -5,6 +5,7 @@ const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || 'admin@cvsetu.com').toL
 
 const KEY_FAQS = 'cvsetu_admin_faqs_v1';
 const KEY_TPL_OVERRIDES = 'cvsetu_admin_template_overrides_v1';
+const KEY_CUSTOM_TEMPLATES = 'cvsetu_admin_custom_templates_v1';
 const KEY_PAYMENTS = 'cvsetu_admin_payments_v1';
 const KEY_SETTINGS = 'cvsetu_admin_settings_v1';
 const KEY_USER_PRO_OVERRIDES = 'cvsetu_admin_user_unlocks_v1';
@@ -215,6 +216,62 @@ export async function saveTemplateOverride(templateId, patch) {
   return nextRow;
 }
 
+export function getCustomTemplates() {
+  const list = readLocal(KEY_CUSTOM_TEMPLATES, []);
+  return Array.isArray(list) ? list : [];
+}
+
+export async function createCustomTemplate({
+  name,
+  tagline,
+  category = 'ats',
+  baseTemplateId = 'minimalist-ats',
+  layoutStyle = 'single',
+  fontFamily = 'Inter',
+  defaultAccent = '#ea580c',
+  isPremium = false,
+  price = 30,
+  enabled = true,
+  customHtml = '',
+  previewImage = '',
+  fileName = '',
+}) {
+  const existing = getCustomTemplates();
+  const slugBase = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+  const id = `custom-${slugBase || 'template'}-${Date.now().toString(36)}`;
+  const layoutToBase = {
+    single: 'minimalist-ats',
+    'left-sidebar': 'corporate-split',
+    'right-sidebar': 'right-sidebar-clean',
+    banner: 'modern-slate-band',
+  };
+  const nextTpl = {
+    id,
+    name: name.trim(),
+    tagline: tagline.trim() || 'Custom Admin Template',
+    category,
+    baseTemplateId: layoutToBase[layoutStyle] || baseTemplateId,
+    layoutStyle,
+    fontFamily,
+    defaultAccent,
+    isPremium: Boolean(isPremium),
+    price: isPremium ? Number(price) || 30 : 0,
+    enabled: Boolean(enabled),
+    isNonAts: category === 'non-ats',
+    supportsPhoto: category === 'photo',
+    customHtml,
+    previewImage,
+    fileName,
+    isCustom: true,
+    created_at: new Date().toISOString(),
+  };
+  writeLocal(KEY_CUSTOM_TEMPLATES, [...existing, nextTpl]);
+  return nextTpl;
+}
+
 // =====================================================================
 // Global Admin Settings
 // =====================================================================
@@ -299,10 +356,15 @@ export async function fetchAdminUsersAndStats() {
 
     const users = (profiles || []).map((p) => ({
       id: p.id,
-      full_name: p.full_name || 'CVSetu User',
+      full_name: p.full_name || 'CVSetu Member',
       email: p.email || '',
-      provider: p.email?.includes('google') ? 'Google' : 'Email',
+      avatar_url: p.avatar_url || '',
+      provider:
+        p.provider === 'google' || p.provider === 'Google' || p.avatar_url?.includes('googleusercontent')
+          ? 'Google'
+          : 'Direct Signup',
       created_at: p.created_at,
+      last_login_at: p.updated_at || p.created_at,
       resumes_count: resumeCounts[p.id] || 0,
       unlocked_templates: userUnlocks[p.id] || [],
       is_pro: (userUnlocks[p.id] || []).length > 0,
@@ -333,12 +395,15 @@ export async function fetchAdminUsersAndStats() {
     const uid = acc.id;
     const override = manualOverrides[uid];
     const isPro = override !== undefined ? Boolean(override) : localUnlocks.length > 0;
+    const isGoogle = acc.provider === 'Google' || uid === 'local-google-user';
     return {
       id: uid,
-      full_name: acc.fullName || 'CVSetu User',
+      full_name: acc.fullName || 'CVSetu Member',
       email: acc.email || '',
-      provider: uid === 'local-google-user' ? 'Google' : 'Email',
+      avatar_url: acc.avatarUrl || '',
+      provider: isGoogle ? 'Google' : 'Direct Signup',
       created_at: acc.createdAt || new Date().toISOString(),
+      last_login_at: acc.lastLoginAt || acc.createdAt || new Date().toISOString(),
       resumes_count: localCloud.filter((r) => r.user_id === uid).length,
       unlocked_templates: isPro ? localUnlocks : [],
       is_pro: isPro,
