@@ -581,7 +581,7 @@ export function InfographicCareerRoadmap({ resume, accentColor, fontFamily, spac
 
 /**
  * 10. Obsidian & Amber Glass (PRO • ₹30)
- * Flagship Resumova visual template: angled orange-and-black header, glowing circular photo ring,
+ * Flagship CVSetu visual template: angled orange-and-black header, glowing circular photo ring,
  * SVG circular skill charts, iconized Languages/Interests row, scannable Portfolio QR code.
  */
 export function ObsidianAmberGlass({ resume, accentColor, fontFamily, spacing }) {

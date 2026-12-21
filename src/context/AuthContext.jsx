@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { AuthContext } from './useAuth';
 
-const LOCAL_UNLOCKS_KEY = 'resumova_unlocked_templates_v1';
-const LOCAL_USER_KEY = 'resumova_local_user_v1';
-const LOCAL_ACCOUNTS_KEY = 'resumova_local_accounts_v1';
-const LOCAL_CLOUD_KEY = 'resumova_local_cloud_resumes_v1';
+const LOCAL_UNLOCKS_KEY = 'cvsetu_unlocked_templates_v1';
+const LOCAL_USER_KEY = 'cvsetu_local_user_v1';
+const LOCAL_ACCOUNTS_KEY = 'cvsetu_local_accounts_v1';
+const LOCAL_CLOUD_KEY = 'cvsetu_local_cloud_resumes_v1';
 
 function loadLocalUnlocks() {
   try {
@@ -219,13 +219,13 @@ export function AuthProvider({ children }) {
     if (!supabase) {
       const localUser = {
         id: 'local-google-user',
-        email: 'demo.user@resumova.app',
+        email: 'demo.user@cvsetu.app',
         app_metadata: { provider: 'google' },
-        user_metadata: { full_name: 'Resumova User', avatar_url: '' },
+        user_metadata: { full_name: 'CVSetu User', avatar_url: '' },
       };
       saveLocalUser(localUser);
       setUser(localUser);
-      setProfile({ id: localUser.id, full_name: 'Resumova User', email: localUser.email, avatar_url: '' });
+      setProfile({ id: localUser.id, full_name: 'CVSetu User', email: localUser.email, avatar_url: '' });
       return { user: localUser, session: { user: localUser } };
     }
     const { error } = await supabase.auth.signInWithOAuth({
@@ -340,7 +340,7 @@ export function AuthProvider({ children }) {
           ...accounts,
           {
             id: user.id,
-            fullName: user.user_metadata?.full_name || 'Resumova User',
+            fullName: user.user_metadata?.full_name || 'CVSetu User',
             email: user.email || '',
             password: newPassword,
             avatarUrl: user.user_metadata?.avatar_url || '',

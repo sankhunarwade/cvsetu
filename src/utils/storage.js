@@ -1,14 +1,17 @@
 import { EMPTY_RESUME } from '../data/resumeData';
 
-const STORAGE_KEY_DATA = 'resumova_resume_data_v1';
-const STORAGE_KEY_SETTINGS = 'resumova_builder_settings_v1';
-const STORAGE_KEY_THEME = 'resumova_theme_v1';
+const STORAGE_KEY_DATA = 'cvsetu_draft';
+const STORAGE_KEY_SETTINGS = 'cvsetu_builder_settings_v1';
+const STORAGE_KEY_THEME = 'cvsetu_theme';
 
 export const DEFAULT_SETTINGS = {
   templateId: 'modern-executive',
   accentColor: '#ea580c',
   fontFamily: 'jakarta',
   spacing: 'normal',
+  pageMode: 'auto', // 'auto' | 'fit1'
+  showPageFooter: false,
+  manualBreakBefore: '', // '' | 'experience' | 'projects' | 'education' | 'certifications'
 };
 
 export function uid(prefix = 'id') {
@@ -108,7 +111,7 @@ export function calculateCompletion(resume) {
 
 export function exportResumeJSON(resume, settings) {
   const payload = {
-    app: 'Resumova',
+    app: 'CVSetu',
     version: 1,
     exportedAt: new Date().toISOString(),
     settings,
@@ -117,7 +120,7 @@ export function exportResumeJSON(resume, settings) {
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const safeName = (resume.meta?.title || resume.personal?.fullName || 'resumova-resume')
+  const safeName = (resume.meta?.title || resume.personal?.fullName || 'cvsetu-resume')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
@@ -133,7 +136,7 @@ export function parseImportedJSON(text) {
   const parsed = JSON.parse(text);
   const resumeCandidate = parsed?.resume ? parsed.resume : parsed;
   if (!resumeCandidate || typeof resumeCandidate !== 'object' || !resumeCandidate.personal) {
-    throw new Error('Invalid Resumova JSON format.');
+    throw new Error('Invalid CVSetu JSON format.');
   }
   const normalizedResume = {
     ...EMPTY_RESUME,

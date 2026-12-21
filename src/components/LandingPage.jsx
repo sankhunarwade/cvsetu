@@ -18,6 +18,7 @@ import HeroSection from './HeroSection';
 import InfoModal from './InfoModal';
 import ResumeRenderer from '../templates/ResumeRenderer';
 import { FAQ_ITEMS, RESUME_TIPS, SAMPLE_RESUME, TEMPLATES } from '../data/resumeData';
+import { fetchFaqs } from '../utils/adminService';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -130,8 +131,23 @@ export default function LandingPage({
   const [activeCategory, setActiveCategory] = useState('all');
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
+  const [liveFaqs, setLiveFaqs] = useState(() => FAQ_ITEMS);
   const [policyModal, setPolicyModal] = useState(null);
   const [activeStep, setActiveStep] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetchFaqs({ publishedOnly: true })
+      .then((rows) => {
+        if (active && Array.isArray(rows) && rows.length > 0) {
+          setLiveFaqs(rows.map((r) => ({ q: r.question || r.q, a: r.answer || r.a })));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (activePage !== 'home') return undefined;
@@ -507,7 +523,7 @@ export default function LandingPage({
               </div>
 
               <div className="space-y-3">
-                {FAQ_ITEMS.map((item, idx) => {
+                {liveFaqs.map((item, idx) => {
                   const isOpen = openFaq === idx;
                   return (
                     <div
@@ -561,15 +577,15 @@ export default function LandingPage({
             >
               <img
                 src="/logo.png"
-                alt="Resumova logo"
+                alt="CVSetu logo"
                 className="w-16 h-16 sm:w-16 sm:h-16 object-contain drop-shadow-lg group-hover:scale-105 transition-transform"
               />
               <div>
                 <span className="font-display font-extrabold text-xl tracking-tight text-neutral-950 dark:text-white block">
-                  Resumova
+                  CVSetu
                 </span>
                 <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                  Cloud-Synced, ATS-Friendly Resume Builder
+                  Your bridge to the next role.
                 </span>
               </div>
             </button>
@@ -628,7 +644,7 @@ export default function LandingPage({
                   onClick={() => setPolicyModal('about')}
                   className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
                 >
-                  About Resumova
+                  About CVSetu
                 </button>
               </li>
               <li>
@@ -645,7 +661,7 @@ export default function LandingPage({
         </div>
 
         <div className="max-w-7xl mx-auto pt-6 flex items-center justify-center text-center text-[11px] text-neutral-500 dark:text-neutral-400">
-          <span>© {CURRENT_YEAR} Resumova. All rights reserved. | Designed &amp; developed by Sanket.</span>
+          <span>© {CURRENT_YEAR} CVSetu. All rights reserved. | Designed &amp; developed by Sanket.</span>
         </div>
       </footer>
 

@@ -8,6 +8,7 @@ import ProfilePage from './components/ProfilePage';
 import ProtectedRoute from './components/ProtectedRoute';
 import RazorpayModal from './components/RazorpayModal';
 import TemplateDrawer from './components/TemplateDrawer';
+import AdminPage from './components/AdminPage';
 import Toast from './components/Toast';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
@@ -27,7 +28,7 @@ import {
 import { saveCloudResume } from './utils/cloudResumes';
 import { exportResumeDOCX } from './utils/docxExport';
 
-function ResumovaApp() {
+function CVSetuApp() {
   const { user, profileModalOpen, closeProfileModal } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -333,6 +334,9 @@ function ResumovaApp() {
           }
         />
 
+        {/* Hidden Admin Console Route (Not linked publicly) */}
+        <Route path="/sanketadmin" element={<AdminPage onNotify={notify} />} />
+
         {/* Catch-all fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -379,7 +383,7 @@ function ResumovaApp() {
 export default function App() {
   return (
     <AuthProvider>
-      <ResumovaApp />
+      <CVSetuApp />
     </AuthProvider>
   );
 }

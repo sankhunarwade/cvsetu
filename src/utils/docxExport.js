@@ -16,6 +16,8 @@ function cleanHex(hex) {
 
 function sectionHeading(title, accentHex) {
   return new Paragraph({
+    keepNext: true,
+    keepLines: true,
     spacing: { before: 220, after: 80 },
     border: {
       bottom: {
@@ -129,6 +131,8 @@ export async function exportResumeDOCX(resume, accentColor = '#f97316') {
       const dateStr = [exp.startDate, exp.current ? 'Present' : exp.endDate].filter(Boolean).join(' – ');
       children.push(
         new Paragraph({
+          keepNext: true,
+          keepLines: true,
           spacing: { before: 100, after: 30 },
           tabStops: [{ type: TabStopType.RIGHT, position: TabStopPosition.MAX }],
           children: [
@@ -163,6 +167,8 @@ export async function exportResumeDOCX(resume, accentColor = '#f97316') {
       if (exp.location) {
         children.push(
           new Paragraph({
+            keepNext: true,
+            keepLines: true,
             spacing: { after: 40 },
             children: [
               new TextRun({
@@ -181,6 +187,7 @@ export async function exportResumeDOCX(resume, accentColor = '#f97316') {
       for (const b of bullets) {
         children.push(
           new Paragraph({
+            keepLines: true,
             bullet: { level: 0 },
             spacing: { after: 35 },
             children: [
@@ -203,6 +210,8 @@ export async function exportResumeDOCX(resume, accentColor = '#f97316') {
     for (const proj of projects) {
       children.push(
         new Paragraph({
+          keepNext: true,
+          keepLines: true,
           spacing: { before: 80, after: 25 },
           tabStops: [{ type: TabStopType.RIGHT, position: TabStopPosition.MAX }],
           children: [
@@ -235,6 +244,7 @@ export async function exportResumeDOCX(resume, accentColor = '#f97316') {
       if (proj.description) {
         children.push(
           new Paragraph({
+            keepLines: true,
             spacing: { after: 50 },
             children: [
               new TextRun({
@@ -390,9 +400,9 @@ export async function exportResumeDOCX(resume, accentColor = '#f97316') {
   });
 
   const blob = await Packer.toBlob(doc);
-  const safeName = (resume.meta?.title || resume.personal?.fullName || 'resumova-resume')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
-  saveAs(blob, `${safeName || 'resume'}.docx`);
+  const rawName = (resume.personal?.fullName || resume.meta?.title || 'Resume').trim();
+  const safeName = rawName
+    .replace(/[^a-z0-9]+/gi, '_')
+    .replace(/(^_|_$)/g, '');
+  saveAs(blob, `${safeName || 'Resume'}_CVSetu.docx`);
 }

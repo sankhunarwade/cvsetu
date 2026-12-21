@@ -15,7 +15,7 @@ export default class ErrorBoundary extends Component {
       return (
         <div className="min-h-screen w-full flex items-center justify-center p-6 bg-[#09090b] text-white">
           <div className="max-w-md w-full rounded-2xl bg-[#18120f] border border-orange-500/30 p-6 text-center space-y-4 shadow-2xl">
-            <img src="/logo.png" alt="Resumova" className="w-10 h-10 mx-auto object-contain" />
+            <img src="/logo.png" alt="CVSetu" className="w-10 h-10 mx-auto object-contain" />
             <h1 className="font-display font-bold text-lg">Something went wrong</h1>
             <p className="text-xs text-neutral-400 break-words">{this.state.message}</p>
             <button

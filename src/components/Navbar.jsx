@@ -44,11 +44,11 @@ export default function Navbar({
         >
           <img
             src="/logo.png"
-            alt="Resumova logo"
+            alt="CVSetu logo"
             className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow-md group-hover:scale-105 transition-transform"
           />
-          <span className="font-display font-bold text-base sm:text-lg tracking-tight text-neutral-950 dark:text-white">
-            Resumova
+          <span className="font-display font-extrabold text-base sm:text-lg tracking-tight text-neutral-950 dark:text-white">
+            CVSetu
           </span>
         </button>
 
@@ -61,11 +61,10 @@ export default function Navbar({
                 key={tab.id}
                 type="button"
                 onClick={() => handleTabClick(tab.id)}
-                className={`relative px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${
-                  isActive
-                    ? 'text-white font-semibold'
-                    : 'text-neutral-600 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400'
-                }`}
+                className={`relative px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${isActive
+                  ? 'text-white font-semibold'
+                  : 'text-neutral-600 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400'
+                  }`}
               >
                 {isActive && (
                   <motion.span
@@ -109,7 +108,7 @@ export default function Navbar({
             className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-600/35 hover:shadow-xl hover:shadow-orange-500/45 transition-all cursor-pointer shrink-0"
           >
             <Sparkles className="w-4 h-4" />
-            <span>Create Resume</span>
+            <span>Create</span>
           </button>
 
           {user && (
@@ -151,7 +150,7 @@ export default function Navbar({
             >
               <div className="px-4 py-4 border-b border-neutral-200 dark:border-orange-950/50 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <img src="/logo.png" alt="Resumova" className="w-7 h-7 object-contain" />
+                  <img src="/logo.png" alt="CVSetu" className="w-7 h-7 object-contain" />
                   <span className="font-display font-bold text-base text-neutral-950 dark:text-white">
                     Menu
                   </span>
@@ -174,11 +173,10 @@ export default function Navbar({
                       key={tab.id}
                       type="button"
                       onClick={() => handleTabClick(tab.id)}
-                      className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-md shadow-orange-600/25'
-                          : 'text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-orange-950/40'
-                      }`}
+                      className={`w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${isActive
+                        ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-md shadow-orange-600/25'
+                        : 'text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-orange-950/40'
+                        }`}
                     >
                       {tab.label}
                     </button>

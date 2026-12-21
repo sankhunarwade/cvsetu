@@ -94,8 +94,9 @@ export default function BuilderWorkspace({
       return;
     }
     const prevTitle = document.title;
-    const cleanTitle = (resume.meta?.title || resume.personal?.fullName || 'Resume').trim();
-    document.title = cleanTitle;
+    const rawPdfName = (resume.personal?.fullName || resume.meta?.title || 'Resume').trim();
+    const safePdfName = rawPdfName.replace(/[^a-z0-9]+/gi, '_').replace(/(^_|_$)/g, '') || 'Resume';
+    document.title = `${safePdfName}_CVSetu`;
     onNotify('Opening print dialog — choose "Save as PDF" (A4, Margins: None)');
     setTimeout(() => {
       window.print();
@@ -400,9 +401,9 @@ export default function BuilderWorkspace({
 
                 <div className="relative max-w-sm mx-auto text-center space-y-4">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-500/25">
-                    <img src="/logo.png" alt="Resumova" className="w-4 h-4 object-contain" />
+                    <img src="/logo.png" alt="CVSetu" className="w-4 h-4 object-contain" />
                     <span className="text-[11px] font-bold text-orange-600 dark:text-orange-400 tracking-wide uppercase">
-                      Resumova Editor
+                      CVSetu Editor
                     </span>
                   </div>
 
@@ -453,7 +454,7 @@ export default function BuilderWorkspace({
                   </div>
 
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 pt-1">
-                    New to Resumova?{' '}
+                    New to CVSetu?{' '}
                     <button
                       type="button"
                       onClick={() => handleRequireEditAuth('signup')}
@@ -589,6 +590,9 @@ export default function BuilderWorkspace({
           accentColor={settings.accentColor}
           fontFamily={settings.fontFamily}
           spacing={settings.spacing}
+          pageMode={settings.pageMode || 'auto'}
+          manualBreakBefore={settings.manualBreakBefore || ''}
+          showPageFooter={Boolean(settings.showPageFooter)}
         />
       </div>
     </div>

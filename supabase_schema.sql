@@ -1,4 +1,4 @@
--- Resumova Supabase PostgreSQL Schema & Row Level Security (RLS)
+-- CVSetu Supabase PostgreSQL Schema & Row Level Security (RLS)
 -- Run this in your Supabase SQL Editor
 
 -- 1. Profiles Table
@@ -102,3 +102,112 @@ create policy "Users can view own unlocked templates"
 create policy "Users can insert own unlocked templates"
   on public.unlocked_templates for insert
   with check (auth.uid() = user_id);
+
+-- =====================================================================
+-- 4. ADMIN TABLES & ROW LEVEL SECURITY (Restricted to admin@cvsetu.com)
+-- =====================================================================
+
+-- Helper check: (auth.jwt() ->> 'email') = 'admin@cvsetu.com'
+-- Optional: also grant admin read/manage access to profiles, resumes, and unlocked_templates
+create policy "Admin can view all profiles"
+  on public.profiles for select
+  using ((auth.jwt() ->> 'email') = 'admin@cvsetu.com');
+
+create policy "Admin can view all resumes"
+  on public.resumes for select
+  using ((auth.jwt() ->> 'email') = 'admin@cvsetu.com');
+
+create policy "Admin can manage all unlocked templates"
+  on public.unlocked_templates for all
+  using ((auth.jwt() ->> 'email') = 'admin@cvsetu.com')
+  with check ((auth.jwt() ->> 'email') = 'admin@cvsetu.com');
+
+-- 4A. FAQs Table (Public reads published rows; Admin has full CRUD)
+create table if not exists public.faqs (
+  id uuid primary key default gen_random_uuid(),
+  question text not null,
+  answer text not null,
+  sort_order integer not null default 0,
+  published boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.faqs enable row level security;
+
+create policy "Public can read published FAQs"
+  on public.faqs for select
+  using (published = true or (auth.jwt() ->> 'email') = 'admin@cvsetu.com');
+
+create policy "Admin can insert FAQs"
+  on public.faqs for insert
+  with check ((auth.jwt() ->> 'email') = 'admin@cvsetu.com');
+
+create policy "Admin can update FAQs"
+  on public.faqs for update
+  using ((auth.jwt() ->> 'email') = 'admin@cvsetu.com');
+
+create policy "Admin can delete FAQs"
+  on public.faqs for delete
+  using ((auth.jwt() ->> 'email') = 'admin@cvsetu.com');
+
+-- 4B. Payment History Table (Razorpay)
+create table if not exists public.payment_history (
+  id uuid primary key default gen_random_uuid(),
+  payment_id text not null,
+  order_id text,
+  user_id uuid references auth.users (id) on delete set null,
+  user_email text not null,
+  template_id text not null,
+  amount integer not null default 30,
+  status text not null default 'Success',
+  created_at timestamptz not null default now()
+);
+
+alter table public.payment_history enable row level security;
+
+create policy "Admin can manage payment history"
+  on public.payment_history for all
+  using ((auth.jwt() ->> 'email') = 'admin@cvsetu.com')
+  with check ((auth.jwt() ->> 'email') = 'admin@cvsetu.com');
+
+-- 4C. Template Overrides Table (Free/Paid, Price, Visibility, Priority)
+create table if not exists public.admin_template_overrides (
+  template_id text primary key,
+  is_premium boolean not null default false,
+  price integer not null default 30,
+  visible boolean not null default true,
+  sort_order integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.admin_template_overrides enable row level security;
+
+create policy "Public can read template overrides"
+  on public.admin_template_overrides for select
+  using (true);
+
+create policy "Admin can manage template overrides"
+  on public.admin_template_overrides for all
+  using ((auth.jwt() ->> 'email') = 'admin@cvsetu.com')
+  with check ((auth.jwt() ->> 'email') = 'admin@cvsetu.com');
+
+-- 4D. Global Admin Settings Table
+create table if not exists public.admin_settings (
+  id text primary key default 'global',
+  default_unlock_price integer not null default 30,
+  maintenance_mode boolean not null default false,
+  promo_codes jsonb not null default '[]'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.admin_settings enable row level security;
+
+create policy "Public can read global settings"
+  on public.admin_settings for select
+  using (true);
+
+create policy "Admin can manage global settings"
+  on public.admin_settings for all
+  using ((auth.jwt() ->> 'email') = 'admin@cvsetu.com')
+  with check ((auth.jwt() ->> 'email') = 'admin@cvsetu.com');

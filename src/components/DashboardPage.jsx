@@ -138,9 +138,9 @@ export default function DashboardPage({
             onClick={onBackHome}
             className="flex items-center gap-2 cursor-pointer"
           >
-            <img src="/logo.png" alt="Resumova" className="w-8 h-8 object-contain" />
+            <img src="/logo.png" alt="CVSetu" className="w-8 h-8 object-contain" />
             <span className="font-display font-bold text-base sm:text-lg text-neutral-950 dark:text-white">
-              Resumova
+              CVSetu
             </span>
           </button>
           <span className="hidden sm:inline-block text-neutral-300 dark:text-neutral-700">/</span>

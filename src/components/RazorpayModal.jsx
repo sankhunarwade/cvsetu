@@ -55,7 +55,7 @@ export default function RazorpayModal({ template, onClose, onUnlocked }) {
         key: razorpayKey,
         amount: 3000, // ₹30 in paise
         currency: 'INR',
-        name: 'Resumova PRO',
+        name: 'CVSetu PRO',
         description: `Unlock ${template.name} Template`,
         image: '/logo.png',
         prefill: {
@@ -165,7 +165,7 @@ export default function RazorpayModal({ template, onClose, onUnlocked }) {
                   <ul className="space-y-2 text-xs text-neutral-600 dark:text-neutral-300">
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>Removes &ldquo;Resumova PRO Preview&rdquo; watermark immediately</span>
+                      <span>Removes &ldquo;CVSetu PRO Preview&rdquo; watermark immediately</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />

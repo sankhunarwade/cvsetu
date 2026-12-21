@@ -111,11 +111,11 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
             {/* Header */}
             <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between bg-neutral-50 dark:bg-[#18181b] shrink-0">
               <div className="flex items-center gap-2.5">
-                <img src="/logo.png" alt="Resumova" className="w-7 h-7 object-contain" />
+                <img src="/logo.png" alt="CVSetu" className="w-7 h-7 object-contain" />
                 <div>
                   <h2 className="font-display font-bold text-base text-neutral-950 dark:text-white">
                     {mode === 'signin'
-                      ? 'Welcome'
+                      ? 'Welcome to CVSetu'
                       : mode === 'signup'
                         ? 'Create Your Account'
                         : 'Reset Password'}

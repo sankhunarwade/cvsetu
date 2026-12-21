@@ -27,10 +27,10 @@ export default function InfoModal({ mode, onClose }) {
                 {mode === 'privacy' ? (
                   <ShieldCheck className="w-5 h-5 text-orange-500" />
                 ) : (
-                  <img src="/logo.png" alt="Resumova" className="w-5 h-5 object-contain" />
+                  <img src="/logo.png" alt="CVSetu" className="w-5 h-5 object-contain" />
                 )}
                 <h2 className="font-display font-bold text-lg text-neutral-900 dark:text-white">
-                  {mode === 'privacy' ? 'Privacy Policy & Local Storage' : 'About Resumova'}
+                  {mode === 'privacy' ? 'Privacy Policy & Local Storage' : 'About CVSetu'}
                 </h2>
               </div>
               <button
@@ -84,10 +84,10 @@ export default function InfoModal({ mode, onClose }) {
               ) : (
                 <>
                   <p>
-                    <strong className="text-neutral-900 dark:text-white">Resumova</strong> is a modern, ATS-first Resume Generator built for job seekers who want recruiter-ready resumes, cloud sync across sessions, and clean PDF &amp; Word (.docx) exports without expensive monthly subscriptions.
+                    <strong className="text-neutral-900 dark:text-white">CVSetu</strong> is a modern, ATS-first Resume Generator built for job seekers who want recruiter-ready resumes, cloud sync across sessions, and clean PDF &amp; Word (.docx) exports without expensive monthly subscriptions.
                   </p>
                   <p>
-                    Many online resume builders lock basic PDF downloads behind recurring subscriptions or rasterize text into unsearchable images that fail Applicant Tracking Systems. Resumova solves both with semantic HTML templates, exact A4 vector print CSS, and real editable Word exports.
+                    Many online resume builders lock basic PDF downloads behind recurring subscriptions or rasterize text into unsearchable images that fail Applicant Tracking Systems. CVSetu solves both with semantic HTML templates, exact A4 vector print CSS, and real editable Word exports.
                   </p>
                   <div className="grid sm:grid-cols-2 gap-3 pt-2">
                     <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-black/35 border border-neutral-200 dark:border-orange-950/60">

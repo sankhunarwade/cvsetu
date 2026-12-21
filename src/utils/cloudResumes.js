@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 
-const LOCAL_CLOUD_KEY = 'resumova_local_cloud_resumes_v1';
+const LOCAL_CLOUD_KEY = 'cvsetu_local_cloud_resumes_v1';
 
 function readLocalCloud() {
   try {

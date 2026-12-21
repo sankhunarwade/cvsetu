@@ -19,7 +19,7 @@ export default function UserMenu({ onOpenDashboard, onSignedOut }) {
   if (!user) return null;
 
   const displayName =
-    profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || 'Resumova User';
+    profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || 'CVSetu User';
   const email = profile?.email || user.email || '';
   const avatarUrl = profile?.avatar_url || user.user_metadata?.avatar_url || '';
   const initials = getUserInitials(displayName, email);

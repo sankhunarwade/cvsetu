@@ -1,0 +1,16 @@
+{
+  "name": "CVSetu",
+  "short_name": "CVSetu",
+  "description": "Your bridge to the next role. Build modern ATS-friendly and visual resumes in minutes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#151210",
+  "theme_color": "#ea580c",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

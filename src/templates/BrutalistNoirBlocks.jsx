@@ -181,7 +181,7 @@ export default function BrutalistNoirBlocks({ resume, accentColor, fontFamily, s
       {/* Bottom Noir Strip */}
       <div className="bg-neutral-950 text-white px-[10mm] py-2 flex justify-between text-[8.5px] font-bold uppercase tracking-[0.2em]">
         <span>Resume</span>
-        <span>{personal.fullName || 'Resumova'}</span>
+        <span>{personal.fullName || 'CVSetu'}</span>
         <span>Resume</span>
       </div>
     </div>

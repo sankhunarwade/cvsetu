@@ -162,9 +162,9 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
             onClick={onBack}
             className="flex items-center gap-2.5 cursor-pointer"
           >
-            <img src="/logo.png" alt="Resumova" className="w-8 h-8 object-contain" />
+            <img src="/logo.png" alt="CVSetu" className="w-8 h-8 object-contain" />
             <span className="font-display font-bold text-base sm:text-lg text-neutral-950 dark:text-white">
-              Resumova
+              CVSetu
             </span>
           </button>
           <span className="hidden sm:inline-block text-neutral-300 dark:text-neutral-700">/</span>
@@ -240,10 +240,9 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Column: Profile Summary + Delete Profile */}
-            <div className="lg:col-span-4 space-y-5">
-              <aside className="rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-6 sm:p-7 flex flex-col items-center text-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+            {/* Profile Summary Card */}
+            <aside className="lg:col-span-4 lg:col-start-1 lg:row-start-1 rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-6 sm:p-7 flex flex-col items-center text-center">
               <div className="relative mb-4">
                 <div className="w-28 h-28 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 ring-4 ring-orange-500/80 shadow-xl shadow-orange-500/20 flex items-center justify-center">
                   {avatarUrl ? (
@@ -271,7 +270,7 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
               </div>
 
               <h2 className="font-display font-bold text-lg text-neutral-950 dark:text-white">
-                {fullName || 'Resumova User'}
+                {fullName || 'CVSetu User'}
               </h2>
 
               {avatarUrl && (
@@ -290,47 +289,22 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
                   <span className="truncate">{email || 'No email'}</span>
                 </div>
               </div>
-              </aside>
-
-              {/* Danger Zone — Delete Profile */}
-              <div className="rounded-2xl bg-rose-50/75 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-900/50 shadow-xl p-5 space-y-3.5">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-                  <div>
-                    <h2 className="text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-400">
-                      Danger Zone — Delete Profile
-                    </h2>
-                    <p className="text-xs text-rose-700/80 dark:text-rose-300/80 mt-0.5 leading-relaxed">
-                      Permanently remove your profile and saved resumes from this account. This cannot be undone.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setDeleteDialogOpen(true)}
-                  className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/25 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete Profile</span>
-                </button>
-              </div>
-            </div>
+            </aside>
 
             {/* Right Option Cards Column */}
-            <div className="lg:col-span-8 space-y-5">
+            <div className="lg:col-span-8 lg:col-start-5 lg:row-start-1 lg:row-span-2 space-y-5">
               {/* Card 1: Personal Information */}
               <form
                 id="profile-details-form"
                 onSubmit={handleSaveDetails}
                 className="rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-5 sm:p-6 space-y-4"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
                       <User className="w-4 h-4" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h2 className="font-display font-bold text-sm sm:text-base text-neutral-950 dark:text-white">
                         Personal Information
                       </h2>
@@ -349,9 +323,9 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
                       }
                       setIsEditingInfo((prev) => !prev);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-orange-500/30 bg-neutral-50 dark:bg-black/35 text-neutral-800 dark:text-neutral-100 hover:border-orange-500 transition-colors cursor-pointer shrink-0"
+                    className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-orange-500/30 bg-neutral-50 dark:bg-black/35 text-neutral-800 dark:text-neutral-100 hover:border-orange-500 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                   >
-                    <Edit3 className="w-3.5 h-3.5 text-orange-500" />
+                    <Edit3 className="w-3.5 h-3.5 text-orange-500 shrink-0" />
                     <span>{isEditingInfo ? 'Cancel' : 'Edit Profile'}</span>
                   </button>
                 </div>
@@ -404,6 +378,22 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
                     </div>
                   </div>
                 )}
+
+                {/* Mobile Edit / Cancel Button below Email section */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isEditingInfo) {
+                      setFullName(initialFullName);
+                      setEmail(initialEmail);
+                    }
+                    setIsEditingInfo((prev) => !prev);
+                  }}
+                  className="sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-orange-500/30 bg-neutral-50 dark:bg-black/35 text-neutral-800 dark:text-neutral-100 hover:border-orange-500 transition-colors cursor-pointer"
+                >
+                  <Edit3 className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                  <span>{isEditingInfo ? 'Cancel' : 'Edit Profile'}</span>
+                </button>
               </form>
 
               {/* Card 2: Change Password */}
@@ -411,12 +401,12 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
                 onSubmit={handleUpdatePassword}
                 className="rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-5 sm:p-6 space-y-4"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
+                <div className="flex items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div className="w-9 h-9 rounded-xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
                       <Lock className="w-4 h-4" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h2 className="font-display font-bold text-sm sm:text-base text-neutral-950 dark:text-white">
                         Change Password
                       </h2>
@@ -430,9 +420,9 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
                     <button
                       type="submit"
                       disabled={savingPwd || !hasPasswordInput}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-orange-500/30 bg-neutral-50 dark:bg-black/35 text-neutral-800 dark:text-neutral-100 hover:border-orange-500 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
+                      className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-orange-500/30 bg-neutral-50 dark:bg-black/35 text-neutral-800 dark:text-neutral-100 hover:border-orange-500 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed shrink-0 whitespace-nowrap"
                     >
-                      <RefreshCw className="w-3.5 h-3.5 text-orange-500" />
+                      <RefreshCw className="w-3.5 h-3.5 text-orange-500 shrink-0" />
                       <span>{savingPwd ? 'Updating...' : 'Update Password'}</span>
                     </button>
                   )}
@@ -498,10 +488,44 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
                           {showConfirmPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
                       </div>
+
+                      {/* Mobile Update Password Button below Confirm New Password */}
+                      <button
+                        type="submit"
+                        disabled={savingPwd || !hasPasswordInput}
+                        className="sm:hidden w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-orange-500/30 bg-neutral-50 dark:bg-black/35 text-neutral-800 dark:text-neutral-100 hover:border-orange-500 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+                        <span>{savingPwd ? 'Updating...' : 'Update Password'}</span>
+                      </button>
                     </div>
                   </div>
                 )}
               </form>
+            </div>
+
+            {/* Danger Zone — Delete Profile (Bottom on mobile, below Profile Summary on lg+) */}
+            <div className="lg:col-span-4 lg:col-start-1 lg:row-start-2 rounded-2xl bg-rose-50/75 dark:bg-rose-950/25 border border-rose-200 dark:border-rose-900/50 shadow-xl p-5 space-y-3.5">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                <div>
+                  <h2 className="text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-400">
+                    Danger Zone — Delete Profile
+                  </h2>
+                  <p className="text-xs text-rose-700/80 dark:text-rose-300/80 mt-0.5 leading-relaxed">
+                    Permanently remove your profile and saved resumes from this account. This cannot be undone.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setDeleteDialogOpen(true)}
+                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/25 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Delete Profile</span>
+              </button>
             </div>
           </div>
         </div>

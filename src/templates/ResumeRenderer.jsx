@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import MinimalistATS from './MinimalistATS';
 import ModernExecutive from './ModernExecutive';
 import TechDeveloper from './TechDeveloper';
@@ -126,14 +127,113 @@ const TEMPLATE_MAP = {
   'obsidian-amber-glass': ObsidianAmberGlass,
 };
 
-export default function ResumeRenderer({ templateId, resume, accentColor, fontFamily, spacing }) {
+const SECTION_KEYWORDS = {
+  experience: ['experience', 'practice', 'anthology', 'timeline'],
+  projects: ['project', 'works', 'case studies', 'commissions', 'elevations'],
+  education: ['education', 'academic'],
+  certifications: ['certification', 'credentials', 'awards', 'licenses'],
+};
+
+const A4_HEIGHT_PX = 1122.5; // 297mm at 96dpi
+const A4_WIDTH_PX = 793.7; // 210mm at 96dpi
+
+export default function ResumeRenderer({
+  templateId,
+  resume,
+  accentColor,
+  fontFamily,
+  spacing,
+  pageMode = 'auto',
+  manualBreakBefore = '',
+  showPageFooter = false,
+}) {
+  const wrapperRef = useRef(null);
   const Component = TEMPLATE_MAP[templateId] || ModernExecutive;
+
+  // Apply manual page breaks and smart auto-pagination spacing so entries never slice across A4 boundaries
+  useEffect(() => {
+    const root = wrapperRef.current;
+    if (!root) return;
+
+    const sheetEl = root.querySelector('.a4-sheet');
+    if (!sheetEl) return;
+
+    // Reset previous pagination adjustments
+    root.querySelectorAll('.manual-page-break, [data-auto-break-pad]').forEach((el) => {
+      el.classList.remove('manual-page-break');
+      el.removeAttribute('data-auto-break-pad');
+      el.style.marginTop = '';
+    });
+
+    if (pageMode === 'fit1') return;
+
+    const sheetRect = sheetEl.getBoundingClientRect();
+    const currentScale = sheetRect.width > 0 ? sheetRect.width / A4_WIDTH_PX : 1;
+
+    // 1. Apply manual page break if requested
+    if (manualBreakBefore) {
+      const keywords = SECTION_KEYWORDS[manualBreakBefore] || [manualBreakBefore];
+      const headings = Array.from(root.querySelectorAll('h2, h3'));
+      const targetHeading = headings.find((h) => {
+        const txt = (h.textContent || '').toLowerCase();
+        return keywords.some((kw) => txt.includes(kw));
+      });
+
+      if (targetHeading) {
+        const sectionEl = targetHeading.closest('section') || targetHeading;
+        sectionEl.classList.add('manual-page-break');
+        const secRect = sectionEl.getBoundingClientRect();
+        const offsetFromTop = (secRect.top - sheetRect.top) / currentScale;
+        const pageIdx = Math.floor(offsetFromTop / A4_HEIGHT_PX);
+        const nextPageTop = (pageIdx + 1) * A4_HEIGHT_PX + 36;
+        if (offsetFromTop > pageIdx * A4_HEIGHT_PX + 20) {
+          sectionEl.style.marginTop = `${Math.round(nextPageTop - offsetFromTop)}px`;
+          sectionEl.setAttribute('data-auto-break-pad', '1');
+        }
+      }
+    }
+
+    // 2. Smart auto-pagination: push any entry/heading that crosses a 297mm page boundary cleanly to the next page
+    const candidates = Array.from(
+      sheetEl.querySelectorAll('h2, h3, section > div > div, .print-avoid-break')
+    );
+
+    const footerSafePad = showPageFooter ? 46 : 28;
+    const topSafePad = 34;
+
+    for (const el of candidates) {
+      // Skip elements that are full-column wrappers
+      if (el.classList.contains('grid') || el.classList.contains('flex')) continue;
+      const freshSheetTop = sheetEl.getBoundingClientRect().top;
+      const rect = el.getBoundingClientRect();
+      const top = (rect.top - freshSheetTop) / currentScale;
+      const height = rect.height / currentScale;
+      const bottom = top + height;
+
+      if (height <= 0 || height > A4_HEIGHT_PX * 0.75) continue;
+
+      const startPage = Math.floor(top / A4_HEIGHT_PX);
+      const pageBottomLimit = (startPage + 1) * A4_HEIGHT_PX - footerSafePad;
+
+      if (bottom > pageBottomLimit && top < (startPage + 1) * A4_HEIGHT_PX) {
+        const nextPageStart = (startPage + 1) * A4_HEIGHT_PX + topSafePad;
+        const pushPx = Math.max(0, Math.round(nextPageStart - top));
+        if (pushPx > 0 && pushPx < A4_HEIGHT_PX) {
+          el.style.marginTop = `${pushPx}px`;
+          el.setAttribute('data-auto-break-pad', '1');
+        }
+      }
+    }
+  }, [templateId, resume, spacing, fontFamily, pageMode, manualBreakBefore, showPageFooter]);
+
   return (
-    <Component
-      resume={resume}
-      accentColor={accentColor}
-      fontFamily={fontFamily}
-      spacing={spacing}
-    />
+    <div ref={wrapperRef} className={`relative ${pageMode === 'fit1' ? 'fit-one-page' : ''}`}>
+      <Component
+        resume={resume}
+        accentColor={accentColor}
+        fontFamily={fontFamily}
+        spacing={spacing}
+      />
+    </div>
   );
 }

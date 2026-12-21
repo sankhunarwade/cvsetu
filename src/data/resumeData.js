@@ -822,7 +822,7 @@ export const TEMPLATES = [
     isNonAts: true,
     supportsPhoto: true,
     description:
-      'Signature Resumova flagship visual template—angled orange-and-black geometric header, glowing photo ring, SVG charts, interests & QR code.',
+      'Signature CVSetu flagship visual template—angled orange-and-black geometric header, glowing photo ring, SVG charts, interests & QR code.',
     bestFor: 'Flagship Visual Portfolios, Studio Leads & Direct Emails',
     defaultAccent: '#f97316',
     defaultFont: 'jakarta',
@@ -1104,7 +1104,7 @@ export const RESUME_TIPS = [
   {
     title: 'Keep Formatting ATS-Parseable',
     description:
-      'Avoid embedding text inside images or complex SVG charts. Every Resumova template exports real, selectable vector text.',
+      'Avoid embedding text inside images or complex SVG charts. Every CVSetu template exports real, selectable vector text.',
   },
   {
     title: 'Tailor Keywords to the Role',
@@ -1120,7 +1120,7 @@ export const RESUME_TIPS = [
 
 export const FAQ_ITEMS = [
   {
-    q: 'Do I need an account to use Resumova, and is it free?',
+    q: 'Do I need an account to use CVSetu, and is it free?',
     a: 'You can browse and preview all Free and PRO templates as a guest anytime. Creating a free account with Email or Google unlocks full resume editing, My Cloud Resumes storage, and watermark-free A4 PDF & Word (.docx) downloads on all free templates.',
   },
   {
@@ -1129,7 +1129,7 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Are the exported PDFs and Word (.docx) files ATS-friendly?',
-    a: 'Yes. Unlike canvas-based screenshot generators that turn your resume into a flat image, Resumova uses native browser vector print rendering for PDFs and structured Word paragraphs for .docx exports so Applicant Tracking Systems can parse every word cleanly.',
+    a: 'Yes. Unlike canvas-based screenshot generators that turn your resume into a flat image, CVSetu uses native browser vector print rendering for PDFs and structured Word paragraphs for .docx exports so Applicant Tracking Systems can parse every word cleanly.',
   },
   {
     q: 'How do I get the cleanest PDF export?',

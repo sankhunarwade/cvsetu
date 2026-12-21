@@ -101,7 +101,7 @@ export default function HeroSection({ onStartFree }) {
         >
           <motion.div variants={itemVariants} className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-800/70 text-orange-700 dark:text-orange-300 text-xs font-semibold mb-6">
             <Lock className="w-3.5 h-3.5" />
-            <span>Free Account • Cloud Sync • ATS-Friendly PDF &amp; DOCX</span>
+            <span>Your bridge to the next role. • ATS PDF &amp; DOCX</span>
           </motion.div>
 
           <motion.h1
