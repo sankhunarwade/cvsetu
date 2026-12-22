@@ -9,6 +9,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import RazorpayModal from './components/RazorpayModal';
 import TemplateDrawer from './components/TemplateDrawer';
 import AdminPage from './components/AdminPage';
+import ResetPasswordPage from './components/ResetPasswordPage';
 import Toast from './components/Toast';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
@@ -336,6 +337,9 @@ function CVSetuApp() {
 
         {/* Hidden Admin Console Route (Not linked publicly) */}
         <Route path="/sanketadmin" element={<AdminPage onNotify={notify} />} />
+
+        {/* Password Reset Route (for email reset links) */}
+        <Route path="/reset-password" element={<ResetPasswordPage onNotify={notify} />} />
 
         {/* Catch-all fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -26,9 +26,10 @@ export default function RazorpayModal({ template, onClose, onUnlocked }) {
   const [error, setError] = useState('');
 
   const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID?.trim();
+  const templatePrice = Number(template?.price) || 30;
 
   const handleSuccess = async (paymentDetails) => {
-    await unlockTemplate(template.id, paymentDetails);
+    await unlockTemplate(template.id, { ...paymentDetails, amount: templatePrice });
     setCelebrating(true);
     setProcessing(false);
     setTimeout(() => {
@@ -53,10 +54,10 @@ export default function RazorpayModal({ template, onClose, onUnlocked }) {
 
       const options = {
         key: razorpayKey,
-        amount: 3000, // ₹30 in paise
+        amount: templatePrice * 100,
         currency: 'INR',
-        name: 'CVSetu PRO',
-        description: `Unlock ${template.name} Template`,
+        name: 'CVSetu',
+        description: `Unlock ${template.name} Template (2 Months)`,
         image: '/logo.png',
         prefill: {
           email: user?.email || '',
@@ -121,7 +122,7 @@ export default function RazorpayModal({ template, onClose, onUnlocked }) {
                   Template Unlocked!
                 </h3>
                 <p className="text-sm text-neutral-600 dark:text-neutral-300">
-                  <strong>{template.name}</strong> is now yours forever with unlimited PDF & DOCX exports.
+                  <strong>{template.name}</strong> is unlocked for <strong>2 months</strong> with unlimited PDF &amp; DOCX exports.
                 </p>
               </div>
             ) : (
@@ -156,9 +157,9 @@ export default function RazorpayModal({ template, onClose, onUnlocked }) {
                     </div>
                     <div className="text-right shrink-0">
                       <span className="font-display font-black text-2xl text-orange-600 dark:text-orange-400">
-                        ₹30
+                        ₹{templatePrice}
                       </span>
-                      <p className="text-[10px] text-neutral-500">One-time</p>
+                      <p className="text-[10px] text-neutral-500">Valid for 2 months</p>
                     </div>
                   </div>
 
@@ -169,11 +170,11 @@ export default function RazorpayModal({ template, onClose, onUnlocked }) {
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>Unlimited vector A4 PDF & editable Word (.docx) downloads</span>
+                      <span>Unlimited vector A4 PDF &amp; editable Word (.docx) downloads for 2 months</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                      <span>Saved to your account across devices</span>
+                      <span>No auto-renewal — re-unlock only if needed after 2 months</span>
                     </li>
                   </ul>
 

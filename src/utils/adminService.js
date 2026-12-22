@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { adminDeleteUserApi, adminGetUsersApi, getStoredAccessToken } from '../lib/authApi';
 import { FAQ_ITEMS, TEMPLATES } from '../data/resumeData';
 
 const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || 'admin@cvsetu.com').toLowerCase();
@@ -7,17 +8,37 @@ const KEY_FAQS = 'cvsetu_admin_faqs_v1';
 const KEY_TPL_OVERRIDES = 'cvsetu_admin_template_overrides_v1';
 const KEY_CUSTOM_TEMPLATES = 'cvsetu_admin_custom_templates_v1';
 const KEY_PAYMENTS = 'cvsetu_admin_payments_v1';
-const KEY_SETTINGS = 'cvsetu_admin_settings_v1';
-const KEY_USER_PRO_OVERRIDES = 'cvsetu_admin_user_unlocks_v1';
+const KEY_SETTINGS = 'cvsetu_admin_global_settings_v1';
+const KEY_DELETED_USERS = 'cvsetu_admin_deleted_users_v1';
 const KEY_LOCAL_ACCOUNTS = 'cvsetu_local_accounts_v1';
 const KEY_LOCAL_CLOUD = 'cvsetu_local_cloud_resumes_v1';
 const KEY_LOCAL_UNLOCKS = 'cvsetu_unlocked_templates_v1';
 
+function isWithinTwoMonths(dateIso) {
+  if (!dateIso) return true;
+  const d = new Date(dateIso);
+  d.setMonth(d.getMonth() + 2);
+  return d.getTime() > Date.now();
+}
+
+function getActiveLocalUnlockIds() {
+  const raw = readLocal(KEY_LOCAL_UNLOCKS, []);
+  if (!Array.isArray(raw)) return [];
+  const now = Date.now();
+  return raw
+    .filter((item) => {
+      if (typeof item === 'string') return true;
+      if (!item || !item.templateId) return false;
+      return item.expiresAt ? new Date(item.expiresAt).getTime() > now : true;
+    })
+    .map((item) => (typeof item === 'string' ? item : item.templateId));
+}
+
 export function isAdminUser(user) {
   if (!user) return false;
   const emailMatch = (user.email || '').toLowerCase() === ADMIN_EMAIL;
-  const roleMatch = user.app_metadata?.role === 'admin' || user.user_metadata?.role === 'admin';
-  return emailMatch || roleMatch;
+  const roleMatch = user.role === 'super_admin';
+  return emailMatch && roleMatch;
 }
 
 export function getAdminEmailLabel() {
@@ -350,6 +371,7 @@ export async function fetchAdminUsersAndStats() {
 
     const userUnlocks = {};
     (unlocks || []).forEach((u) => {
+      if (!isWithinTwoMonths(u.unlocked_at)) return;
       if (!userUnlocks[u.user_id]) userUnlocks[u.user_id] = [];
       userUnlocks[u.user_id].push(u.template_id);
     });
@@ -385,17 +407,80 @@ export async function fetchAdminUsersAndStats() {
     };
   }
 
+  // Backend MongoDB Users aggregation (when signed in via Backend JWT)
+  if (getStoredAccessToken()) {
+    try {
+      const res = await adminGetUsersApi();
+      const dbUsers = res?.data?.users || [];
+      const deletedIds = new Set(readLocal(KEY_DELETED_USERS, []));
+      const localCloud = readLocal(KEY_LOCAL_CLOUD, []);
+      const activeLocalUnlocks = getActiveLocalUnlockIds();
+
+      const users = dbUsers
+        .filter((u) => !deletedIds.has(u.id))
+        .map((u) => {
+          const uid = u.id;
+          const providers = Array.isArray(u.authProviders) ? u.authProviders : [];
+          const isGoogle = providers.includes('google');
+          const userEmail = (u.email || '').toLowerCase();
+          const paidTemplates = Array.from(
+            new Set(
+              payments
+                .filter((p) => p.status === 'Success' && (p.user_email || '').toLowerCase() === userEmail && isWithinTwoMonths(p.created_at))
+                .map((p) => p.template_id)
+                .filter(Boolean)
+            )
+          );
+          const hasPaid = paidTemplates.length > 0;
+          return {
+            id: uid,
+            full_name: u.name || 'CVSetu Member',
+            email: u.email || '',
+            avatar_url: u.avatar || '',
+            role: u.role || 'user',
+            provider: isGoogle ? 'Google' : 'Direct Signup',
+            created_at: u.createdAt || new Date().toISOString(),
+            last_login_at: u.lastLoginAt || u.createdAt || new Date().toISOString(),
+            resumes_count: localCloud.filter((r) => r.user_id === uid).length,
+            unlocked_templates: paidTemplates,
+            is_pro: hasPaid,
+          };
+        });
+
+      const successfulPayments = payments.filter((p) => p.status === 'Success');
+      const totalRevenue = successfulPayments.reduce((acc, p) => acc + (p.amount || 30), 0);
+
+      return {
+        users,
+        totalUsers: users.length,
+        totalResumes: localCloud.length,
+        totalPaidUnlocks: successfulPayments.length + activeLocalUnlocks.length,
+        totalRevenue,
+        payments,
+      };
+    } catch {
+      // Fall through to local fallback if backend admin endpoint fails
+    }
+  }
+
   // Local Account Mode aggregation
-  const localAccounts = readLocal(KEY_LOCAL_ACCOUNTS, []);
+  const deletedIds = new Set(readLocal(KEY_DELETED_USERS, []));
+  const localAccounts = readLocal(KEY_LOCAL_ACCOUNTS, []).filter((acc) => !deletedIds.has(acc.id));
   const localCloud = readLocal(KEY_LOCAL_CLOUD, []);
-  const localUnlocks = readLocal(KEY_LOCAL_UNLOCKS, []);
-  const manualOverrides = readLocal(KEY_USER_PRO_OVERRIDES, {});
+  const activeLocalUnlocks = getActiveLocalUnlockIds();
 
   const users = localAccounts.map((acc) => {
     const uid = acc.id;
-    const override = manualOverrides[uid];
-    const isPro = override !== undefined ? Boolean(override) : localUnlocks.length > 0;
     const isGoogle = acc.provider === 'Google' || uid === 'local-google-user';
+    const userEmail = (acc.email || '').toLowerCase();
+    const paidTemplates = Array.from(
+      new Set(
+        payments
+          .filter((p) => p.status === 'Success' && (p.user_email || '').toLowerCase() === userEmail && isWithinTwoMonths(p.created_at))
+          .map((p) => p.template_id)
+          .filter(Boolean)
+      )
+    );
     return {
       id: uid,
       full_name: acc.fullName || 'CVSetu Member',
@@ -405,8 +490,8 @@ export async function fetchAdminUsersAndStats() {
       created_at: acc.createdAt || new Date().toISOString(),
       last_login_at: acc.lastLoginAt || acc.createdAt || new Date().toISOString(),
       resumes_count: localCloud.filter((r) => r.user_id === uid).length,
-      unlocked_templates: isPro ? localUnlocks : [],
-      is_pro: isPro,
+      unlocked_templates: paidTemplates,
+      is_pro: paidTemplates.length > 0,
     };
   });
 
@@ -417,34 +502,44 @@ export async function fetchAdminUsersAndStats() {
     users,
     totalUsers: users.length,
     totalResumes: localCloud.length,
-    totalPaidUnlocks: successfulPayments.length + localUnlocks.length,
+    totalPaidUnlocks: successfulPayments.length + activeLocalUnlocks.length,
     totalRevenue,
     payments,
   };
 }
 
-export async function toggleUserProStatus(userId, grantPro) {
+export async function deleteAdminUser(userId) {
+  if (!userId) return;
   if (isSupabaseConfigured && supabase) {
-    if (grantPro) {
-      const { error } = await supabase.from('unlocked_templates').upsert(
-        {
-          user_id: userId,
-          template_id: 'apex-executive-gold',
-          payment_id: `manual_admin_${Date.now()}`,
-          amount_paid: 30,
-        },
-        { onConflict: 'user_id,template_id' }
-      );
-      if (error) throw error;
-    } else {
-      const { error } = await supabase.from('unlocked_templates').delete().eq('user_id', userId);
-      if (error) throw error;
-    }
+    await supabase.from('unlocked_templates').delete().eq('user_id', userId);
+    await supabase.from('resumes').delete().eq('user_id', userId);
+    const { error } = await supabase.from('profiles').delete().eq('id', userId);
+    if (error) throw error;
     return;
   }
-  const overrides = readLocal(KEY_USER_PRO_OVERRIDES, {});
-  overrides[userId] = Boolean(grantPro);
-  writeLocal(KEY_USER_PRO_OVERRIDES, overrides);
+
+  if (getStoredAccessToken()) {
+    try {
+      await adminDeleteUserApi(userId);
+    } catch {
+      // Fallback: mark user deleted locally if backend delete endpoint is unavailable
+    }
+  }
+
+  const deleted = readLocal(KEY_DELETED_USERS, []);
+  if (!deleted.includes(userId)) {
+    writeLocal(KEY_DELETED_USERS, [...deleted, userId]);
+  }
+  const accounts = readLocal(KEY_LOCAL_ACCOUNTS, []);
+  writeLocal(
+    KEY_LOCAL_ACCOUNTS,
+    accounts.filter((a) => a.id !== userId)
+  );
+  const cloud = readLocal(KEY_LOCAL_CLOUD, []);
+  writeLocal(
+    KEY_LOCAL_CLOUD,
+    cloud.filter((r) => r.user_id !== userId)
+  );
 }
 
 export function exportPaymentsCsv(rows) {

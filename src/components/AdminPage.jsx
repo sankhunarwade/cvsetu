@@ -44,6 +44,7 @@ import {
   createCustomTemplate,
   createFaq,
   DEFAULT_ADMIN_SETTINGS,
+  deleteAdminUser,
   deleteFaq,
   exportPaymentsCsv,
   fetchAdminSettings,
@@ -55,27 +56,36 @@ import {
   isAdminUser,
   saveAdminSettings,
   saveTemplateOverride,
-  toggleUserProStatus,
   updateFaq,
 } from '../utils/adminService';
 
 const SIDEBAR_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'users', label: 'Members', icon: Users },
+  { id: 'users', label: 'Users', icon: Users },
   { id: 'templates', label: 'CV Templates', icon: Layers },
   { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'faqs', label: 'FAQs', icon: HelpCircle },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function formatDateDDMMMYYYY(dateInput) {
+  if (!dateInput) return '—';
+  const d = new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return '—';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mmm = MONTHS_SHORT[d.getMonth()];
+  const yyyy = d.getFullYear();
+  return `${dd}-${mmm}-${yyyy}`;
+}
+
 export default function AdminPage({ onNotify }) {
   const {
     user,
     profile,
     authLoading,
-    isSupabaseConfigured,
-    signInWithEmail,
-    signUpWithEmail,
+    signInAsAdmin,
     signOut,
     updateProfile,
     changePassword,
@@ -102,7 +112,6 @@ export default function AdminPage({ onNotify }) {
   const [showLoginPwd, setShowLoginPwd] = useState(false);
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
-  const [setupLocalMode, setSetupLocalMode] = useState(false);
 
   // Layout & Active Module (persisted across page refresh)
   const VALID_ADMIN_TABS = ['dashboard', 'users', 'templates', 'payments', 'faqs', 'settings', 'profile'];
@@ -138,7 +147,8 @@ export default function AdminPage({ onNotify }) {
 
   // Filters
   const [userSearch, setUserSearch] = useState('');
-  const [userFilter, setUserFilter] = useState('all'); // 'all' | 'pro' | 'free'
+  const [userFilterOpen, setUserFilterOpen] = useState(false);
+  const [userProviderFilter, setUserProviderFilter] = useState('all'); // 'all' | 'Direct Signup' | 'Google'
   const [selectedMemberId, setSelectedMemberId] = useState(
     () => sessionStorage.getItem('cvsetu_admin_selected_member') || null
   );
@@ -206,12 +216,13 @@ export default function AdminPage({ onNotify }) {
 
   useScrollLock(
     mobileNavOpen ||
-      faqModalOpen ||
-      Boolean(confirmState) ||
-      Boolean(previewTemplate) ||
-      addTplModalOpen ||
-      tplFilterOpen ||
-      payStatusMenuOpen
+    faqModalOpen ||
+    Boolean(confirmState) ||
+    Boolean(previewTemplate) ||
+    addTplModalOpen ||
+    tplFilterOpen ||
+    userFilterOpen ||
+    payStatusMenuOpen
   );
 
   const authorized = isAdminUser(user);
@@ -285,22 +296,17 @@ export default function AdminPage({ onNotify }) {
     }
     setLoginBusy(true);
     try {
-      if (setupLocalMode && !isSupabaseConfigured) {
-        if (emailClean.toLowerCase() !== getAdminEmailLabel()) {
-          setLoginError(`Only ${getAdminEmailLabel()} can be created as the admin account.`);
-          setLoginBusy(false);
-          return;
-        }
-        await signUpWithEmail('CVSetu Admin', emailClean, loginPwd);
-        onNotify?.('Local admin account created & signed in!');
+      if (emailClean.toLowerCase() !== getAdminEmailLabel()) {
+        setLoginError(`Access restricted to ${getAdminEmailLabel()} only.`);
+        setLoginBusy(false);
         return;
       }
 
-      const res = await signInWithEmail(emailClean, loginPwd);
+      const res = await signInAsAdmin(emailClean, loginPwd);
       if (!isAdminUser(res?.user)) {
-        setLoginError(`Access restricted to ${getAdminEmailLabel()}.`);
+        setLoginError(`Access restricted to ${getAdminEmailLabel()} (super_admin role required).`);
       } else {
-        onNotify?.('Signed in to CVSetu Admin');
+        onNotify?.('Signed in to CVSetu Super Admin');
       }
     } catch (err) {
       setLoginError(err.message || 'Invalid admin credentials.');
@@ -490,8 +496,8 @@ export default function AdminPage({ onNotify }) {
       setAdminProfileError('Please enter your current password.');
       return;
     }
-    if (adminNewPwd.length < 6) {
-      setAdminProfileError('New password must be at least 6 characters.');
+    if (adminNewPwd.length < 8 || !/^(?=.*[a-zA-Z])(?=.*\d).+$/.test(adminNewPwd)) {
+      setAdminProfileError('New password must be at least 8 characters and include a letter and a number.');
       return;
     }
     if (adminNewPwd === adminCurrentPwd) {
@@ -529,11 +535,11 @@ export default function AdminPage({ onNotify }) {
         !userSearch.trim() ||
         u.full_name.toLowerCase().includes(userSearch.toLowerCase()) ||
         u.email.toLowerCase().includes(userSearch.toLowerCase());
-      const matchesPlan =
-        userFilter === 'all' || (userFilter === 'pro' ? u.is_pro : !u.is_pro);
-      return matchesQuery && matchesPlan;
+      const matchesProvider =
+        userProviderFilter === 'all' || u.provider === userProviderFilter;
+      return matchesQuery && matchesProvider;
     });
-  }, [stats.users, userSearch, userFilter]);
+  }, [stats.users, userSearch, userProviderFilter]);
 
   const activeTplFilterCount =
     (tplPlanFilter !== 'all' ? 1 : 0) + (tplCategoryFilter !== 'all' ? 1 : 0);
@@ -615,26 +621,24 @@ export default function AdminPage({ onNotify }) {
   const maxChartRev = Math.max(60, ...chartBars.map((b) => b.revenue));
 
   // Handlers
-  const handleToggleUserPro = (u) => {
-    if (u.is_pro) {
-      setConfirmState({
-        title: 'Revoke Pro Access?',
-        message: `Remove Pro template unlock status from ${u.email}?`,
-        confirmLabel: 'Revoke Access',
-        onConfirm: async () => {
-          await toggleUserProStatus(u.id, false);
-          onNotify?.(`Revoked Pro access for ${u.email}`, 'info');
+  const handleDeleteMember = (u) => {
+    setConfirmState({
+      title: 'Delete Member?',
+      message: `Permanently delete ${u.full_name || u.email} (${u.email}) and their saved resumes? This cannot be undone.`,
+      confirmLabel: 'Delete Member',
+      onConfirm: async () => {
+        try {
+          await deleteAdminUser(u.id);
+          if (selectedMemberId === u.id) {
+            setSelectedMemberId(null);
+          }
+          onNotify?.(`Deleted ${u.email}`, 'info');
           await loadAllAdminData();
-        },
-      });
-    } else {
-      toggleUserProStatus(u.id, true)
-        .then(async () => {
-          onNotify?.(`Granted Pro access to ${u.email}`);
-          await loadAllAdminData();
-        })
-        .catch((err) => onNotify?.(err.message || 'Failed to update user', 'info'));
-    }
+        } catch (err) {
+          onNotify?.(err.message || 'Failed to delete member', 'info');
+        }
+      },
+    });
   };
 
   const handleSaveTemplatePatch = async (tpl, patch) => {
@@ -871,30 +875,9 @@ export default function AdminPage({ onNotify }) {
                 disabled={loginBusy}
                 className="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 shadow-lg shadow-orange-600/30 transition-all cursor-pointer disabled:opacity-60"
               >
-                {loginBusy
-                  ? 'Please wait...'
-                  : setupLocalMode && !isSupabaseConfigured
-                  ? 'Create Local Admin & Sign In'
-                  : 'Sign In to Admin'}
+                {loginBusy ? 'Please wait...' : 'Sign In to Admin'}
               </motion.button>
             </form>
-
-            {!isSupabaseConfigured && (
-              <div className="pt-2 border-t border-orange-950/60 text-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginError('');
-                    setSetupLocalMode((p) => !p);
-                  }}
-                  className="text-xs font-semibold text-orange-400 hover:text-orange-300 cursor-pointer"
-                >
-                  {setupLocalMode
-                    ? 'Already created? Back to Sign In'
-                    : 'First time in Local Mode? Create local admin account'}
-                </button>
-              </div>
-            )}
           </div>
         </motion.div>
       </div>
@@ -937,22 +920,19 @@ export default function AdminPage({ onNotify }) {
     <div className="dark min-h-screen bg-[#07130e] bg-admin-surface text-neutral-100 flex relative">
       {/* Desktop Collapsible Sidebar */}
       <aside
-        className={`hidden md:flex flex-col shrink-0 sticky top-0 self-start h-screen z-30 bg-[#09130f]/75 backdrop-blur-xl border-r border-white/10 transition-all duration-200 ${
-          sidebarCollapsed ? 'w-20' : 'w-64'
-        }`}
+        className={`hidden md:flex flex-col shrink-0 sticky top-0 self-start h-screen z-30 bg-[#09130f]/75 backdrop-blur-xl border-r border-white/10 transition-all duration-200 ${sidebarCollapsed ? 'w-20' : 'w-64'
+          }`}
       >
         <div
-          className={`h-16 border-b border-white/10 flex items-center transition-all ${
-            sidebarCollapsed ? 'px-2 justify-center' : 'px-4 justify-start'
-          }`}
+          className={`h-16 border-b border-white/10 flex items-center transition-all ${sidebarCollapsed ? 'px-2 justify-center' : 'px-4 justify-start'
+            }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src="/logo.png"
               alt="CVSetu"
-              className={`object-contain shrink-0 transition-all ${
-                sidebarCollapsed ? 'w-9 h-9' : 'w-8 h-8'
-              }`}
+              className={`object-contain shrink-0 transition-all ${sidebarCollapsed ? 'w-9 h-9' : 'w-8 h-8'
+                }`}
             />
             {!sidebarCollapsed && (
               <div className="truncate">
@@ -978,11 +958,9 @@ export default function AdminPage({ onNotify }) {
                 onMouseEnter={(e) => showSidebarTooltip(e, item.label)}
                 onMouseLeave={() => setSidebarTooltip(null)}
                 aria-label={item.label}
-                className={`relative w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center transition-colors cursor-pointer ${
-                  sidebarCollapsed ? 'justify-center' : 'gap-3'
-                } ${
-                  active ? 'text-white' : 'text-neutral-400 hover:text-white hover:bg-white/[0.04]'
-                }`}
+                className={`relative w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center transition-colors cursor-pointer ${sidebarCollapsed ? 'justify-center' : 'gap-3'
+                  } ${active ? 'text-white' : 'text-neutral-400 hover:text-white hover:bg-white/[0.04]'
+                  }`}
               >
                 {active && (
                   <motion.span
@@ -1005,9 +983,8 @@ export default function AdminPage({ onNotify }) {
             onMouseEnter={(e) => showSidebarTooltip(e, 'Logout')}
             onMouseLeave={() => setSidebarTooltip(null)}
             aria-label="Logout"
-            className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-950/40 flex items-center cursor-pointer transition-colors ${
-              sidebarCollapsed ? 'justify-center' : 'gap-3'
-            }`}
+            className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-950/40 flex items-center cursor-pointer transition-colors ${sidebarCollapsed ? 'justify-center' : 'gap-3'
+              }`}
           >
             <LogOut className="w-4 h-4 shrink-0" />
             {!sidebarCollapsed && <span>Logout</span>}
@@ -1060,9 +1037,8 @@ export default function AdminPage({ onNotify }) {
                     key={item.id}
                     type="button"
                     onClick={() => handleTabChange(item.id)}
-                    className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 ${
-                      active ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white' : 'text-neutral-300'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-3 ${active ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white' : 'text-neutral-300'
+                      }`}
                   >
                     <Icon className="w-4 h-4" />
                     <span>{item.label}</span>
@@ -1110,8 +1086,8 @@ export default function AdminPage({ onNotify }) {
               {activeTab === 'profile'
                 ? 'Admin Profile'
                 : activeTab === 'users' && selectedMember
-                ? 'Member Details'
-                : SIDEBAR_ITEMS.find((s) => s.id === activeTab)?.label}
+                  ? 'Member Details'
+                  : SIDEBAR_ITEMS.find((s) => s.id === activeTab)?.label}
             </h1>
           </div>
 
@@ -1126,11 +1102,10 @@ export default function AdminPage({ onNotify }) {
               onClick={() => handleTabChange('profile')}
               aria-label="Admin Profile"
               title="Admin Profile"
-              className={`w-9 h-9 rounded-full flex items-center justify-center border transition-all cursor-pointer ${
-                activeTab === 'profile'
-                  ? 'bg-gradient-to-br from-orange-600 to-amber-500 text-white border-orange-400 shadow-lg shadow-orange-600/30'
-                  : 'bg-black/40 text-orange-300 border-orange-500/35 hover:border-orange-400 hover:bg-orange-500/15'
-              }`}
+              className={`w-9 h-9 rounded-full flex items-center justify-center border transition-all cursor-pointer ${activeTab === 'profile'
+                ? 'bg-gradient-to-br from-orange-600 to-amber-500 text-white border-orange-400 shadow-lg shadow-orange-600/30'
+                : 'bg-black/40 text-orange-300 border-orange-500/35 hover:border-orange-400 hover:bg-orange-500/15'
+                }`}
             >
               <User className="w-4 h-4" />
             </button>
@@ -1159,7 +1134,7 @@ export default function AdminPage({ onNotify }) {
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       {[
-                        { label: 'Total Members', val: stats.totalUsers, icon: Users },
+                        { label: 'Total Users', val: stats.totalUsers, icon: Users },
                         { label: 'Total Resumes', val: stats.totalResumes, icon: FileText },
                         { label: 'Paid Unlocks', val: stats.totalPaidUnlocks, icon: Crown },
                         { label: 'Total Revenue', val: `₹${stats.totalRevenue}`, icon: BarChart3 },
@@ -1210,9 +1185,8 @@ export default function AdminPage({ onNotify }) {
                                 key={r.id}
                                 type="button"
                                 onClick={() => setChartRange(r.id)}
-                                className={`relative px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                                  active ? 'text-white' : 'text-neutral-400 hover:text-white'
-                                }`}
+                                className={`relative px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${active ? 'text-white' : 'text-neutral-400 hover:text-white'
+                                  }`}
                               >
                                 {active && (
                                   <motion.span
@@ -1295,13 +1269,12 @@ export default function AdminPage({ onNotify }) {
                               <div className="text-right shrink-0">
                                 <div className="font-bold text-orange-400">₹{p.amount}</div>
                                 <div
-                                  className={`text-[10px] font-semibold ${
-                                    p.status === 'Success'
-                                      ? 'text-emerald-400'
-                                      : p.status === 'Pending'
+                                  className={`text-[10px] font-semibold ${p.status === 'Success'
+                                    ? 'text-emerald-400'
+                                    : p.status === 'Pending'
                                       ? 'text-amber-400'
                                       : 'text-rose-400'
-                                  }`}
+                                    }`}
                                 >
                                   {p.status}
                                 </div>
@@ -1329,14 +1302,11 @@ export default function AdminPage({ onNotify }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleToggleUserPro(selectedMember)}
-                          className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
-                            selectedMember.is_pro
-                              ? 'bg-[#09130f]/80 border border-rose-500/50 text-rose-300 hover:bg-rose-950/60'
-                              : 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-lg shadow-orange-600/25'
-                          }`}
+                          onClick={() => handleDeleteMember(selectedMember)}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#09130f]/80 border border-rose-500/50 text-rose-300 hover:bg-rose-950/60 cursor-pointer transition-colors"
                         >
-                          {selectedMember.is_pro ? 'Revoke Pro Access' : 'Grant Pro Access'}
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete Member</span>
                         </button>
                       </div>
 
@@ -1360,20 +1330,18 @@ export default function AdminPage({ onNotify }) {
                           <p className="text-xs text-neutral-400 mt-1 break-all">{selectedMember.email}</p>
                           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                             <span
-                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                                selectedMember.is_pro
-                                  ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white'
-                                  : 'bg-neutral-800 text-neutral-300'
-                              }`}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${selectedMember.is_pro
+                                ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white'
+                                : 'bg-neutral-800 text-neutral-300'
+                                }`}
                             >
                               {selectedMember.is_pro ? 'Pro Member' : 'Free Member'}
                             </span>
                             <span
-                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                                selectedMember.provider === 'Google'
-                                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
-                                  : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                              }`}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${selectedMember.provider === 'Google'
+                                ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                                : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                }`}
                             >
                               {selectedMember.provider === 'Google' ? 'Google Signup' : 'Direct Signup'}
                             </span>
@@ -1418,9 +1386,7 @@ export default function AdminPage({ onNotify }) {
                                   Signup Date &amp; Time
                                 </div>
                                 <div className="text-neutral-200 mt-1">
-                                  {selectedMember.created_at
-                                    ? new Date(selectedMember.created_at).toLocaleString()
-                                    : '—'}
+                                  {formatDateDDMMMYYYY(selectedMember.created_at)}
                                 </div>
                               </div>
                               <div className="p-3 rounded-xl bg-[#09090b] border border-neutral-800/80">
@@ -1428,9 +1394,7 @@ export default function AdminPage({ onNotify }) {
                                   Last Login
                                 </div>
                                 <div className="text-neutral-200 mt-1">
-                                  {selectedMember.last_login_at
-                                    ? new Date(selectedMember.last_login_at).toLocaleString()
-                                    : '—'}
+                                  {formatDateDDMMMYYYY(selectedMember.last_login_at)}
                                 </div>
                               </div>
                             </div>
@@ -1514,21 +1478,74 @@ export default function AdminPage({ onNotify }) {
                             </button>
                           )}
                         </div>
-                        <div className="flex gap-1.5">
-                          {['all', 'pro', 'free'].map((f) => (
-                            <button
-                              key={f}
-                              type="button"
-                              onClick={() => setUserFilter(f)}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize cursor-pointer ${
-                                userFilter === f
-                                  ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
-                                  : 'bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 text-neutral-400'
-                              }`}
-                            >
-                              {f}
-                            </button>
-                          ))}
+                        {/* Filter Button & Popover (Signup Method) */}
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => setUserFilterOpen((p) => !p)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                              userFilterOpen || userProviderFilter !== 'all'
+                                ? 'bg-[#09130f]/90 border-orange-500/60 text-orange-300'
+                                : 'bg-[#09130f]/75 backdrop-blur-md border-white/15 text-neutral-100 hover:border-orange-500/40'
+                            }`}
+                          >
+                            <SlidersHorizontal className="w-3.5 h-3.5 text-orange-400" />
+                            <span>Filter</span>
+                            {userProviderFilter !== 'all' && (
+                              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-orange-500 text-white">
+                                1
+                              </span>
+                            )}
+                          </button>
+
+                          {userFilterOpen && (
+                            <>
+                              <div
+                                className="fixed inset-0 z-20"
+                                onClick={() => setUserFilterOpen(false)}
+                              />
+                              <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-[#1a1411]/95 backdrop-blur-xl border border-orange-500/30 shadow-2xl p-4 space-y-3 z-30">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-xs font-bold text-white">Filter Users</span>
+                                  {userProviderFilter !== 'all' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setUserProviderFilter('all')}
+                                      className="text-[11px] font-semibold text-orange-400 hover:text-orange-300 cursor-pointer"
+                                    >
+                                      Clear
+                                    </button>
+                                  )}
+                                </div>
+
+                                <div className="space-y-1.5">
+                                  <span className="block text-[10px] uppercase tracking-wider text-neutral-400 font-semibold">
+                                    Signup Method
+                                  </span>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {[
+                                      { id: 'all', label: 'All' },
+                                      { id: 'Direct Signup', label: 'Direct Signup' },
+                                      { id: 'Google', label: 'Google' },
+                                    ].map((opt) => (
+                                      <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => setUserProviderFilter(opt.id)}
+                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                                          userProviderFilter === opt.id
+                                            ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
+                                            : 'bg-black/40 border border-neutral-800 text-neutral-300 hover:border-neutral-600'
+                                        }`}
+                                      >
+                                        {opt.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            </>
+                          )}
                         </div>
                       </div>
 
@@ -1536,18 +1553,17 @@ export default function AdminPage({ onNotify }) {
                         <table className="w-full text-left text-xs">
                           <thead className="border-b border-neutral-800 text-neutral-400 uppercase text-[10px] tracking-wider">
                             <tr>
-                              <th className="px-4 py-3">Member</th>
+                              <th className="px-4 py-3">User</th>
                               <th className="px-4 py-3">Signup Method</th>
                               <th className="px-4 py-3">Signup Date</th>
                               <th className="px-4 py-3">Resumes</th>
-                              <th className="px-4 py-3">Status</th>
                               <th className="px-4 py-3 text-right">Actions</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-neutral-800/80">
                             {filteredUsers.length === 0 ? (
                               <tr>
-                                <td colSpan={6} className="px-4 py-8 text-center text-neutral-500">
+                                <td colSpan={5} className="px-4 py-8 text-center text-neutral-500">
                                   No matching members found.
                                 </td>
                               </tr>
@@ -1564,49 +1580,37 @@ export default function AdminPage({ onNotify }) {
                                   </td>
                                   <td className="px-4 py-3">
                                     <span
-                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                                        u.provider === 'Google'
-                                          ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
-                                          : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                                      }`}
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${u.provider === 'Google'
+                                        ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                        }`}
                                     >
                                       {u.provider}
                                     </span>
                                   </td>
                                   <td className="px-4 py-3 text-neutral-400">
-                                    {u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}
+                                    {formatDateDDMMMYYYY(u.created_at)}
                                   </td>
                                   <td className="px-4 py-3 font-semibold text-white">{u.resumes_count}</td>
-                                  <td className="px-4 py-3">
-                                    <span
-                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                        u.is_pro
-                                          ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white'
-                                          : 'bg-neutral-800 text-neutral-300'
-                                      }`}
-                                    >
-                                      {u.is_pro ? 'Pro' : 'Free'}
-                                    </span>
-                                  </td>
                                   <td className="px-4 py-3 text-right">
                                     <div className="inline-flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                                       <button
                                         type="button"
                                         onClick={() => setSelectedMemberId(u.id)}
-                                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-neutral-700 text-neutral-200 hover:border-orange-500/50 hover:text-white cursor-pointer"
+                                        title={`View details for ${u.full_name || u.email}`}
+                                        aria-label={`View details for ${u.full_name || u.email}`}
+                                        className="p-1.5 rounded-lg border border-neutral-700/80 bg-black/30 text-orange-400 hover:border-orange-500/60 hover:text-orange-300 hover:bg-orange-500/10 cursor-pointer transition-colors"
                                       >
-                                        Details
+                                        <Eye className="w-4 h-4" />
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={() => handleToggleUserPro(u)}
-                                        className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
-                                          u.is_pro
-                                            ? 'border border-rose-500/40 text-rose-400 hover:bg-rose-950/40'
-                                            : 'bg-orange-600 hover:bg-orange-500 text-white'
-                                        }`}
+                                        onClick={() => handleDeleteMember(u)}
+                                        title={`Delete ${u.full_name || u.email}`}
+                                        aria-label={`Delete ${u.full_name || u.email}`}
+                                        className="p-1.5 rounded-lg border border-rose-500/40 text-rose-400 hover:bg-rose-950/50 hover:text-rose-300 cursor-pointer transition-colors"
                                       >
-                                        {u.is_pro ? 'Revoke Pro' : 'Grant Pro'}
+                                        <Trash2 className="w-4 h-4" />
                                       </button>
                                     </div>
                                   </td>
@@ -1650,11 +1654,10 @@ export default function AdminPage({ onNotify }) {
                           <button
                             type="button"
                             onClick={() => setTplFilterOpen((p) => !p)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                              tplFilterOpen || activeTplFilterCount > 0
-                                ? 'bg-[#09130f]/90 border-orange-500/60 text-orange-300'
-                                : 'bg-[#09130f]/75 backdrop-blur-md border-white/15 text-neutral-100 hover:border-orange-500/40'
-                            }`}
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${tplFilterOpen || activeTplFilterCount > 0
+                              ? 'bg-[#09130f]/90 border-orange-500/60 text-orange-300'
+                              : 'bg-[#09130f]/75 backdrop-blur-md border-white/15 text-neutral-100 hover:border-orange-500/40'
+                              }`}
                           >
                             <SlidersHorizontal className="w-3.5 h-3.5 text-orange-400" />
                             <span>Filter</span>
@@ -1702,11 +1705,10 @@ export default function AdminPage({ onNotify }) {
                                         key={opt.id}
                                         type="button"
                                         onClick={() => setTplPlanFilter(opt.id)}
-                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
-                                          tplPlanFilter === opt.id
-                                            ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
-                                            : 'bg-black/40 border border-neutral-800 text-neutral-300 hover:border-neutral-600'
-                                        }`}
+                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${tplPlanFilter === opt.id
+                                          ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
+                                          : 'bg-black/40 border border-neutral-800 text-neutral-300 hover:border-neutral-600'
+                                          }`}
                                       >
                                         {opt.label}
                                       </button>
@@ -1730,11 +1732,10 @@ export default function AdminPage({ onNotify }) {
                                         key={opt.id}
                                         type="button"
                                         onClick={() => setTplCategoryFilter(opt.id)}
-                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
-                                          tplCategoryFilter === opt.id
-                                            ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
-                                            : 'bg-black/40 border border-neutral-800 text-neutral-300 hover:border-neutral-600'
-                                        }`}
+                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${tplCategoryFilter === opt.id
+                                          ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
+                                          : 'bg-black/40 border border-neutral-800 text-neutral-300 hover:border-neutral-600'
+                                          }`}
                                       >
                                         {opt.label}
                                       </button>
@@ -1783,128 +1784,125 @@ export default function AdminPage({ onNotify }) {
                               </td>
                             </tr>
                           ) : (
-                          mergedTemplates.map((tpl) => (
-                            <tr key={tpl.id} className="hover:bg-white/[0.02]">
-                              <td className="px-4 py-2.5 w-20">
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={allOrderedTemplates.length}
-                                  value={orderDrafts[tpl.id] ?? tpl.sortOrder}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    if (val === '') {
-                                      setOrderDrafts((prev) => ({ ...prev, [tpl.id]: '' }));
-                                      return;
+                            mergedTemplates.map((tpl) => (
+                              <tr key={tpl.id} className="hover:bg-white/[0.02]">
+                                <td className="px-4 py-2.5 w-20">
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={allOrderedTemplates.length}
+                                    value={orderDrafts[tpl.id] ?? tpl.sortOrder}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      if (val === '') {
+                                        setOrderDrafts((prev) => ({ ...prev, [tpl.id]: '' }));
+                                        return;
+                                      }
+                                      const digits = val.replace(/[^0-9]/g, '');
+                                      if (!digits) return;
+                                      setOrderDrafts((prev) => ({ ...prev, [tpl.id]: digits }));
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (['-', '+', 'e', 'E', '.'].includes(e.key)) {
+                                        e.preventDefault();
+                                        return;
+                                      }
+                                      if (e.key === 'Enter') {
+                                        e.currentTarget.blur();
+                                      }
+                                    }}
+                                    onBlur={(e) => handleReorderTemplate(tpl, e.target.value)}
+                                    className="w-16 px-2 py-1 rounded-lg bg-[#09090b] border border-neutral-800 text-white text-xs text-center focus:outline-none focus:border-orange-500"
+                                  />
+                                </td>
+                                <td className="px-4 py-2.5">
+                                  <div className="font-bold text-white">{tpl.name}</div>
+                                  <div className="text-[11px] text-neutral-500">{tpl.tagline}</div>
+                                </td>
+                                <td className="px-4 py-2.5 uppercase text-[10px] font-bold text-neutral-400">
+                                  {tpl.category}
+                                </td>
+                                <td className="px-4 py-2.5">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleSaveTemplatePatch(tpl, { is_premium: !tpl.effectivePremium })
                                     }
-                                    const digits = val.replace(/[^0-9]/g, '');
-                                    if (!digits) return;
-                                    setOrderDrafts((prev) => ({ ...prev, [tpl.id]: digits }));
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (['-', '+', 'e', 'E', '.'].includes(e.key)) {
-                                      e.preventDefault();
-                                      return;
-                                    }
-                                    if (e.key === 'Enter') {
-                                      e.currentTarget.blur();
-                                    }
-                                  }}
-                                  onBlur={(e) => handleReorderTemplate(tpl, e.target.value)}
-                                  className="w-16 px-2 py-1 rounded-lg bg-[#09090b] border border-neutral-800 text-white text-xs text-center focus:outline-none focus:border-orange-500"
-                                />
-                              </td>
-                              <td className="px-4 py-2.5">
-                                <div className="font-bold text-white">{tpl.name}</div>
-                                <div className="text-[11px] text-neutral-500">{tpl.tagline}</div>
-                              </td>
-                              <td className="px-4 py-2.5 uppercase text-[10px] font-bold text-neutral-400">
-                                {tpl.category}
-                              </td>
-                              <td className="px-4 py-2.5">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    handleSaveTemplatePatch(tpl, { is_premium: !tpl.effectivePremium })
-                                  }
-                                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
-                                    tpl.effectivePremium
+                                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${tpl.effectivePremium
                                       ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white'
                                       : 'bg-neutral-800 text-neutral-300'
-                                  }`}
-                                >
-                                  {tpl.effectivePremium ? 'Paid' : 'Free'}
-                                </button>
-                              </td>
-                              <td className="px-4 py-2.5 w-24">
-                                <input
-                                  type="number"
-                                  min={0}
-                                  value={priceDrafts[tpl.id] ?? tpl.effectivePrice}
-                                  disabled={!tpl.effectivePremium}
-                                  onChange={(e) => {
-                                    const digits = e.target.value.replace(/[^0-9]/g, '');
-                                    setPriceDrafts((prev) => ({ ...prev, [tpl.id]: digits }));
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (['-', '+', 'e', 'E', '.'].includes(e.key)) {
-                                      e.preventDefault();
-                                      return;
-                                    }
-                                    if (e.key === 'Enter') {
-                                      e.currentTarget.blur();
-                                    }
-                                  }}
-                                  onBlur={(e) => {
-                                    const raw = e.target.value;
-                                    setPriceDrafts((prev) => {
-                                      const next = { ...prev };
-                                      delete next[tpl.id];
-                                      return next;
-                                    });
-                                    if (raw === '') return;
-                                    const nextPrice = Math.max(0, Number.parseInt(raw, 10) || 0);
-                                    if (nextPrice !== tpl.effectivePrice) {
-                                      handleSaveTemplatePatch(tpl, { price: nextPrice });
-                                    }
-                                  }}
-                                  className="w-16 px-2 py-1 rounded-lg bg-[#09090b] border border-neutral-800 text-white text-xs disabled:opacity-40 focus:outline-none focus:border-orange-500"
-                                />
-                              </td>
-                              <td className="px-4 py-2.5 text-right">
-                                <div className="inline-flex items-center justify-end gap-3">
-                                  <button
-                                    type="button"
-                                    onClick={() => setPreviewTemplate(tpl)}
-                                    title="Preview Template"
-                                    aria-label={`Preview ${tpl.name}`}
-                                    className="p-1.5 rounded-lg border border-neutral-700/80 bg-black/30 text-orange-400 hover:border-orange-500/60 hover:text-orange-300 hover:bg-orange-500/10 cursor-pointer transition-colors"
-                                  >
-                                    <Eye className="w-4 h-4" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    role="switch"
-                                    aria-checked={tpl.effectiveVisible}
-                                    aria-label={`Toggle ${tpl.name} active status`}
-                                    title={tpl.effectiveVisible ? 'Active (click to deactivate)' : 'Inactive (click to activate)'}
-                                    onClick={() =>
-                                      handleSaveTemplatePatch(tpl, { visible: !tpl.effectiveVisible })
-                                    }
-                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                                      tpl.effectiveVisible ? 'bg-emerald-500' : 'bg-neutral-700'
-                                    }`}
-                                  >
-                                    <span
-                                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
-                                        tpl.effectiveVisible ? 'translate-x-[18px]' : 'translate-x-[3px]'
                                       }`}
-                                    />
+                                  >
+                                    {tpl.effectivePremium ? 'Paid' : 'Free'}
                                   </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))
+                                </td>
+                                <td className="px-4 py-2.5 w-24">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    value={priceDrafts[tpl.id] ?? tpl.effectivePrice}
+                                    disabled={!tpl.effectivePremium}
+                                    onChange={(e) => {
+                                      const digits = e.target.value.replace(/[^0-9]/g, '');
+                                      setPriceDrafts((prev) => ({ ...prev, [tpl.id]: digits }));
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (['-', '+', 'e', 'E', '.'].includes(e.key)) {
+                                        e.preventDefault();
+                                        return;
+                                      }
+                                      if (e.key === 'Enter') {
+                                        e.currentTarget.blur();
+                                      }
+                                    }}
+                                    onBlur={(e) => {
+                                      const raw = e.target.value;
+                                      setPriceDrafts((prev) => {
+                                        const next = { ...prev };
+                                        delete next[tpl.id];
+                                        return next;
+                                      });
+                                      if (raw === '') return;
+                                      const nextPrice = Math.max(0, Number.parseInt(raw, 10) || 0);
+                                      if (nextPrice !== tpl.effectivePrice) {
+                                        handleSaveTemplatePatch(tpl, { price: nextPrice });
+                                      }
+                                    }}
+                                    className="w-16 px-2 py-1 rounded-lg bg-[#09090b] border border-neutral-800 text-white text-xs disabled:opacity-40 focus:outline-none focus:border-orange-500"
+                                  />
+                                </td>
+                                <td className="px-4 py-2.5 text-right">
+                                  <div className="inline-flex items-center justify-end gap-3">
+                                    <button
+                                      type="button"
+                                      onClick={() => setPreviewTemplate(tpl)}
+                                      title="Preview Template"
+                                      aria-label={`Preview ${tpl.name}`}
+                                      className="p-1.5 rounded-lg border border-neutral-700/80 bg-black/30 text-orange-400 hover:border-orange-500/60 hover:text-orange-300 hover:bg-orange-500/10 cursor-pointer transition-colors"
+                                    >
+                                      <Eye className="w-4 h-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      role="switch"
+                                      aria-checked={tpl.effectiveVisible}
+                                      aria-label={`Toggle ${tpl.name} active status`}
+                                      title={tpl.effectiveVisible ? 'Active (click to deactivate)' : 'Inactive (click to activate)'}
+                                      onClick={() =>
+                                        handleSaveTemplatePatch(tpl, { visible: !tpl.effectiveVisible })
+                                      }
+                                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${tpl.effectiveVisible ? 'bg-emerald-500' : 'bg-neutral-700'
+                                        }`}
+                                    >
+                                      <span
+                                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${tpl.effectiveVisible ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                                          }`}
+                                      />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))
                           )}
                         </tbody>
                       </table>
@@ -1952,20 +1950,18 @@ export default function AdminPage({ onNotify }) {
                                 <button
                                   type="button"
                                   onClick={() => setPayStatusMenuOpen((p) => !p)}
-                                  className={`inline-flex items-center justify-between gap-2.5 min-w-[132px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                                    payStatusMenuOpen || payStatusFilter !== 'all'
-                                      ? 'bg-[#1a1411]/95 border-orange-500/60 text-white shadow-lg shadow-orange-950/30'
-                                      : 'bg-[#1a1411]/85 backdrop-blur-md border-neutral-800 text-neutral-200 hover:border-orange-500/40'
-                                  }`}
+                                  className={`inline-flex items-center justify-between gap-2.5 min-w-[132px] px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${payStatusMenuOpen || payStatusFilter !== 'all'
+                                    ? 'bg-[#1a1411]/95 border-orange-500/60 text-white shadow-lg shadow-orange-950/30'
+                                    : 'bg-[#1a1411]/85 backdrop-blur-md border-neutral-800 text-neutral-200 hover:border-orange-500/40'
+                                    }`}
                                 >
                                   <span className="inline-flex items-center gap-2">
                                     <span className={`w-2 h-2 rounded-full ${current.dot}`} />
                                     <span>{current.label}</span>
                                   </span>
                                   <ChevronDown
-                                    className={`w-3.5 h-3.5 text-neutral-400 transition-transform duration-150 ${
-                                      payStatusMenuOpen ? 'rotate-180 text-orange-400' : ''
-                                    }`}
+                                    className={`w-3.5 h-3.5 text-neutral-400 transition-transform duration-150 ${payStatusMenuOpen ? 'rotate-180 text-orange-400' : ''
+                                      }`}
                                   />
                                 </button>
 
@@ -1993,11 +1989,10 @@ export default function AdminPage({ onNotify }) {
                                                 setPayStatusFilter(opt.value);
                                                 setPayStatusMenuOpen(false);
                                               }}
-                                              className={`w-full px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                                                active
-                                                  ? 'bg-gradient-to-r from-orange-600/25 to-amber-500/15 text-white border border-orange-500/30'
-                                                  : 'text-neutral-300 hover:text-white hover:bg-white/[0.05] border border-transparent'
-                                              }`}
+                                              className={`w-full px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${active
+                                                ? 'bg-gradient-to-r from-orange-600/25 to-amber-500/15 text-white border border-orange-500/30'
+                                                : 'text-neutral-300 hover:text-white hover:bg-white/[0.05] border border-transparent'
+                                                }`}
                                             >
                                               <span className="inline-flex items-center gap-2">
                                                 <span className={`w-2 h-2 rounded-full ${opt.dot}`} />
@@ -2053,13 +2048,12 @@ export default function AdminPage({ onNotify }) {
                               <td className="px-4 py-3 font-bold text-orange-400">₹{p.amount}</td>
                               <td className="px-4 py-3">
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                    p.status === 'Success'
-                                      ? 'bg-emerald-500/15 text-emerald-400'
-                                      : p.status === 'Pending'
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.status === 'Success'
+                                    ? 'bg-emerald-500/15 text-emerald-400'
+                                    : p.status === 'Pending'
                                       ? 'bg-amber-500/15 text-amber-400'
                                       : 'bg-rose-500/15 text-rose-400'
-                                  }`}
+                                    }`}
                                 >
                                   {p.status}
                                 </span>
@@ -2104,11 +2098,10 @@ export default function AdminPage({ onNotify }) {
                                 #{faq.sort_order ?? 0}
                               </span>
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                  faq.published !== false
-                                    ? 'bg-emerald-500/15 text-emerald-400'
-                                    : 'bg-neutral-800 text-neutral-400'
-                                }`}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${faq.published !== false
+                                  ? 'bg-emerald-500/15 text-emerald-400'
+                                  : 'bg-neutral-800 text-neutral-400'
+                                  }`}
                               >
                                 {faq.published !== false ? 'Published' : 'Draft'}
                               </span>
@@ -2191,11 +2184,10 @@ export default function AdminPage({ onNotify }) {
                               maintenance_mode: !adminSettings.maintenance_mode,
                             })
                           }
-                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
-                            adminSettings.maintenance_mode
-                              ? 'bg-amber-500 text-black'
-                              : 'bg-neutral-800 text-neutral-300'
-                          }`}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${adminSettings.maintenance_mode
+                            ? 'bg-amber-500 text-black'
+                            : 'bg-neutral-800 text-neutral-300'
+                            }`}
                         >
                           {adminSettings.maintenance_mode ? 'Enabled' : 'Disabled'}
                         </button>
@@ -2272,9 +2264,8 @@ export default function AdminPage({ onNotify }) {
                                   );
                                   handleSaveGlobalSettings({ ...adminSettings, promo_codes: nextCodes });
                                 }}
-                                className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
-                                  pc.active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-neutral-800 text-neutral-400'
-                                }`}
+                                className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${pc.active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-neutral-800 text-neutral-400'
+                                  }`}
                               >
                                 {pc.active ? 'Active' : 'Paused'}
                               </button>

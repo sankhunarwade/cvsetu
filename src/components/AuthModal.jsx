@@ -1,17 +1,39 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, Camera, CheckCircle2, Eye, EyeOff, Lock, Mail, User, X } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Camera,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  Mail,
+  User,
+  X,
+} from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useScrollLock } from '../utils/useScrollLock';
 import { readAndCompressImage } from '../utils/imageResize';
 
+const PASSWORD_REGEX = /^(?=.*[a-zA-Z])(?=.*\d).+$/;
+
 export default function AuthModal({ open, onClose, initialMode = 'signin', reason = '', onSuccess }) {
   useScrollLock(open);
-  const { isSupabaseConfigured, signInWithEmail, signUpWithEmail, resetPassword, signInWithGoogle } = useAuth();
-  const [mode, setMode] = useState(initialMode); // 'signin' | 'signup' | 'forgot'
+  const {
+    signInWithEmail,
+    signUpWithEmail,
+    resetPassword,
+    confirmResetPassword,
+    signInWithGoogle,
+  } = useAuth();
+  const [mode, setMode] = useState(initialMode); // 'signin' | 'signup' | 'forgot' | 'reset'
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -19,11 +41,17 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
   const [notice, setNotice] = useState('');
   const avatarInputRef = useRef(null);
 
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setError('');
+    setNotice('');
+  };
+
   const handleAvatarUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const compressed = await readAndCompressImage(file, 256);
+      const compressed = await readAndCompressImage(file, 160);
       setAvatarUrl(compressed);
     } catch (err) {
       setError(err.message || 'Could not process image.');
@@ -37,17 +65,38 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
     setError('');
     setNotice('');
 
-    if (!email.trim() || !email.includes('@')) {
+    if (mode !== 'reset' && (!email.trim() || !email.includes('@'))) {
       setError('Please enter a valid email address.');
       return;
     }
-    if (mode !== 'forgot' && password.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
-    }
-    if (mode === 'signup' && !fullName.trim()) {
-      setError('Please enter your full name.');
-      return;
+
+    if (mode === 'signin') {
+      if (!password) {
+        setError('Password is required.');
+        return;
+      }
+    } else if (mode === 'signup') {
+      if (fullName.trim().length < 2) {
+        setError('Name must be at least 2 characters.');
+        return;
+      }
+      if (password.length < 8 || !PASSWORD_REGEX.test(password)) {
+        setError('Password must be at least 8 characters and include a letter and a number.');
+        return;
+      }
+    } else if (mode === 'reset') {
+      if (!resetToken.trim()) {
+        setError('Reset token is required.');
+        return;
+      }
+      if (password.length < 8 || !PASSWORD_REGEX.test(password)) {
+        setError('New password must be at least 8 characters and include a letter and a number.');
+        return;
+      }
+      if (password !== confirmNewPassword) {
+        setError('Passwords do not match.');
+        return;
+      }
     }
 
     setLoading(true);
@@ -58,15 +107,29 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
         else onClose();
       } else if (mode === 'signup') {
         const data = await signUpWithEmail(fullName.trim(), email.trim(), password, avatarUrl);
-        if (data?.session) {
-          if (onSuccess) await onSuccess(data?.user);
-          else onClose();
+        if (onSuccess) await onSuccess(data?.user);
+        else onClose();
+      } else if (mode === 'forgot') {
+        const res = await resetPassword(email.trim());
+        if (res?.devResetToken) {
+          setResetToken(res.devResetToken);
+          setPassword('');
+          setConfirmNewPassword('');
+          setMode('reset');
+          setNotice('Dev mode: reset token generated below. Enter your new password.');
         } else {
-          setNotice('Account created! Check your inbox to confirm your email before signing in.');
+          setNotice(
+            res?.message ||
+              'If an account with that email exists, password reset instructions have been sent.'
+          );
         }
-      } else {
-        await resetPassword(email.trim());
-        setNotice('Password reset link sent! Check your email inbox.');
+      } else if (mode === 'reset') {
+        const res = await confirmResetPassword(resetToken.trim(), password);
+        setPassword('');
+        setConfirmNewPassword('');
+        setResetToken('');
+        setMode('signin');
+        setNotice(res?.message || 'Password reset successfully. Please sign in.');
       }
     } catch (err) {
       setError(err.message || 'Authentication failed.');
@@ -77,6 +140,7 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
 
   const handleGoogle = async () => {
     setError('');
+    setNotice('');
     setLoading(true);
     try {
       const res = await signInWithGoogle();
@@ -86,9 +150,12 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
       }
     } catch (err) {
       setError(err.message || 'Google sign-in failed.');
+    } finally {
       setLoading(false);
     }
   };
+
+  const showGoogleButton = mode === 'signin' || mode === 'signup';
 
   return (
     <AnimatePresence>
@@ -118,7 +185,9 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
                       ? 'Welcome to CVSetu'
                       : mode === 'signup'
                         ? 'Create Your Account'
-                        : 'Reset Password'}
+                        : mode === 'forgot'
+                          ? 'Forgot Password'
+                          : 'Set New Password'}
                   </h2>
                   {reason && (
                     <p className="text-[11px] text-orange-600 dark:text-orange-400 font-medium">{reason}</p>
@@ -135,17 +204,8 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
             </div>
 
             <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
-              {!isSupabaseConfigured && (
-                <div className="p-3 rounded-xl bg-orange-50 dark:bg-orange-950/35 border border-orange-200/80 dark:border-orange-500/30 text-xs text-orange-800 dark:text-orange-300 flex gap-2">
-                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-orange-500" />
-                  <span>
-                    <strong>Local Account Mode active:</strong> Register &amp; save resumes immediately in your browser. Add <code className="font-mono">.env</code> Supabase keys anytime for live cloud sync.
-                  </span>
-                </div>
-              )}
-
               {/* Google OAuth */}
-              {mode !== 'forgot' && (
+              {showGoogleButton && (
                 <>
                   <button
                     type="button"
@@ -260,36 +320,52 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
                   </>
                 )}
 
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
-                    Email Address
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-[#09090b] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
-                    />
+                {mode !== 'reset' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
+                      Email Address
+                    </label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-[#09090b] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {mode === 'reset' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
+                      Reset Token
+                    </label>
+                    <div className="relative">
+                      <KeyRound className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={resetToken}
+                        onChange={(e) => setResetToken(e.target.value)}
+                        placeholder="Paste reset token from email"
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-[#09090b] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {mode !== 'forgot' && (
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <label className="text-xs font-semibold text-neutral-600 dark:text-neutral-400">
-                        Password
+                        {mode === 'reset' ? 'New Password' : 'Password'}
                       </label>
                       {mode === 'signin' && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setMode('forgot');
-                            setError('');
-                            setNotice('');
-                          }}
+                          onClick={() => switchMode('forgot')}
                           className="text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
                         >
                           Forgot password?
@@ -302,7 +378,11 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="At least 6 characters"
+                        placeholder={
+                          mode === 'signin'
+                            ? 'Enter your password'
+                            : 'Min 8 chars, letter & number'
+                        }
                         className="w-full pl-9 pr-10 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-[#09090b] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
                       />
                       <button
@@ -313,6 +393,24 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
+                    </div>
+                  </div>
+                )}
+
+                {mode === 'reset' && (
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
+                      Confirm New Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={confirmNewPassword}
+                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                        placeholder="Re-enter new password"
+                        className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-[#09090b] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                      />
                     </div>
                   </div>
                 )}
@@ -329,44 +427,52 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
                         ? 'Sign In'
                         : mode === 'signup'
                           ? 'Create Account'
-                          : 'Send Reset Link'}
+                          : mode === 'forgot'
+                            ? 'Send Reset Instructions'
+                            : 'Reset Password'}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </form>
 
-              <div className="pt-2 text-center text-xs text-neutral-500 dark:text-neutral-400">
-                {mode === 'signin' ? (
-                  <>
-                    Don’t have an account?{' '}
+              <div className="pt-2 text-center text-xs text-neutral-500 dark:text-neutral-400 space-y-1.5">
+                {mode === 'forgot' && (
+                  <div>
+                    Already have a reset token?{' '}
                     <button
                       type="button"
-                      onClick={() => {
-                        setMode('signup');
-                        setError('');
-                        setNotice('');
-                      }}
+                      onClick={() => switchMode('reset')}
                       className="font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
                     >
-                      Sign up free
+                      Enter token
                     </button>
-                  </>
-                ) : (
-                  <>
-                    Already have an account?{' '}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode('signin');
-                        setError('');
-                        setNotice('');
-                      }}
-                      className="font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
-                    >
-                      Sign in
-                    </button>
-                  </>
+                  </div>
                 )}
+                <div>
+                  {mode === 'signin' ? (
+                    <>
+                      Don’t have an account?{' '}
+                      <button
+                        type="button"
+                        onClick={() => switchMode('signup')}
+                        className="font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
+                      >
+                        Sign up free
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      Already have an account?{' '}
+                      <button
+                        type="button"
+                        onClick={() => switchMode('signin')}
+                        className="font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
+                      >
+                        Sign in
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </motion.div>

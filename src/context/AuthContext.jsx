@@ -1,350 +1,325 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  adminLoginApi,
+  changePasswordApi,
+  clearStoredTokens,
+  forgotPasswordApi,
+  getMeApi,
+  getProfileApi,
+  getStoredAccessToken,
+  getStoredRefreshToken,
+  googleAuthApi,
+  logoutApi,
+  resetPasswordApi,
+  signinApi,
+  signupApi,
+  updateProfileApi,
+} from '../lib/authApi';
 import { AuthContext } from './useAuth';
 
 const LOCAL_UNLOCKS_KEY = 'cvsetu_unlocked_templates_v1';
-const LOCAL_USER_KEY = 'cvsetu_local_user_v1';
-const LOCAL_ACCOUNTS_KEY = 'cvsetu_local_accounts_v1';
 const LOCAL_CLOUD_KEY = 'cvsetu_local_cloud_resumes_v1';
+const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 
-function loadLocalUnlocks() {
+function computeTwoMonthExpiry(fromDate = new Date()) {
+  const d = new Date(fromDate);
+  d.setMonth(d.getMonth() + 2);
+  return d.toISOString();
+}
+
+function loadActiveUnlockRecords() {
   try {
     const raw = localStorage.getItem(LOCAL_UNLOCKS_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    const now = Date.now();
+    let changed = false;
+    const active = [];
+    for (const item of parsed) {
+      if (typeof item === 'string') {
+        changed = true;
+        active.push({
+          templateId: item,
+          unlockedAt: new Date().toISOString(),
+          expiresAt: computeTwoMonthExpiry(),
+        });
+      } else if (item && item.templateId) {
+        const expMs = item.expiresAt ? new Date(item.expiresAt).getTime() : 0;
+        if (expMs > now) {
+          active.push(item);
+        } else {
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      localStorage.setItem(LOCAL_UNLOCKS_KEY, JSON.stringify(active));
+    }
+    return active;
   } catch {
     return [];
   }
 }
 
-function saveLocalUnlocks(ids) {
+function loadLocalUnlocks() {
+  return loadActiveUnlockRecords().map((r) => r.templateId);
+}
+
+function saveLocalUnlocks(records) {
   try {
-    localStorage.setItem(LOCAL_UNLOCKS_KEY, JSON.stringify(ids));
+    localStorage.setItem(LOCAL_UNLOCKS_KEY, JSON.stringify(records));
   } catch {
     // ignore
   }
 }
 
-function loadLocalUser() {
-  try {
-    const raw = localStorage.getItem(LOCAL_USER_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+function normalizeBackendUser(apiUser) {
+  if (!apiUser) return null;
+  const providers = Array.isArray(apiUser.authProviders) && apiUser.authProviders.length > 0
+    ? apiUser.authProviders
+    : ['local'];
+  const primaryProvider =
+    providers.includes('google') && !providers.includes('local') ? 'google' : providers[0];
+
+  return {
+    ...apiUser,
+    id: apiUser.id || apiUser._id,
+    email: apiUser.email || '',
+    app_metadata: {
+      provider: primaryProvider,
+      providers,
+    },
+    user_metadata: {
+      full_name: apiUser.name || '',
+      name: apiUser.name || '',
+      avatar_url: apiUser.avatar || '',
+    },
+  };
 }
 
-function saveLocalUser(u) {
-  try {
-    if (u) localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(u));
-    else localStorage.removeItem(LOCAL_USER_KEY);
-  } catch {
-    // ignore
-  }
+function toProfileObject(apiUser) {
+  if (!apiUser) return null;
+  return {
+    id: apiUser.id || apiUser._id,
+    full_name: apiUser.name || '',
+    email: apiUser.email || '',
+    avatar_url: apiUser.avatar || '',
+    role: apiUser.role || 'user',
+    authProviders: apiUser.authProviders || ['local'],
+    isEmailVerified: Boolean(apiUser.isEmailVerified),
+  };
 }
 
-function loadLocalAccounts() {
-  try {
-    const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+function waitForGoogleOAuth(timeoutMs = 3500) {
+  return new Promise((resolve, reject) => {
+    if (window.google?.accounts?.oauth2) {
+      resolve(window.google.accounts.oauth2);
+      return;
+    }
+    const start = Date.now();
+    const timer = setInterval(() => {
+      if (window.google?.accounts?.oauth2) {
+        clearInterval(timer);
+        resolve(window.google.accounts.oauth2);
+      } else if (Date.now() - start >= timeoutMs) {
+        clearInterval(timer);
+        reject(new Error('Google Sign-In script failed to load. Please refresh and try again.'));
+      }
+    }, 100);
+  });
 }
 
-function saveLocalAccounts(accounts) {
-  try {
-    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
-  } catch {
-    // ignore
-  }
+function requestGoogleAccessToken(clientId) {
+  return new Promise((resolve, reject) => {
+    waitForGoogleOAuth()
+      .then((oauth2) => {
+        const tokenClient = oauth2.initTokenClient({
+          client_id: clientId,
+          scope: 'openid email profile',
+          callback: (tokenResponse) => {
+            if (tokenResponse?.error) {
+              reject(new Error(tokenResponse.error_description || tokenResponse.error || 'Google sign-in was cancelled.'));
+              return;
+            }
+            if (!tokenResponse?.access_token) {
+              reject(new Error('Did not receive Google access token.'));
+              return;
+            }
+            resolve(tokenResponse.access_token);
+          },
+          error_callback: (err) => {
+            reject(new Error(err?.message || 'Google sign-in popup was closed or blocked.'));
+          },
+        });
+        tokenClient.requestAccessToken({ prompt: 'select_account' });
+      })
+      .catch(reject);
+  });
 }
 
 export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [profile, setProfile] = useState(null);
   const [session, setSession] = useState(null);
-  const [user, setUser] = useState(() => (!isSupabaseConfigured ? loadLocalUser() : null));
-  const [profile, setProfile] = useState(() => {
-    if (isSupabaseConfigured) return null;
-    const lu = loadLocalUser();
-    return lu
-      ? {
-          id: lu.id,
-          full_name: lu.user_metadata?.full_name || '',
-          email: lu.email,
-          avatar_url: lu.user_metadata?.avatar_url || '',
-        }
-      : null;
-  });
-  const [authLoading, setAuthLoading] = useState(Boolean(isSupabaseConfigured));
+  const [authLoading, setAuthLoading] = useState(() =>
+    Boolean(getStoredAccessToken() || getStoredRefreshToken())
+  );
   const [unlockedTemplates, setUnlockedTemplates] = useState(() => loadLocalUnlocks());
   const [profileModalOpen, setProfileModalOpen] = useState(false);
 
-  const fetchUserData = useCallback(async (activeUser) => {
-    if (!supabase || !activeUser) {
-      setProfile(null);
+  const applyAuthenticatedUser = useCallback((apiUser) => {
+    const normalized = normalizeBackendUser(apiUser);
+    const nextProfile = toProfileObject(apiUser);
+    setUser(normalized);
+    setProfile(nextProfile);
+    setSession(normalized ? { user: normalized, accessToken: getStoredAccessToken() } : null);
+    return normalized;
+  }, []);
+
+  const clearAuthState = useCallback(() => {
+    clearStoredTokens();
+    setUser(null);
+    setProfile(null);
+    setSession(null);
+  }, []);
+
+  // Restore session on mount via GET /api/v1/auth/me (with automatic refresh fallback)
+  useEffect(() => {
+    const hasTokens = Boolean(getStoredAccessToken() || getStoredRefreshToken());
+    if (!hasTokens) {
       return;
     }
 
-    const [{ data: profileData }, { data: unlockRows }] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', activeUser.id).maybeSingle(),
-      supabase.from('unlocked_templates').select('template_id').eq('user_id', activeUser.id),
-    ]);
-
-    if (profileData) {
-      setProfile(profileData);
-    } else {
-      setProfile({
-        id: activeUser.id,
-        full_name: activeUser.user_metadata?.full_name || activeUser.user_metadata?.name || '',
-        email: activeUser.email || '',
-        avatar_url: activeUser.user_metadata?.avatar_url || '',
+    let active = true;
+    getMeApi()
+      .then((res) => {
+        if (!active) return;
+        const apiUser = res?.data?.user;
+        if (apiUser) {
+          applyAuthenticatedUser(apiUser);
+        } else {
+          clearAuthState();
+        }
+      })
+      .catch(() => {
+        if (active) clearAuthState();
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
       });
-    }
-
-    if (Array.isArray(unlockRows)) {
-      const cloudIds = unlockRows.map((r) => r.template_id);
-      setUnlockedTemplates((prev) => Array.from(new Set([...prev, ...cloudIds])));
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!supabase) return;
-
-    supabase.auth.getSession().then(({ data }) => {
-      const currentSession = data?.session ?? null;
-      setSession(currentSession);
-      setUser(currentSession?.user ?? null);
-      if (currentSession?.user) {
-        fetchUserData(currentSession.user);
-      }
-      setAuthLoading(false);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
-      if (nextSession?.user) {
-        fetchUserData(nextSession.user);
-      } else {
-        setProfile(null);
-      }
-    });
 
     return () => {
-      listener?.subscription?.unsubscribe();
+      active = false;
     };
-  }, [fetchUserData]);
+  }, [applyAuthenticatedUser, clearAuthState]);
+
+  const refreshProfile = useCallback(async () => {
+    const res = await getProfileApi();
+    const apiUser = res?.data?.user;
+    if (apiUser) {
+      return applyAuthenticatedUser(apiUser);
+    }
+    return null;
+  }, [applyAuthenticatedUser]);
 
   const signInWithEmail = async (email, password) => {
-    if (!supabase) {
-      const accounts = loadLocalAccounts();
-      const found = accounts.find((a) => a.email.toLowerCase() === email.toLowerCase());
-      if (!found || found.password !== password) {
-        throw new Error('Invalid email or password. (Please sign up first if new.)');
-      }
-      const nowIso = new Date().toISOString();
-      const updatedAccounts = accounts.map((a) =>
-        a.id === found.id ? { ...a, lastLoginAt: nowIso } : a
-      );
-      saveLocalAccounts(updatedAccounts);
-      const localUser = {
-        id: found.id,
-        email: found.email,
-        user_metadata: { full_name: found.fullName, avatar_url: found.avatarUrl || '' },
-      };
-      saveLocalUser(localUser);
-      setUser(localUser);
-      setProfile({
-        id: found.id,
-        full_name: found.fullName,
-        email: found.email,
-        avatar_url: found.avatarUrl || '',
-      });
-      return { user: localUser, session: { user: localUser } };
-    }
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    return data;
+    const res = await signinApi({ email, password });
+    const normalized = applyAuthenticatedUser(res?.data?.user);
+    return {
+      user: normalized,
+      session: { user: normalized, accessToken: res?.data?.accessToken },
+    };
+  };
+
+  const signInAsAdmin = async (email, password) => {
+    const res = await adminLoginApi({ email, password });
+    const normalized = applyAuthenticatedUser(res?.data?.user);
+    return {
+      user: normalized,
+      session: { user: normalized, accessToken: res?.data?.accessToken },
+    };
   };
 
   const signUpWithEmail = async (fullName, email, password, avatarUrl = '') => {
-    if (!supabase) {
-      const accounts = loadLocalAccounts();
-      if (accounts.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
-        throw new Error('An account with this email already exists. Please sign in.');
+    const res = await signupApi({ name: fullName, email, password });
+    let apiUser = res?.data?.user;
+
+    if (avatarUrl) {
+      try {
+        const updated = await updateProfileApi({ avatar: avatarUrl });
+        if (updated?.data?.user) {
+          apiUser = updated.data.user;
+        }
+      } catch {
+        // Keep signup successful even if optional avatar upload exceeds backend limits
       }
-      const nowIso = new Date().toISOString();
-      const newAcc = {
-        id: `local-${Date.now().toString(36)}`,
-        fullName,
-        email,
-        password,
-        avatarUrl,
-        provider: 'Direct Signup',
-        createdAt: nowIso,
-        lastLoginAt: nowIso,
-      };
-      saveLocalAccounts([...accounts, newAcc]);
-      const localUser = {
-        id: newAcc.id,
-        email: newAcc.email,
-        user_metadata: { full_name: newAcc.fullName, avatar_url: avatarUrl },
-      };
-      saveLocalUser(localUser);
-      setUser(localUser);
-      setProfile({
-        id: newAcc.id,
-        full_name: newAcc.fullName,
-        email: newAcc.email,
-        avatar_url: avatarUrl,
-      });
-      return { user: localUser, session: { user: localUser } };
     }
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { full_name: fullName, avatar_url: avatarUrl },
-      },
-    });
-    if (error) throw error;
-    return data;
+
+    const normalized = applyAuthenticatedUser(apiUser);
+    return {
+      user: normalized,
+      session: { user: normalized, accessToken: res?.data?.accessToken },
+    };
   };
 
   const resetPassword = async (email) => {
-    if (!supabase) {
-      const accounts = loadLocalAccounts();
-      if (!accounts.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
-        throw new Error('No local account found for this email.');
-      }
-      return;
-    }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin,
-    });
-    if (error) throw error;
+    return forgotPasswordApi({ email });
+  };
+
+  const confirmResetPassword = async (token, newPassword) => {
+    return resetPasswordApi({ token, newPassword });
   };
 
   const signInWithGoogle = async () => {
-    if (!supabase) {
-      const nowIso = new Date().toISOString();
-      const accounts = loadLocalAccounts();
-      const existingIdx = accounts.findIndex((a) => a.id === 'local-google-user');
-      const googleAcc = {
-        id: 'local-google-user',
-        fullName: existingIdx >= 0 ? accounts[existingIdx].fullName || 'CVSetu User' : 'CVSetu User',
-        email: 'demo.user@cvsetu.app',
-        avatarUrl: existingIdx >= 0 ? accounts[existingIdx].avatarUrl || '' : '',
-        provider: 'Google',
-        createdAt: existingIdx >= 0 ? accounts[existingIdx].createdAt || nowIso : nowIso,
-        lastLoginAt: nowIso,
-      };
-      const nextAccounts =
-        existingIdx >= 0
-          ? accounts.map((a, i) => (i === existingIdx ? googleAcc : a))
-          : [googleAcc, ...accounts];
-      saveLocalAccounts(nextAccounts);
-      const localUser = {
-        id: googleAcc.id,
-        email: googleAcc.email,
-        app_metadata: { provider: 'google' },
-        user_metadata: { full_name: googleAcc.fullName, avatar_url: googleAcc.avatarUrl },
-      };
-      saveLocalUser(localUser);
-      setUser(localUser);
-      setProfile({
-        id: localUser.id,
-        full_name: googleAcc.fullName,
-        email: localUser.email,
-        avatar_url: googleAcc.avatarUrl,
-      });
-      return { user: localUser, session: { user: localUser } };
+    if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.includes('your_google_client_id')) {
+      throw new Error(
+        'Google Sign-In is not configured. Set VITE_GOOGLE_CLIENT_ID in your frontend .env file.'
+      );
     }
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
-    });
-    if (error) throw error;
-    return null;
+
+    const googleAccessToken = await requestGoogleAccessToken(GOOGLE_CLIENT_ID);
+    const res = await googleAuthApi({ accessToken: googleAccessToken });
+    const normalized = applyAuthenticatedUser(res?.data?.user);
+    return {
+      user: normalized,
+      session: { user: normalized, accessToken: res?.data?.accessToken },
+      isNewUser: Boolean(res?.data?.isNewUser),
+    };
+  };
+
+  const signInWithGoogleCredential = async (credential) => {
+    const res = await googleAuthApi({ credential });
+    const normalized = applyAuthenticatedUser(res?.data?.user);
+    return {
+      user: normalized,
+      session: { user: normalized, accessToken: res?.data?.accessToken },
+      isNewUser: Boolean(res?.data?.isNewUser),
+    };
   };
 
   const signOut = async () => {
-    if (!supabase) {
-      saveLocalUser(null);
-      setUser(null);
-      setProfile(null);
-      return;
-    }
-    await supabase.auth.signOut();
-    setUser(null);
-    setSession(null);
-    setProfile(null);
+    await logoutApi();
+    clearAuthState();
   };
 
-  const updateProfile = async ({ fullName, email, avatarUrl }) => {
+  const updateProfile = async ({ fullName, avatarUrl }) => {
     if (!user) throw new Error('Not signed in.');
-    if (!supabase) {
-      const accounts = loadLocalAccounts();
-      const updatedAccounts = accounts.map((a) =>
-        a.id === user.id
-          ? {
-              ...a,
-              fullName: fullName ?? a.fullName,
-              email: email ?? a.email,
-              avatarUrl: avatarUrl !== undefined ? avatarUrl : a.avatarUrl,
-            }
-          : a
-      );
-      saveLocalAccounts(updatedAccounts);
-      const nextUser = {
-        ...user,
-        email: email ?? user.email,
-        user_metadata: {
-          ...user.user_metadata,
-          full_name: fullName ?? user.user_metadata?.full_name,
-          avatar_url: avatarUrl !== undefined ? avatarUrl : user.user_metadata?.avatar_url,
-        },
-      };
-      saveLocalUser(nextUser);
-      setUser(nextUser);
-      setProfile({
-        id: user.id,
-        full_name: nextUser.user_metadata.full_name || '',
-        email: nextUser.email,
-        avatar_url: nextUser.user_metadata.avatar_url || '',
-      });
-      return;
+    const payload = {};
+    if (fullName !== undefined) payload.name = fullName;
+    if (avatarUrl !== undefined) payload.avatar = avatarUrl;
+
+    const res = await updateProfileApi(payload);
+    if (res?.data?.user) {
+      applyAuthenticatedUser(res.data.user);
     }
-
-    const { error: authErr } = await supabase.auth.updateUser({
-      email: email && email !== user.email ? email : undefined,
-      data: {
-        full_name: fullName,
-        avatar_url: avatarUrl,
-      },
-    });
-    if (authErr) throw authErr;
-
-    const { data: updatedRow, error: dbErr } = await supabase
-      .from('profiles')
-      .upsert({
-        id: user.id,
-        full_name: fullName,
-        email: email || user.email,
-        avatar_url: avatarUrl,
-      })
-      .select()
-      .single();
-    if (dbErr) throw dbErr;
-    setProfile(updatedRow);
   };
 
   const isGoogleUser = Boolean(
     user &&
-      (user.id === 'local-google-user' ||
-        user.app_metadata?.provider === 'google' ||
-        (Array.isArray(user.identities) &&
-          user.identities.some((i) => i.provider === 'google') &&
-          !user.identities.some((i) => i.provider === 'email')))
+      Array.isArray(user.authProviders) &&
+      user.authProviders.includes('google') &&
+      !user.authProviders.includes('local')
   );
 
   const changePassword = async (currentPassword, newPassword) => {
@@ -352,77 +327,42 @@ export function AuthProvider({ children }) {
     if (isGoogleUser) {
       throw new Error('Password cannot be changed for accounts signed in with Google.');
     }
-    if (!currentPassword) {
-      throw new Error('Please enter your current password.');
+    const res = await changePasswordApi({ currentPassword, newPassword });
+    if (res?.data?.user) {
+      applyAuthenticatedUser(res.data.user);
     }
-    if (!newPassword || newPassword.length < 6) {
-      throw new Error('New password must be at least 6 characters.');
-    }
-    if (!supabase) {
-      const accounts = loadLocalAccounts();
-      const existing = accounts.find((a) => a.id === user.id);
-      if (existing && existing.password !== currentPassword) {
-        throw new Error('Current password is incorrect.');
-      }
-      if (existing) {
-        saveLocalAccounts(accounts.map((a) => (a.id === user.id ? { ...a, password: newPassword } : a)));
-      } else {
-        saveLocalAccounts([
-          ...accounts,
-          {
-            id: user.id,
-            fullName: user.user_metadata?.full_name || 'CVSetu User',
-            email: user.email || '',
-            password: newPassword,
-            avatarUrl: user.user_metadata?.avatar_url || '',
-          },
-        ]);
-      }
-      return;
-    }
-    const { error: verifyErr } = await supabase.auth.signInWithPassword({
-      email: user.email || '',
-      password: currentPassword,
-    });
-    if (verifyErr) {
-      throw new Error('Current password is incorrect.');
-    }
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) throw error;
   };
 
   const deleteProfile = async () => {
     if (!user) throw new Error('Not signed in.');
-    if (!supabase) {
-      saveLocalAccounts(loadLocalAccounts().filter((a) => a.id !== user.id));
-      try {
-        const rawCloud = localStorage.getItem(LOCAL_CLOUD_KEY);
-        if (rawCloud) {
-          const rows = JSON.parse(rawCloud).filter((r) => r.user_id !== user.id);
-          localStorage.setItem(LOCAL_CLOUD_KEY, JSON.stringify(rows));
-        }
-      } catch {
-        // ignore
+    try {
+      const rawCloud = localStorage.getItem(LOCAL_CLOUD_KEY);
+      if (rawCloud) {
+        const rows = JSON.parse(rawCloud).filter((r) => r.user_id !== user.id);
+        localStorage.setItem(LOCAL_CLOUD_KEY, JSON.stringify(rows));
       }
-      saveLocalUser(null);
-      setUser(null);
-      setProfile(null);
-      return;
+    } catch {
+      // ignore
     }
-
-    await supabase.from('resumes').delete().eq('user_id', user.id);
-    await supabase.from('unlocked_templates').delete().eq('user_id', user.id);
-    await supabase.from('profiles').delete().eq('id', user.id);
-    await supabase.auth.signOut();
-    setUser(null);
-    setSession(null);
-    setProfile(null);
+    await signOut();
   };
 
   const unlockTemplate = async (templateId, paymentDetails) => {
-    const next = Array.from(new Set([...unlockedTemplates, templateId]));
-    setUnlockedTemplates(next);
-    saveLocalUnlocks(next);
+    const nowIso = new Date().toISOString();
+    const expiresAt = computeTwoMonthExpiry(new Date(nowIso));
+    const currentRecords = loadActiveUnlockRecords().filter((r) => r.templateId !== templateId);
+    const nextRecords = [
+      ...currentRecords,
+      {
+        templateId,
+        unlockedAt: nowIso,
+        expiresAt,
+        amountPaid: paymentDetails?.amount || 30,
+        paymentId: paymentDetails?.paymentId || `pay_test_${Date.now()}`,
+      },
+    ];
+    saveLocalUnlocks(nextRecords);
+    setUnlockedTemplates(nextRecords.map((r) => r.templateId));
 
     if (supabase && user) {
       try {
@@ -444,7 +384,8 @@ export function AuthProvider({ children }) {
           user_id: user.id,
           template_id: templateId,
           payment_id: paymentDetails.paymentId || `pay_test_${Date.now()}`,
-          amount_paid: 30,
+          amount_paid: paymentDetails?.amount || 30,
+          unlocked_at: nowIso,
         },
         { onConflict: 'user_id,template_id' }
       );
@@ -452,8 +393,14 @@ export function AuthProvider({ children }) {
   };
 
   const isTemplateUnlocked = useCallback(
-    (templateId) => unlockedTemplates.includes(templateId),
-    [unlockedTemplates]
+    (templateId) => {
+      const activeIds = loadActiveUnlockRecords().map((r) => r.templateId);
+      if (activeIds.length !== unlockedTemplates.length) {
+        setUnlockedTemplates(activeIds);
+      }
+      return activeIds.includes(templateId);
+    },
+    [unlockedTemplates.length]
   );
 
   return (
@@ -464,13 +411,20 @@ export function AuthProvider({ children }) {
         profile,
         authLoading,
         isSupabaseConfigured,
+        isGoogleConfigured: Boolean(
+          GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_ID.includes('your_google_client_id')
+        ),
         unlockedTemplates,
         isTemplateUnlocked,
         unlockTemplate,
+        refreshProfile,
         signInWithEmail,
+        signInAsAdmin,
         signUpWithEmail,
         resetPassword,
+        confirmResetPassword,
         signInWithGoogle,
+        signInWithGoogleCredential,
         signOut,
         isGoogleUser,
         updateProfile,

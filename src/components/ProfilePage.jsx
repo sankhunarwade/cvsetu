@@ -35,7 +35,6 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
 
   const hasProfileChanges =
     fullName.trim() !== initialFullName.trim() ||
-    email.trim() !== initialEmail.trim() ||
     avatarUrl !== initialAvatarUrl;
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -63,7 +62,7 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
     if (!file) return;
     setError('');
     try {
-      const compressed = await readAndCompressImage(file, 256);
+      const compressed = await readAndCompressImage(file, 160);
       setAvatarUrl(compressed);
     } catch (err) {
       setError(err.message || 'Could not process photo.');
@@ -76,19 +75,14 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
     e.preventDefault();
     setError('');
     setSuccessMsg('');
-    if (!fullName.trim()) {
-      setError('Full name cannot be empty.');
-      return;
-    }
-    if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email.');
+    if (!fullName.trim() || fullName.trim().length < 2) {
+      setError('Full name must be at least 2 characters.');
       return;
     }
     setSavingDetails(true);
     try {
       await updateProfile({
         fullName: fullName.trim(),
-        email: email.trim(),
         avatarUrl,
       });
       setIsEditingInfo(false);
@@ -113,8 +107,8 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
       setError('Please enter your current password.');
       return;
     }
-    if (newPassword.length < 6) {
-      setError('New password must be at least 6 characters.');
+    if (newPassword.length < 8 || !/^(?=.*[a-zA-Z])(?=.*\d).+$/.test(newPassword)) {
+      setError('New password must be at least 8 characters and include a letter and a number.');
       return;
     }
     if (newPassword === currentPassword) {
@@ -356,8 +350,9 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
                         <input
                           type="email"
                           value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
+                          readOnly
+                          disabled
+                          className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-100 dark:bg-black/60 border border-neutral-200 dark:border-neutral-800 text-neutral-500 dark:text-neutral-400 cursor-not-allowed"
                         />
                       </div>
                     </div>
@@ -458,7 +453,7 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
                           type={showNewPwd ? 'text' : 'password'}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
-                          placeholder="New Password (min 6 chars)"
+                          placeholder="New Password (min 8 chars, letter & number)"
                           className="w-full px-3 pr-9 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-black/40 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
                         />
                         <button
