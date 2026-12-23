@@ -49,6 +49,8 @@ export function normalizeApiTemplate(t) {
 
 const ACCESS_TOKEN_KEY = 'cvsetu_access_token';
 const REFRESH_TOKEN_KEY = 'cvsetu_refresh_token';
+const ADMIN_ACCESS_TOKEN_KEY = 'cvsetu_admin_access_token';
+const ADMIN_REFRESH_TOKEN_KEY = 'cvsetu_admin_refresh_token';
 
 export function getStoredAccessToken() {
   try {
@@ -84,7 +86,42 @@ export function clearStoredTokens() {
   }
 }
 
+export function getStoredAdminAccessToken() {
+  try {
+    return localStorage.getItem(ADMIN_ACCESS_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function getStoredAdminRefreshToken() {
+  try {
+    return localStorage.getItem(ADMIN_REFRESH_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredAdminTokens(accessToken, refreshToken) {
+  try {
+    if (accessToken) localStorage.setItem(ADMIN_ACCESS_TOKEN_KEY, accessToken);
+    if (refreshToken) localStorage.setItem(ADMIN_REFRESH_TOKEN_KEY, refreshToken);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearStoredAdminTokens() {
+  try {
+    localStorage.removeItem(ADMIN_ACCESS_TOKEN_KEY);
+    localStorage.removeItem(ADMIN_REFRESH_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 let refreshPromise = null;
+let adminRefreshPromise = null;
 
 async function parseJsonSafe(res) {
   const text = await res.text();
@@ -138,14 +175,48 @@ export async function refreshTokenApi(explicitRefreshToken) {
   }
 }
 
-async function apiFetch(prefix, path, options = {}, { retryOnAuth = true } = {}) {
+export async function refreshAdminTokenApi(explicitRefreshToken) {
+  if (adminRefreshPromise) return adminRefreshPromise;
+
+  adminRefreshPromise = (async () => {
+    const token = explicitRefreshToken || getStoredAdminRefreshToken();
+    if (!token) {
+      clearStoredAdminTokens();
+      throw new Error('Admin session expired. Please sign in again.');
+    }
+    const res = await fetch(`${AUTH_PREFIX}/refresh-token`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: token }),
+    });
+
+    const payload = await parseJsonSafe(res);
+    if (!res.ok) {
+      clearStoredAdminTokens();
+      throw new Error(extractErrorMessage(payload, 'Admin session expired. Please sign in again.'));
+    }
+
+    const { accessToken, refreshToken: nextRefresh } = payload.data || {};
+    setStoredAdminTokens(accessToken, nextRefresh);
+    return payload;
+  })();
+
+  try {
+    return await adminRefreshPromise;
+  } finally {
+    adminRefreshPromise = null;
+  }
+}
+
+async function apiFetch(prefix, path, options = {}, { retryOnAuth = true, useAdminAuth = false } = {}) {
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = new Headers(options.headers || {});
   if (!isFormData && !headers.has('Content-Type') && options.body !== undefined) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const accessToken = getStoredAccessToken();
+  const accessToken = useAdminAuth ? getStoredAdminAccessToken() : getStoredAccessToken();
   if (accessToken && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${accessToken}`);
   }
@@ -157,15 +228,19 @@ async function apiFetch(prefix, path, options = {}, { retryOnAuth = true } = {})
   });
 
   if (res.status === 401 && retryOnAuth) {
-    const hasRefresh = Boolean(getStoredRefreshToken());
-    if (hasRefresh || accessToken) {
+    const hasRefresh = Boolean(useAdminAuth ? getStoredAdminRefreshToken() : getStoredRefreshToken());
+    if (hasRefresh || (!useAdminAuth && accessToken)) {
       try {
-        await refreshTokenApi();
+        if (useAdminAuth) {
+          await refreshAdminTokenApi();
+        } else {
+          await refreshTokenApi();
+        }
         const retryHeaders = new Headers(options.headers || {});
         if (!isFormData && !retryHeaders.has('Content-Type') && options.body !== undefined) {
           retryHeaders.set('Content-Type', 'application/json');
         }
-        const nextToken = getStoredAccessToken();
+        const nextToken = useAdminAuth ? getStoredAdminAccessToken() : getStoredAccessToken();
         if (nextToken) {
           retryHeaders.set('Authorization', `Bearer ${nextToken}`);
         }
@@ -180,7 +255,11 @@ async function apiFetch(prefix, path, options = {}, { retryOnAuth = true } = {})
         }
         return retryPayload;
       } catch (refreshErr) {
-        clearStoredTokens();
+        if (useAdminAuth) {
+          clearStoredAdminTokens();
+        } else {
+          clearStoredTokens();
+        }
         throw refreshErr;
       }
     }
@@ -316,15 +395,62 @@ export async function adminLoginApi({ email, password }) {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     },
-    { retryOnAuth: false }
+    { retryOnAuth: false, useAdminAuth: true }
   );
   const { accessToken, refreshToken } = payload.data || {};
-  setStoredTokens(accessToken, refreshToken);
+  setStoredAdminTokens(accessToken, refreshToken);
   return payload;
 }
 
+export async function adminLogoutApi() {
+  const refreshToken = getStoredAdminRefreshToken();
+  try {
+    await apiFetch(
+      AUTH_PREFIX,
+      '/logout',
+      {
+        method: 'POST',
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+      },
+      { retryOnAuth: false, useAdminAuth: true }
+    );
+  } finally {
+    clearStoredAdminTokens();
+  }
+}
+
 export async function adminGetMeApi() {
-  return apiFetch(ADMIN_PREFIX, '/me', { method: 'GET' });
+  return apiFetch(ADMIN_PREFIX, '/me', { method: 'GET' }, { useAdminAuth: true });
+}
+
+export async function adminUpdateProfileApi({ name, avatar }) {
+  const body = {};
+  if (name !== undefined) body.name = name;
+  if (avatar !== undefined) body.avatar = avatar;
+  return apiFetch(
+    AUTH_PREFIX,
+    '/profile',
+    {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    },
+    { useAdminAuth: true }
+  );
+}
+
+export async function adminChangePasswordApi({ currentPassword, newPassword }) {
+  const payload = await apiFetch(
+    AUTH_PREFIX,
+    '/change-password',
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    },
+    { useAdminAuth: true }
+  );
+  const { accessToken, refreshToken } = payload.data || {};
+  setStoredAdminTokens(accessToken, refreshToken);
+  return payload;
 }
 
 export const DEFAULT_PAGE_SIZE = 20;
@@ -352,11 +478,11 @@ export async function adminGetUsersApi({ search, provider, page = 1, limit = DEF
   params.set('limit', String(limit));
   if (search) params.set('search', search);
   if (provider && provider !== 'all') params.set('provider', provider);
-  return apiFetch(ADMIN_PREFIX, `/users?${params.toString()}`, { method: 'GET' });
+  return apiFetch(ADMIN_PREFIX, `/users?${params.toString()}`, { method: 'GET' }, { useAdminAuth: true });
 }
 
 export async function adminDeleteUserApi(userId) {
-  return apiFetch(ADMIN_PREFIX, `/users/${encodeURIComponent(userId)}`, { method: 'DELETE' });
+  return apiFetch(ADMIN_PREFIX, `/users/${encodeURIComponent(userId)}`, { method: 'DELETE' }, { useAdminAuth: true });
 }
 
 export async function adminGetPaymentsApi({ search, status, page = 1, limit = DEFAULT_PAGE_SIZE } = {}) {
@@ -365,27 +491,27 @@ export async function adminGetPaymentsApi({ search, status, page = 1, limit = DE
   params.set('limit', String(limit));
   if (search) params.set('search', search);
   if (status && status !== 'all') params.set('status', status);
-  return apiFetch(ADMIN_PREFIX, `/payments?${params.toString()}`, { method: 'GET' });
+  return apiFetch(ADMIN_PREFIX, `/payments?${params.toString()}`, { method: 'GET' }, { useAdminAuth: true });
 }
 
 export async function adminGetDashboardApi() {
-  return apiFetch(ADMIN_PREFIX, '/dashboard', { method: 'GET' });
+  return apiFetch(ADMIN_PREFIX, '/dashboard', { method: 'GET' }, { useAdminAuth: true });
 }
 
 export async function adminGetDashboardCardsApi() {
-  return apiFetch(ADMIN_PREFIX, '/dashboard/cards', { method: 'GET' });
+  return apiFetch(ADMIN_PREFIX, '/dashboard/cards', { method: 'GET' }, { useAdminAuth: true });
 }
 
 export async function adminGetDashboardCategoryUsageApi() {
-  return apiFetch(ADMIN_PREFIX, '/dashboard/category-usage', { method: 'GET' });
+  return apiFetch(ADMIN_PREFIX, '/dashboard/category-usage', { method: 'GET' }, { useAdminAuth: true });
 }
 
 export async function adminGetDashboardRecentUsersApi(limit = 5) {
-  return apiFetch(ADMIN_PREFIX, `/dashboard/recent-users?limit=${limit}`, { method: 'GET' });
+  return apiFetch(ADMIN_PREFIX, `/dashboard/recent-users?limit=${limit}`, { method: 'GET' }, { useAdminAuth: true });
 }
 
 export async function adminGetDashboardRecentPaymentsApi(limit = 5) {
-  return apiFetch(ADMIN_PREFIX, `/dashboard/recent-payments?limit=${limit}`, { method: 'GET' });
+  return apiFetch(ADMIN_PREFIX, `/dashboard/recent-payments?limit=${limit}`, { method: 'GET' }, { useAdminAuth: true });
 }
 
 // =====================================================================

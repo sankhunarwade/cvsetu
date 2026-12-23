@@ -158,17 +158,15 @@ function AdminFilterSelect({ label, value, options, onChange }) {
       <button
         type="button"
         onClick={() => setOpen((p) => !p)}
-        className={`w-full px-3 py-2 rounded-xl text-xs font-semibold border flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-          open || String(value) !== 'all'
+        className={`w-full px-3 py-2 rounded-xl text-xs font-semibold border flex items-center justify-between gap-2 transition-colors cursor-pointer ${open || String(value) !== 'all'
             ? 'bg-black/60 border-orange-500/60 text-white'
             : 'bg-black/40 border-neutral-800 text-neutral-200 hover:border-neutral-600'
-        }`}
+          }`}
       >
         <span className="truncate">{current?.label || 'All'}</span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-neutral-400 shrink-0 transition-transform duration-150 ${
-            open ? 'rotate-180 text-orange-400' : ''
-          }`}
+          className={`w-3.5 h-3.5 text-neutral-400 shrink-0 transition-transform duration-150 ${open ? 'rotate-180 text-orange-400' : ''
+            }`}
         />
       </button>
 
@@ -191,11 +189,10 @@ function AdminFilterSelect({ label, value, options, onChange }) {
                     onChange(String(opt.id));
                     setOpen(false);
                   }}
-                  className={`w-full px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                    active
+                  className={`w-full px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${active
                       ? 'bg-gradient-to-r from-orange-600/25 to-amber-500/15 text-white border border-orange-500/30'
                       : 'text-neutral-300 hover:text-white hover:bg-white/[0.05] border border-transparent'
-                  }`}
+                    }`}
                 >
                   <span className="truncate">{opt.label}</span>
                   {active && <Check className="w-3.5 h-3.5 text-orange-400 shrink-0" />}
@@ -264,11 +261,10 @@ function PaginationBar({ pagination, onPageChange }) {
                 key={p}
                 type="button"
                 onClick={() => onPageChange(p)}
-                className={`min-w-[30px] px-2 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
-                  p === currentPage
+                className={`min-w-[30px] px-2 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${p === currentPage
                     ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow'
                     : 'border border-neutral-800 bg-black/30 text-neutral-300 hover:border-orange-500/50 hover:text-white'
-                }`}
+                  }`}
               >
                 {p}
               </button>
@@ -292,13 +288,13 @@ function PaginationBar({ pagination, onPageChange }) {
 
 export default function AdminPage({ onNotify }) {
   const {
-    user,
-    profile,
-    authLoading,
+    adminUser: user,
+    adminProfile: profile,
+    adminAuthLoading: authLoading,
     signInAsAdmin,
-    signOut,
-    updateProfile,
-    changePassword,
+    signOutAdmin: signOut,
+    updateAdminProfile: updateProfile,
+    changeAdminPassword: changePassword,
   } = useAuth();
   const { refreshCatalog } = useCatalog();
   const navigate = useNavigate();
@@ -486,17 +482,17 @@ export default function AdminPage({ onNotify }) {
         fetchAllPaginated(getCategoriesApi).catch(() => []),
         tplCategoryFilter !== 'all'
           ? fetchAllPaginated(getTemplatesApi, {
-              search: tplSearch.trim(),
-              ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
-            })
-              .then((allTpls) => ({ __allTpls: allTpls }))
-              .catch(() => ({ data: [], pagination: DEFAULT_PAGINATION }))
+            search: tplSearch.trim(),
+            ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
+          })
+            .then((allTpls) => ({ __allTpls: allTpls }))
+            .catch(() => ({ data: [], pagination: DEFAULT_PAGINATION }))
           : getTemplatesApi({
-              search: tplSearch.trim(),
-              ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
-              page: tplPage,
-              limit: DEFAULT_PAGE_SIZE,
-            }).catch(() => ({ data: [], pagination: DEFAULT_PAGINATION })),
+            search: tplSearch.trim(),
+            ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
+            page: tplPage,
+            limit: DEFAULT_PAGE_SIZE,
+          }).catch(() => ({ data: [], pagination: DEFAULT_PAGINATION })),
         fetchFaqsPaginated({ publishedOnly: false, page: faqPage, limit: DEFAULT_PAGE_SIZE }),
         fetchAdminSettings(),
       ]);
@@ -521,12 +517,12 @@ export default function AdminPage({ onNotify }) {
       setAllCategories(normalizedCats);
       const resolvedTemplatesRes = templatesRes?.__allTpls
         ? buildFilteredTemplatesPage(
-            templatesRes.__allTpls,
-            tplCategoryFilter,
-            normalizedCats,
-            tplPage,
-            DEFAULT_PAGE_SIZE
-          )
+          templatesRes.__allTpls,
+          tplCategoryFilter,
+          normalizedCats,
+          tplPage,
+          DEFAULT_PAGE_SIZE
+        )
         : templatesRes;
       setBackendTemplates(Array.isArray(resolvedTemplatesRes?.data) ? resolvedTemplatesRes.data : []);
       setTplPagination(resolvedTemplatesRes?.pagination || DEFAULT_PAGINATION);
@@ -573,17 +569,17 @@ export default function AdminPage({ onNotify }) {
       fetchAllPaginated(getCategoriesApi).catch(() => []),
       tplCategoryFilter !== 'all'
         ? fetchAllPaginated(getTemplatesApi, {
-            search: tplSearch.trim(),
-            ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
-          })
-            .then((allTpls) => ({ __allTpls: allTpls }))
-            .catch(() => ({ data: [], pagination: DEFAULT_PAGINATION }))
+          search: tplSearch.trim(),
+          ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
+        })
+          .then((allTpls) => ({ __allTpls: allTpls }))
+          .catch(() => ({ data: [], pagination: DEFAULT_PAGINATION }))
         : getTemplatesApi({
-            search: tplSearch.trim(),
-            ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
-            page: tplPage,
-            limit: DEFAULT_PAGE_SIZE,
-          }).catch(() => ({ data: [], pagination: DEFAULT_PAGINATION })),
+          search: tplSearch.trim(),
+          ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
+          page: tplPage,
+          limit: DEFAULT_PAGE_SIZE,
+        }).catch(() => ({ data: [], pagination: DEFAULT_PAGINATION })),
       fetchFaqsPaginated({ publishedOnly: false, page: faqPage, limit: DEFAULT_PAGE_SIZE }),
       fetchAdminSettings(),
     ])
@@ -610,12 +606,12 @@ export default function AdminPage({ onNotify }) {
         setAllCategories(normalizedCats);
         const resolvedTemplatesRes = templatesRes?.__allTpls
           ? buildFilteredTemplatesPage(
-              templatesRes.__allTpls,
-              tplCategoryFilter,
-              normalizedCats,
-              tplPage,
-              DEFAULT_PAGE_SIZE
-            )
+            templatesRes.__allTpls,
+            tplCategoryFilter,
+            normalizedCats,
+            tplPage,
+            DEFAULT_PAGE_SIZE
+          )
           : templatesRes;
         setBackendTemplates(Array.isArray(resolvedTemplatesRes?.data) ? resolvedTemplatesRes.data : []);
         setTplPagination(resolvedTemplatesRes?.pagination || DEFAULT_PAGINATION);
@@ -1542,7 +1538,7 @@ export default function AdminPage({ onNotify }) {
               {activeTab === 'profile'
                 ? 'Admin Profile'
                 : activeTab === 'users' && selectedMember
-                  ? 'Member Details'
+                  ? 'User Details'
                   : SIDEBAR_ITEMS.find((s) => s.id === activeTab)?.label}
             </h1>
           </div>
@@ -1606,188 +1602,187 @@ export default function AdminPage({ onNotify }) {
                   const recentPaymentsList = dashboardData.recentPayments || [];
 
                   return (
-                  <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                      {[
-                        { label: 'Total Users', val: cards.totalUsers, icon: Users },
-                        { label: 'Total Resumes', val: cards.totalResumes, icon: FileText },
-                        { label: 'Paid Unlocks', val: cards.paidUnlocks, icon: Crown },
-                        { label: 'Total Revenue', val: `₹${cards.totalRevenue}`, icon: BarChart3 },
-                      ].map((kpi, idx) => {
-                        const Icon = kpi.icon;
-                        return (
-                          <motion.div
-                            key={kpi.label}
-                            initial={{ opacity: 0, y: 16, scale: 0.97 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            transition={{ duration: 0.35, delay: idx * 0.06 }}
-                            whileHover={{ y: -4 }}
-                            className="relative overflow-hidden p-5 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-orange-950/60 hover:border-orange-500/50 shadow-lg hover:shadow-orange-950/30 transition-colors"
-                          >
-                            <div className="absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-orange-500/50 to-transparent" />
-                            <div className="flex items-center justify-between mb-3">
-                              <span className="text-xs font-semibold text-neutral-400">{kpi.label}</span>
-                              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/10 border border-orange-500/25 text-orange-400 flex items-center justify-center">
-                                <Icon className="w-4 h-4" />
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        {[
+                          { label: 'Total Users', val: cards.totalUsers, icon: Users },
+                          { label: 'Total Resumes', val: cards.totalResumes, icon: FileText },
+                          { label: 'Paid Unlocks', val: cards.paidUnlocks, icon: Crown },
+                          { label: 'Total Revenue', val: `₹${cards.totalRevenue}`, icon: BarChart3 },
+                        ].map((kpi, idx) => {
+                          const Icon = kpi.icon;
+                          return (
+                            <motion.div
+                              key={kpi.label}
+                              initial={{ opacity: 0, y: 16, scale: 0.97 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              transition={{ duration: 0.35, delay: idx * 0.06 }}
+                              whileHover={{ y: -4 }}
+                              className="relative overflow-hidden p-5 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-orange-950/60 hover:border-orange-500/50 shadow-lg hover:shadow-orange-950/30 transition-colors"
+                            >
+                              <div className="absolute top-0 inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-orange-500/50 to-transparent" />
+                              <div className="flex items-center justify-between mb-3">
+                                <span className="text-xs font-semibold text-neutral-400">{kpi.label}</span>
+                                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500/20 to-amber-500/10 border border-orange-500/25 text-orange-400 flex items-center justify-center">
+                                  <Icon className="w-4 h-4" />
+                                </div>
                               </div>
-                            </div>
-                            <div className="font-display text-2xl font-extrabold text-white">{kpi.val}</div>
-                          </motion.div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Template Category Usage Bar Chart */}
-                    <motion.div
-                      initial={{ opacity: 0, y: 14 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.35, delay: 0.15 }}
-                      className="p-5 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-orange-950/60 shadow-lg space-y-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <h2 className="font-display font-bold text-sm text-white">
-                            Template Category Usage
-                          </h2>
-                          <p className="text-xs text-neutral-400">
-                            Which template categories users are actively using (resumes + paid unlocks)
-                          </p>
-                        </div>
-                        <div className="relative z-0 inline-flex rounded-xl bg-black/45 p-1 border border-orange-950/60">
-                          {[
-                            { id: 'usage', label: 'User Usage' },
-                            { id: 'templates', label: 'Templates Count' },
-                          ].map((r) => {
-                            const active = categoryChartMetric === r.id;
-                            return (
-                              <button
-                                key={r.id}
-                                type="button"
-                                onClick={() => setCategoryChartMetric(r.id)}
-                                className={`relative px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${active ? 'text-white' : 'text-neutral-400 hover:text-white'
-                                  }`}
-                              >
-                                {active && (
-                                  <motion.span
-                                    layoutId="admin-chart-range"
-                                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                                    className="absolute inset-0 rounded-lg bg-gradient-to-r from-orange-600 to-amber-500"
-                                  />
-                                )}
-                                <span className="relative z-10">{r.label}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
+                              <div className="font-display text-2xl font-extrabold text-white">{kpi.val}</div>
+                            </motion.div>
+                          );
+                        })}
                       </div>
 
-                      {categoryBars.length === 0 ? (
-                        <div className="h-44 flex items-center justify-center text-xs text-neutral-500">
-                          No category usage data available yet.
-                        </div>
-                      ) : (
-                        <div className="h-48 flex items-end gap-3 pt-4 overflow-x-auto">
-                          {categoryBars.map((cat, idx) => {
-                            const metricVal =
-                              categoryChartMetric === 'templates'
-                                ? cat.templateCount
-                                : cat.totalUsageCount;
-                            const hPct =
-                              metricVal > 0
-                                ? Math.max(12, Math.round((metricVal / maxCategoryVal) * 100))
-                                : 6;
-                            return (
-                              <div
-                                key={cat.categoryId || cat.slug || idx}
-                                className="flex-1 min-w-[64px] flex flex-col items-center gap-1.5 group"
-                              >
-                                <div className="w-full flex flex-col items-center justify-end h-36">
-                                  <span className="text-[11px] text-orange-400 font-bold mb-1">
-                                    {metricVal}
-                                  </span>
-                                  <motion.div
-                                    initial={{ height: 0 }}
-                                    animate={{ height: `${hPct}%` }}
-                                    transition={{ duration: 0.5, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
-                                    className={`w-full max-w-[44px] rounded-t-lg shadow-md ${
-                                      metricVal > 0
-                                        ? 'bg-gradient-to-t from-orange-600 to-amber-400 group-hover:brightness-110 shadow-orange-600/20'
-                                        : 'bg-neutral-800/80'
+                      {/* Template Category Usage Bar Chart */}
+                      <motion.div
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.35, delay: 0.15 }}
+                        className="p-5 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-orange-950/60 shadow-lg space-y-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h2 className="font-display font-bold text-sm text-white">
+                              Template Category Usage
+                            </h2>
+                            <p className="text-xs text-neutral-400">
+                              Which template categories users are actively using (resumes + paid unlocks)
+                            </p>
+                          </div>
+                          <div className="relative z-0 inline-flex rounded-xl bg-black/45 p-1 border border-orange-950/60">
+                            {[
+                              { id: 'usage', label: 'User Usage' },
+                              { id: 'templates', label: 'Templates Count' },
+                            ].map((r) => {
+                              const active = categoryChartMetric === r.id;
+                              return (
+                                <button
+                                  key={r.id}
+                                  type="button"
+                                  onClick={() => setCategoryChartMetric(r.id)}
+                                  className={`relative px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${active ? 'text-white' : 'text-neutral-400 hover:text-white'
                                     }`}
-                                    title={`${cat.categoryName}: ${cat.totalUsageCount} uses (${cat.resumeUsageCount} resumes, ${cat.paidUnlockCount} paid unlocks) · ${cat.templateCount} templates`}
-                                  />
-                                </div>
-                                <span className="text-[11px] font-medium text-neutral-300 truncate w-full text-center">
-                                  {cat.categoryName}
-                                </span>
-                              </div>
-                            );
-                          })}
+                                >
+                                  {active && (
+                                    <motion.span
+                                      layoutId="admin-chart-range"
+                                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                                      className="absolute inset-0 rounded-lg bg-gradient-to-r from-orange-600 to-amber-500"
+                                    />
+                                  )}
+                                  <span className="relative z-10">{r.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                      )}
-                    </motion.div>
 
-                    {/* Recent Signups & Recent Payments */}
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                      <div className="p-5 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800/90 space-y-3">
-                        <h2 className="font-display font-bold text-sm text-white">Recent Signups (Last 5)</h2>
-                        {recentUsersList.length === 0 ? (
-                          <p className="text-xs text-neutral-500">No registered members yet.</p>
+                        {categoryBars.length === 0 ? (
+                          <div className="h-44 flex items-center justify-center text-xs text-neutral-500">
+                            No category usage data available yet.
+                          </div>
                         ) : (
-                          <div className="space-y-2">
-                            {recentUsersList.map((u) => (
-                              <div
-                                key={u.id}
-                                className="p-3 rounded-xl bg-[#09090b] border border-neutral-800/80 flex items-center justify-between gap-2 text-xs"
-                              >
-                                <div className="min-w-0">
-                                  <div className="font-bold text-white truncate">{u.name}</div>
-                                  <div className="text-neutral-400 truncate">{u.email}</div>
+                          <div className="h-48 flex items-end gap-3 pt-4 overflow-x-auto">
+                            {categoryBars.map((cat, idx) => {
+                              const metricVal =
+                                categoryChartMetric === 'templates'
+                                  ? cat.templateCount
+                                  : cat.totalUsageCount;
+                              const hPct =
+                                metricVal > 0
+                                  ? Math.max(12, Math.round((metricVal / maxCategoryVal) * 100))
+                                  : 6;
+                              return (
+                                <div
+                                  key={cat.categoryId || cat.slug || idx}
+                                  className="flex-1 min-w-[64px] flex flex-col items-center gap-1.5 group"
+                                >
+                                  <div className="w-full flex flex-col items-center justify-end h-36">
+                                    <span className="text-[11px] text-orange-400 font-bold mb-1">
+                                      {metricVal}
+                                    </span>
+                                    <motion.div
+                                      initial={{ height: 0 }}
+                                      animate={{ height: `${hPct}%` }}
+                                      transition={{ duration: 0.5, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                                      className={`w-full max-w-[44px] rounded-t-lg shadow-md ${metricVal > 0
+                                          ? 'bg-gradient-to-t from-orange-600 to-amber-400 group-hover:brightness-110 shadow-orange-600/20'
+                                          : 'bg-neutral-800/80'
+                                        }`}
+                                      title={`${cat.categoryName}: ${cat.totalUsageCount} uses (${cat.resumeUsageCount} resumes, ${cat.paidUnlockCount} paid unlocks) · ${cat.templateCount} templates`}
+                                    />
+                                  </div>
+                                  <span className="text-[11px] font-medium text-neutral-300 truncate w-full text-center">
+                                    {cat.categoryName}
+                                  </span>
                                 </div>
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/15 text-orange-400 shrink-0">
-                                  {u.provider}
-                                </span>
-                              </div>
-                            ))}
+                              );
+                            })}
                           </div>
                         )}
-                      </div>
+                      </motion.div>
 
-                      <div className="p-5 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800/90 space-y-3">
-                        <h2 className="font-display font-bold text-sm text-white">Recent Payments (Last 5)</h2>
-                        {recentPaymentsList.length === 0 ? (
-                          <p className="text-xs text-neutral-500">No payments recorded yet.</p>
-                        ) : (
-                          <div className="space-y-2">
-                            {recentPaymentsList.map((p) => (
-                              <div
-                                key={p.id}
-                                className="p-3 rounded-xl bg-[#09090b] border border-neutral-800/80 flex items-center justify-between gap-2 text-xs"
-                              >
-                                <div className="min-w-0">
-                                  <div className="font-bold text-white truncate">{p.userEmail}</div>
-                                  <div className="text-neutral-500 font-mono text-[10px]">{p.paymentId}</div>
+                      {/* Recent Signups & Recent Payments */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <div className="p-5 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800/90 space-y-3">
+                          <h2 className="font-display font-bold text-sm text-white">Recent Signups (Last 5)</h2>
+                          {recentUsersList.length === 0 ? (
+                            <p className="text-xs text-neutral-500">No registered members yet.</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {recentUsersList.map((u) => (
+                                <div
+                                  key={u.id}
+                                  className="p-3 rounded-xl bg-[#09090b] border border-neutral-800/80 flex items-center justify-between gap-2 text-xs"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="font-bold text-white truncate">{u.name}</div>
+                                    <div className="text-neutral-400 truncate">{u.email}</div>
+                                  </div>
+                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/15 text-orange-400 shrink-0">
+                                    {u.provider}
+                                  </span>
                                 </div>
-                                <div className="text-right shrink-0">
-                                  <div className="font-bold text-orange-400">₹{p.amount}</div>
-                                  <div
-                                    className={`text-[10px] font-semibold ${p.status === 'Success'
-                                      ? 'text-emerald-400'
-                                      : p.status === 'Pending'
-                                        ? 'text-amber-400'
-                                        : 'text-rose-400'
-                                      }`}
-                                  >
-                                    {p.status}
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="p-5 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800/90 space-y-3">
+                          <h2 className="font-display font-bold text-sm text-white">Recent Payments (Last 5)</h2>
+                          {recentPaymentsList.length === 0 ? (
+                            <p className="text-xs text-neutral-500">No payments recorded yet.</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {recentPaymentsList.map((p) => (
+                                <div
+                                  key={p.id}
+                                  className="p-3 rounded-xl bg-[#09090b] border border-neutral-800/80 flex items-center justify-between gap-2 text-xs"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="font-bold text-white truncate">{p.userEmail}</div>
+                                    <div className="text-neutral-500 font-mono text-[10px]">{p.paymentId}</div>
+                                  </div>
+                                  <div className="text-right shrink-0">
+                                    <div className="font-bold text-orange-400">₹{p.amount}</div>
+                                    <div
+                                      className={`text-[10px] font-semibold ${p.status === 'Success'
+                                        ? 'text-emerald-400'
+                                        : p.status === 'Pending'
+                                          ? 'text-amber-400'
+                                          : 'text-rose-400'
+                                        }`}
+                                    >
+                                      {p.status}
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </>
+                    </>
                   );
                 })()}
 
@@ -1849,14 +1844,6 @@ export default function AdminPage({ onNotify }) {
                           <p className="text-xs text-neutral-400 mt-1 break-all">{selectedMember.email}</p>
                           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
                             <span
-                              className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${selectedMember.is_pro
-                                ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white'
-                                : 'bg-neutral-800 text-neutral-300'
-                                }`}
-                            >
-                              {selectedMember.is_pro ? 'Pro Member' : 'Free Member'}
-                            </span>
-                            <span
                               className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${selectedMember.provider === 'Google'
                                 ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
                                 : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
@@ -1872,12 +1859,6 @@ export default function AdminPage({ onNotify }) {
                           <div className="rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 p-6 space-y-4">
                             <h3 className="font-display font-bold text-sm text-white">Member Account Details</h3>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                              <div className="p-3 rounded-xl bg-[#09090b] border border-neutral-800/80">
-                                <div className="text-[10px] uppercase tracking-wider text-neutral-500 font-semibold">
-                                  Member ID
-                                </div>
-                                <div className="font-mono text-neutral-200 mt-1 truncate">{selectedMember.id}</div>
-                              </div>
                               <div className="p-3 rounded-xl bg-[#09090b] border border-neutral-800/80">
                                 <div className="text-[10px] uppercase tracking-wider text-neutral-500 font-semibold">
                                   Email Address
@@ -2008,11 +1989,10 @@ export default function AdminPage({ onNotify }) {
                           <button
                             type="button"
                             onClick={() => setUserFilterOpen((p) => !p)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                              userFilterOpen || userProviderFilter !== 'all'
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${userFilterOpen || userProviderFilter !== 'all'
                                 ? 'bg-[#09130f]/90 border-orange-500/60 text-orange-300'
                                 : 'bg-[#09130f]/75 backdrop-blur-md border-white/15 text-neutral-100 hover:border-orange-500/40'
-                            }`}
+                              }`}
                           >
                             <SlidersHorizontal className="w-3.5 h-3.5 text-orange-400" />
                             <span>Filter</span>
@@ -2174,11 +2154,10 @@ export default function AdminPage({ onNotify }) {
                           <button
                             type="button"
                             onClick={() => setCatFilterOpen((p) => !p)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                              catFilterOpen || catStatusFilter !== 'all'
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${catFilterOpen || catStatusFilter !== 'all'
                                 ? 'bg-[#09130f]/90 border-orange-500/60 text-orange-300'
                                 : 'bg-[#09130f]/75 backdrop-blur-md border-white/15 text-neutral-100 hover:border-orange-500/40'
-                            }`}
+                              }`}
                           >
                             <SlidersHorizontal className="w-3.5 h-3.5 text-orange-400" />
                             <span>Filter</span>
@@ -2225,11 +2204,10 @@ export default function AdminPage({ onNotify }) {
                                           setCatStatusFilter(opt.id);
                                           setCatPage(1);
                                         }}
-                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
-                                          catStatusFilter === opt.id
+                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${catStatusFilter === opt.id
                                             ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
                                             : 'bg-black/40 border border-neutral-800 text-neutral-300 hover:border-neutral-600'
-                                        }`}
+                                          }`}
                                       >
                                         {opt.label}
                                       </button>
@@ -2306,14 +2284,12 @@ export default function AdminPage({ onNotify }) {
                                     aria-checked={cat.isActive !== false}
                                     aria-label={`Toggle ${cat.name} active status`}
                                     onClick={() => handleToggleCategoryActive(cat)}
-                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                                      cat.isActive !== false ? 'bg-emerald-500' : 'bg-neutral-700'
-                                    }`}
+                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${cat.isActive !== false ? 'bg-emerald-500' : 'bg-neutral-700'
+                                      }`}
                                   >
                                     <span
-                                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
-                                        cat.isActive !== false ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                                      }`}
+                                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${cat.isActive !== false ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                                        }`}
                                     />
                                   </button>
                                 </td>
@@ -2386,11 +2362,10 @@ export default function AdminPage({ onNotify }) {
                           <button
                             type="button"
                             onClick={() => setTplFilterOpen((p) => !p)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
-                              tplFilterOpen || activeTplFilterCount > 0
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${tplFilterOpen || activeTplFilterCount > 0
                                 ? 'bg-[#09130f]/90 border-orange-500/60 text-orange-300'
                                 : 'bg-[#09130f]/75 backdrop-blur-md border-white/15 text-neutral-100 hover:border-orange-500/40'
-                            }`}
+                              }`}
                           >
                             <SlidersHorizontal className="w-3.5 h-3.5 text-orange-400" />
                             <span>Filter</span>
@@ -2571,14 +2546,12 @@ export default function AdminPage({ onNotify }) {
                                       aria-checked={tpl.isActive !== false}
                                       aria-label={`Toggle ${tpl.templateName} active status`}
                                       onClick={() => handleToggleTemplateActive(tpl)}
-                                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                                        tpl.isActive !== false ? 'bg-emerald-500' : 'bg-neutral-700'
-                                      }`}
+                                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${tpl.isActive !== false ? 'bg-emerald-500' : 'bg-neutral-700'
+                                        }`}
                                     >
                                       <span
-                                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
-                                          tpl.isActive !== false ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                                        }`}
+                                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${tpl.isActive !== false ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                                          }`}
                                       />
                                     </button>
                                   </td>
@@ -2815,59 +2788,59 @@ export default function AdminPage({ onNotify }) {
                         </div>
                       ) : (
                         faqs.map((faq) => (
-                        <div
-                          key={faq.id}
-                          className="p-4 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
-                        >
-                          <div className="space-y-1 flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="px-2 py-0.5 rounded bg-neutral-800 text-[10px] font-mono text-neutral-300">
-                                #{faq.sort_order ?? 0}
-                              </span>
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${faq.published !== false
-                                  ? 'bg-emerald-500/15 text-emerald-400'
-                                  : 'bg-neutral-800 text-neutral-400'
-                                  }`}
-                              >
-                                {faq.published !== false ? 'Published' : 'Draft'}
-                              </span>
+                          <div
+                            key={faq.id}
+                            className="p-4 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+                          >
+                            <div className="space-y-1 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded bg-neutral-800 text-[10px] font-mono text-neutral-300">
+                                  #{faq.sort_order ?? 0}
+                                </span>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${faq.published !== false
+                                    ? 'bg-emerald-500/15 text-emerald-400'
+                                    : 'bg-neutral-800 text-neutral-400'
+                                    }`}
+                                >
+                                  {faq.published !== false ? 'Published' : 'Draft'}
+                                </span>
+                              </div>
+                              <h3 className="font-display font-bold text-sm text-white">{faq.question}</h3>
+                              <p className="text-xs text-neutral-400 leading-relaxed">{faq.answer}</p>
                             </div>
-                            <h3 className="font-display font-bold text-sm text-white">{faq.question}</h3>
-                            <p className="text-xs text-neutral-400 leading-relaxed">{faq.answer}</p>
-                          </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateFaq(faq.id, { published: faq.published === false }).then(() => {
-                                  onNotify?.('Updated FAQ status');
-                                  loadAllAdminData();
-                                })
-                              }
-                              className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-neutral-800 hover:border-orange-500 text-neutral-300 cursor-pointer"
-                            >
-                              {faq.published !== false ? 'Unpublish' : 'Publish'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openFaqEditor(faq)}
-                              className="p-2 rounded-lg border border-neutral-800 hover:border-orange-500 text-neutral-300 cursor-pointer"
-                              aria-label="Edit FAQ"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleRequestDeleteFaq(faq)}
-                              className="p-2 rounded-lg border border-neutral-800 hover:border-rose-500 text-rose-400 cursor-pointer"
-                              aria-label="Delete FAQ"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateFaq(faq.id, { published: faq.published === false }).then(() => {
+                                    onNotify?.('Updated FAQ status');
+                                    loadAllAdminData();
+                                  })
+                                }
+                                className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-neutral-800 hover:border-orange-500 text-neutral-300 cursor-pointer"
+                              >
+                                {faq.published !== false ? 'Unpublish' : 'Publish'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openFaqEditor(faq)}
+                                className="p-2 rounded-lg border border-neutral-800 hover:border-orange-500 text-neutral-300 cursor-pointer"
+                                aria-label="Edit FAQ"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRequestDeleteFaq(faq)}
+                                className="p-2 rounded-lg border border-neutral-800 hover:border-rose-500 text-rose-400 cursor-pointer"
+                                aria-label="Delete FAQ"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
-                        </div>
                         ))
                       )}
                     </div>

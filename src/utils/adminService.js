@@ -6,7 +6,7 @@ import {
   createFaqApi,
   deleteFaqApi,
   getFaqsApi,
-  getStoredAccessToken,
+  getStoredAdminAccessToken,
   updateFaqApi,
 } from '../lib/authApi';
 
@@ -304,7 +304,7 @@ export async function fetchPayments() {
       .order('created_at', { ascending: false });
     if (!error && Array.isArray(data)) return data;
   }
-  if (getStoredAccessToken()) {
+  if (getStoredAdminAccessToken()) {
     try {
       localStorage.removeItem(KEY_PAYMENTS);
     } catch {
@@ -376,8 +376,8 @@ export async function fetchAdminUsersAndStats({ search = '', provider = 'all', p
     };
   }
 
-  // Backend MongoDB Users aggregation (when signed in via Backend JWT)
-  if (getStoredAccessToken()) {
+  // Backend MongoDB Users aggregation (when signed in via Admin JWT)
+  if (getStoredAdminAccessToken()) {
     try {
       const res = await adminGetUsersApi({ search, provider, page, limit });
       const dbUsers = res?.data?.users || [];
@@ -493,7 +493,7 @@ export async function deleteAdminUser(userId) {
     return;
   }
 
-  if (getStoredAccessToken()) {
+  if (getStoredAdminAccessToken()) {
     await adminDeleteUserApi(userId);
     return;
   }

@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
+  adminChangePasswordApi,
+  adminGetMeApi,
   adminLoginApi,
+  adminLogoutApi,
+  adminUpdateProfileApi,
   changePasswordApi,
+  clearStoredAdminTokens,
   clearStoredTokens,
   forgotPasswordApi,
   getMeApi,
   getProfileApi,
   getStoredAccessToken,
+  getStoredAdminAccessToken,
+  getStoredAdminRefreshToken,
   getStoredRefreshToken,
   googleAuthApi,
   logoutApi,
@@ -165,6 +172,11 @@ export function AuthProvider({ children }) {
   const [authLoading, setAuthLoading] = useState(() =>
     Boolean(getStoredAccessToken() || getStoredRefreshToken())
   );
+  const [adminUser, setAdminUser] = useState(null);
+  const [adminProfile, setAdminProfile] = useState(null);
+  const [adminAuthLoading, setAdminAuthLoading] = useState(() =>
+    Boolean(getStoredAdminAccessToken() || getStoredAdminRefreshToken())
+  );
   const [unlockedTemplates, setUnlockedTemplates] = useState(() => loadLocalUnlocks());
   const [profileModalOpen, setProfileModalOpen] = useState(false);
 
@@ -184,7 +196,21 @@ export function AuthProvider({ children }) {
     setSession(null);
   }, []);
 
-  // Restore session on mount via GET /api/v1/auth/me (with automatic refresh fallback)
+  const applyAuthenticatedAdmin = useCallback((apiUser) => {
+    const normalized = normalizeBackendUser(apiUser);
+    const nextProfile = toProfileObject(apiUser);
+    setAdminUser(normalized);
+    setAdminProfile(nextProfile);
+    return normalized;
+  }, []);
+
+  const clearAdminAuthState = useCallback(() => {
+    clearStoredAdminTokens();
+    setAdminUser(null);
+    setAdminProfile(null);
+  }, []);
+
+  // Restore member session on mount via GET /api/v1/auth/me
   useEffect(() => {
     const hasTokens = Boolean(getStoredAccessToken() || getStoredRefreshToken());
     if (!hasTokens) {
@@ -214,6 +240,36 @@ export function AuthProvider({ children }) {
     };
   }, [applyAuthenticatedUser, clearAuthState]);
 
+  // Restore admin session on mount via GET /api/v1/admin/me (independent of member session)
+  useEffect(() => {
+    const hasAdminTokens = Boolean(getStoredAdminAccessToken() || getStoredAdminRefreshToken());
+    if (!hasAdminTokens) {
+      return;
+    }
+
+    let active = true;
+    adminGetMeApi()
+      .then((res) => {
+        if (!active) return;
+        const apiUser = res?.data?.user;
+        if (apiUser && apiUser.role === 'super_admin') {
+          applyAuthenticatedAdmin(apiUser);
+        } else {
+          clearAdminAuthState();
+        }
+      })
+      .catch(() => {
+        if (active) clearAdminAuthState();
+      })
+      .finally(() => {
+        if (active) setAdminAuthLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [applyAuthenticatedAdmin, clearAdminAuthState]);
+
   const refreshProfile = useCallback(async () => {
     const res = await getProfileApi();
     const apiUser = res?.data?.user;
@@ -234,11 +290,35 @@ export function AuthProvider({ children }) {
 
   const signInAsAdmin = async (email, password) => {
     const res = await adminLoginApi({ email, password });
-    const normalized = applyAuthenticatedUser(res?.data?.user);
+    const normalized = applyAuthenticatedAdmin(res?.data?.user);
     return {
       user: normalized,
       session: { user: normalized, accessToken: res?.data?.accessToken },
     };
+  };
+
+  const signOutAdmin = async () => {
+    await adminLogoutApi();
+    clearAdminAuthState();
+  };
+
+  const updateAdminProfile = async ({ fullName, avatarUrl }) => {
+    if (!adminUser) throw new Error('Admin not signed in.');
+    const payload = {};
+    if (fullName !== undefined) payload.name = fullName;
+    if (avatarUrl !== undefined) payload.avatar = avatarUrl;
+    const res = await adminUpdateProfileApi(payload);
+    if (res?.data?.user) {
+      applyAuthenticatedAdmin(res.data.user);
+    }
+  };
+
+  const changeAdminPassword = async (currentPassword, newPassword) => {
+    if (!adminUser) throw new Error('Admin not signed in.');
+    const res = await adminChangePasswordApi({ currentPassword, newPassword });
+    if (res?.data?.user) {
+      applyAuthenticatedAdmin(res.data.user);
+    }
   };
 
   const signUpWithEmail = async (fullName, email, password, avatarUrl = '') => {
@@ -410,6 +490,9 @@ export function AuthProvider({ children }) {
         user,
         profile,
         authLoading,
+        adminUser,
+        adminProfile,
+        adminAuthLoading,
         isSupabaseConfigured,
         isGoogleConfigured: Boolean(
           GOOGLE_CLIENT_ID && !GOOGLE_CLIENT_ID.includes('your_google_client_id')
@@ -420,6 +503,9 @@ export function AuthProvider({ children }) {
         refreshProfile,
         signInWithEmail,
         signInAsAdmin,
+        signOutAdmin,
+        updateAdminProfile,
+        changeAdminPassword,
         signUpWithEmail,
         resetPassword,
         confirmResetPassword,
