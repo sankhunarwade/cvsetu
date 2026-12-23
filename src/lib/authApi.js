@@ -1,6 +1,51 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 const AUTH_PREFIX = `${API_BASE_URL}/api/v1/auth`;
 const ADMIN_PREFIX = `${API_BASE_URL}/api/v1/admin`;
+const CATEGORIES_PREFIX = `${API_BASE_URL}/api/v1/categories`;
+const TEMPLATES_PREFIX = `${API_BASE_URL}/api/v1/templates`;
+const FAQS_PREFIX = `${API_BASE_URL}/api/v1/faqs`;
+const TIPS_PREFIX = `${API_BASE_URL}/api/v1/tips`;
+
+export function resolveMediaUrl(url) {
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  const normalized = url.startsWith('/') ? url : `/${url}`;
+  return `${API_BASE_URL}${normalized}`;
+}
+
+export function normalizeApiTemplate(t) {
+  if (!t) return null;
+  const bestForList = Array.isArray(t.bestFor)
+    ? t.bestFor
+    : t.bestFor
+      ? [String(t.bestFor)]
+      : [];
+  return {
+    ...t,
+    id: t.templateKey || String(t.id || t._id),
+    _id: t._id,
+    numericId: t.id,
+    name: t.templateName || t.name || '',
+    tagline: t.tagline || '',
+    badge: t.badge || '',
+    category: t.category?.slug || (typeof t.category === 'string' ? t.category : 'ats'),
+    categoryName: t.category?.name || '',
+    categoryObj: typeof t.category === 'object' ? t.category : null,
+    supportsPhoto: Boolean(t.supportsPhoto),
+    isNonAts: Boolean(t.isNonAts),
+    isPremium: Boolean(t.isPremium),
+    price: Number(t.price) || 0,
+    audience: Array.isArray(t.audience) ? t.audience : [],
+    description: t.description || '',
+    bestFor: bestForList.join(', '),
+    bestForList,
+    defaultAccent: t.defaultAccent || '#ea580c',
+    defaultFont: t.defaultFont || 'sans',
+    thumbnail: resolveMediaUrl(t.thumbnail || ''),
+    isActive: t.isActive !== false,
+    order: t.order ?? 0,
+  };
+}
 
 const ACCESS_TOKEN_KEY = 'cvsetu_access_token';
 const REFRESH_TOKEN_KEY = 'cvsetu_refresh_token';
@@ -94,8 +139,9 @@ export async function refreshTokenApi(explicitRefreshToken) {
 }
 
 async function apiFetch(prefix, path, options = {}, { retryOnAuth = true } = {}) {
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = new Headers(options.headers || {});
-  if (!headers.has('Content-Type') && options.body !== undefined) {
+  if (!isFormData && !headers.has('Content-Type') && options.body !== undefined) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -116,7 +162,7 @@ async function apiFetch(prefix, path, options = {}, { retryOnAuth = true } = {})
       try {
         await refreshTokenApi();
         const retryHeaders = new Headers(options.headers || {});
-        if (!retryHeaders.has('Content-Type') && options.body !== undefined) {
+        if (!isFormData && !retryHeaders.has('Content-Type') && options.body !== undefined) {
           retryHeaders.set('Content-Type', 'application/json');
         }
         const nextToken = getStoredAccessToken();
@@ -281,10 +327,181 @@ export async function adminGetMeApi() {
   return apiFetch(ADMIN_PREFIX, '/me', { method: 'GET' });
 }
 
-export async function adminGetUsersApi() {
-  return apiFetch(ADMIN_PREFIX, '/users', { method: 'GET' });
+export const DEFAULT_PAGE_SIZE = 20;
+
+export async function fetchAllPaginated(apiFn, params = {}) {
+  const allItems = [];
+  let page = 1;
+  let hasNext = true;
+
+  while (hasNext) {
+    const res = await apiFn({ ...params, page, limit: DEFAULT_PAGE_SIZE });
+    const items = Array.isArray(res?.data) ? res.data : [];
+    allItems.push(...items);
+    hasNext = Boolean(res?.pagination?.hasNextPage);
+    page += 1;
+    if (page > 50) break;
+  }
+
+  return allItems;
+}
+
+export async function adminGetUsersApi({ search, provider, page = 1, limit = DEFAULT_PAGE_SIZE } = {}) {
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+  if (search) params.set('search', search);
+  if (provider && provider !== 'all') params.set('provider', provider);
+  return apiFetch(ADMIN_PREFIX, `/users?${params.toString()}`, { method: 'GET' });
 }
 
 export async function adminDeleteUserApi(userId) {
   return apiFetch(ADMIN_PREFIX, `/users/${encodeURIComponent(userId)}`, { method: 'DELETE' });
+}
+
+export async function adminGetPaymentsApi({ search, status, page = 1, limit = DEFAULT_PAGE_SIZE } = {}) {
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+  if (search) params.set('search', search);
+  if (status && status !== 'all') params.set('status', status);
+  return apiFetch(ADMIN_PREFIX, `/payments?${params.toString()}`, { method: 'GET' });
+}
+
+export async function adminGetDashboardApi() {
+  return apiFetch(ADMIN_PREFIX, '/dashboard', { method: 'GET' });
+}
+
+export async function adminGetDashboardCardsApi() {
+  return apiFetch(ADMIN_PREFIX, '/dashboard/cards', { method: 'GET' });
+}
+
+export async function adminGetDashboardCategoryUsageApi() {
+  return apiFetch(ADMIN_PREFIX, '/dashboard/category-usage', { method: 'GET' });
+}
+
+export async function adminGetDashboardRecentUsersApi(limit = 5) {
+  return apiFetch(ADMIN_PREFIX, `/dashboard/recent-users?limit=${limit}`, { method: 'GET' });
+}
+
+export async function adminGetDashboardRecentPaymentsApi(limit = 5) {
+  return apiFetch(ADMIN_PREFIX, `/dashboard/recent-payments?limit=${limit}`, { method: 'GET' });
+}
+
+// =====================================================================
+// Categories API (/api/v1/categories)
+// =====================================================================
+export async function getCategoriesApi({ isActive, search, page = 1, limit = DEFAULT_PAGE_SIZE } = {}) {
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+  if (isActive !== undefined) params.set('isActive', String(isActive));
+  if (search) params.set('search', search);
+  return apiFetch(CATEGORIES_PREFIX, `?${params.toString()}`, { method: 'GET' });
+}
+
+export async function getCategoryByIdApi(id) {
+  return apiFetch(CATEGORIES_PREFIX, `/${encodeURIComponent(id)}`, { method: 'GET' });
+}
+
+export async function createCategoryApi(payload) {
+  return apiFetch(CATEGORIES_PREFIX, '', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateCategoryApi(id, payload) {
+  return apiFetch(CATEGORIES_PREFIX, `/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteCategoryApi(id) {
+  return apiFetch(CATEGORIES_PREFIX, `/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+// =====================================================================
+// Resume Templates API (/api/v1/templates)
+// =====================================================================
+export async function getTemplatesApi({ category, search, isActive, page = 1, limit = DEFAULT_PAGE_SIZE } = {}) {
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+  if (category && category !== 'all') params.set('category', category);
+  if (search) params.set('search', search);
+  if (isActive !== undefined) params.set('isActive', String(isActive));
+  return apiFetch(TEMPLATES_PREFIX, `?${params.toString()}`, { method: 'GET' });
+}
+
+export async function getTemplateByIdApi(id) {
+  return apiFetch(TEMPLATES_PREFIX, `/${encodeURIComponent(id)}`, { method: 'GET' });
+}
+
+export async function createTemplateApi(payload) {
+  const body = payload instanceof FormData ? payload : JSON.stringify(payload);
+  return apiFetch(TEMPLATES_PREFIX, '', {
+    method: 'POST',
+    body,
+  });
+}
+
+export async function updateTemplateApi(id, payload) {
+  const body = payload instanceof FormData ? payload : JSON.stringify(payload);
+  return apiFetch(TEMPLATES_PREFIX, `/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body,
+  });
+}
+
+export async function deleteTemplateApi(id) {
+  return apiFetch(TEMPLATES_PREFIX, `/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+// =====================================================================
+// FAQs API (/api/v1/faqs)
+// =====================================================================
+export async function getFaqsApi({ published, search, page = 1, limit = DEFAULT_PAGE_SIZE } = {}) {
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+  if (published !== undefined) params.set('published', String(published));
+  if (search) params.set('search', search);
+  return apiFetch(FAQS_PREFIX, `?${params.toString()}`, { method: 'GET' });
+}
+
+export async function createFaqApi(payload) {
+  return apiFetch(FAQS_PREFIX, '', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateFaqApi(id, payload) {
+  return apiFetch(FAQS_PREFIX, `/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteFaqApi(id) {
+  return apiFetch(FAQS_PREFIX, `/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+// =====================================================================
+// Resume Tips API (/api/v1/tips)
+// =====================================================================
+export async function getTipsApi({ isActive, page = 1, limit = DEFAULT_PAGE_SIZE } = {}) {
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+  if (isActive !== undefined) params.set('isActive', String(isActive));
+  return apiFetch(TIPS_PREFIX, `?${params.toString()}`, { method: 'GET' });
 }

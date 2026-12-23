@@ -23,7 +23,7 @@ import PreviewPanel from './PreviewPanel';
 import TemplateDrawer from './TemplateDrawer';
 import UserMenu from './UserMenu';
 import ResumeRenderer from '../templates/ResumeRenderer';
-import { TEMPLATES } from '../data/resumeData';
+import { useCatalog } from '../context/useCatalog';
 import { useAuth } from '../context/useAuth';
 import { exportResumeDOCX } from '../utils/docxExport';
 import { useScrollLock } from '../utils/useScrollLock';
@@ -49,6 +49,7 @@ export default function BuilderWorkspace({
   onNotify,
 }) {
   const { user, isTemplateUnlocked, signInWithGoogle } = useAuth();
+  const { templates } = useCatalog();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
@@ -72,8 +73,10 @@ export default function BuilderWorkspace({
 
   useScrollLock(leaveDialogOpen);
 
-  const activeTemplate = TEMPLATES.find((t) => t.id === settings.templateId) || TEMPLATES[1];
-  const isLockedPremium = Boolean(activeTemplate.isPremium && !isTemplateUnlocked(activeTemplate.id));
+  const activeTemplate =
+    templates.find((t) => t.id === settings.templateId) ||
+    templates[0] || { id: settings.templateId, name: 'Template', isPremium: false };
+  const isLockedPremium = Boolean(activeTemplate?.isPremium && !isTemplateUnlocked(activeTemplate.id));
 
   const handleRequireEditAuth = (mode = 'signin') => {
     onRequireAuth(

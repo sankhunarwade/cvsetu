@@ -16,7 +16,9 @@ import {
   Eye,
   EyeOff,
   FileText,
+  FolderKanban,
   HelpCircle,
+  Image as ImageIcon,
   LayoutDashboard,
   Layers,
   Lock,
@@ -37,11 +39,25 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
-import { SAMPLE_RESUME, TEMPLATES } from '../data/resumeData';
+import { useCatalog } from '../context/useCatalog';
+import { SAMPLE_RESUME } from '../data/resumeData';
 import ResumeRenderer from '../templates/ResumeRenderer';
 import { useScrollLock } from '../utils/useScrollLock';
 import {
-  createCustomTemplate,
+  adminGetDashboardApi,
+  createCategoryApi,
+  createTemplateApi,
+  DEFAULT_PAGE_SIZE,
+  deleteCategoryApi,
+  deleteTemplateApi,
+  fetchAllPaginated,
+  getCategoriesApi,
+  getTemplatesApi,
+  resolveMediaUrl,
+  updateCategoryApi,
+  updateTemplateApi,
+} from '../lib/authApi';
+import {
   createFaq,
   DEFAULT_ADMIN_SETTINGS,
   deleteAdminUser,
@@ -49,19 +65,17 @@ import {
   exportPaymentsCsv,
   fetchAdminSettings,
   fetchAdminUsersAndStats,
-  fetchFaqs,
-  fetchTemplateOverrides,
+  fetchFaqsPaginated,
   getAdminEmailLabel,
-  getCustomTemplates,
   isAdminUser,
   saveAdminSettings,
-  saveTemplateOverride,
   updateFaq,
 } from '../utils/adminService';
 
 const SIDEBAR_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'users', label: 'Users', icon: Users },
+  { id: 'categories', label: 'Categories', icon: FolderKanban },
   { id: 'templates', label: 'CV Templates', icon: Layers },
   { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'faqs', label: 'FAQs', icon: HelpCircle },
@@ -80,6 +94,202 @@ function formatDateDDMMMYYYY(dateInput) {
   return `${dd}-${mmm}-${yyyy}`;
 }
 
+function matchesWebsiteCategory(t, categoryFilter, allCategories) {
+  if (!categoryFilter || categoryFilter === 'all') return true;
+  const selectedCat = allCategories.find((c) => String(c.id) === String(categoryFilter));
+  const key = (selectedCat?.slug || selectedCat?.name || String(categoryFilter)).toLowerCase().trim();
+
+  if (key === 'ats' || key === 'ats-friendly' || key.includes('ats friendly')) {
+    return !t.isNonAts && !t.supportsPhoto;
+  }
+  if (key === 'non-ats' || key.includes('non-ats') || key.includes('infographic')) {
+    return Boolean(t.isNonAts);
+  }
+  if (key === 'free') {
+    return !t.isPremium;
+  }
+  if (key === 'premium' || key === 'pro' || key.includes('pro')) {
+    return Boolean(t.isPremium);
+  }
+  if (key === 'designers-architects' || key.includes('designer') || key.includes('architect')) {
+    const tplKey = (t.templateKey || String(t.id || '')).toLowerCase();
+    return (
+      Boolean(t.audience?.includes('designer')) ||
+      Boolean(t.audience?.includes('architect')) ||
+      tplKey.includes('designer') ||
+      tplKey.includes('creative')
+    );
+  }
+  if (key === 'photo' || key.includes('photo')) {
+    return Boolean(t.supportsPhoto);
+  }
+  const catId = t.category?.id ?? t.category ?? '';
+  return String(catId) === String(categoryFilter);
+}
+
+function buildFilteredTemplatesPage(allTpls, categoryFilter, allCatsList, page, limit) {
+  const matched = allTpls.filter((t) => matchesWebsiteCategory(t, categoryFilter, allCatsList));
+  const totalItems = matched.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / limit));
+  const currentPage = Math.min(Math.max(1, page), totalPages);
+  const start = (currentPage - 1) * limit;
+  return {
+    data: matched.slice(start, start + limit),
+    pagination: {
+      currentPage,
+      perPage: limit,
+      totalItems,
+      totalPages,
+      hasNextPage: currentPage < totalPages,
+      hasPrevPage: currentPage > 1,
+    },
+  };
+}
+
+function AdminFilterSelect({ label, value, options, onChange }) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => String(o.id) === String(value)) || options[0];
+
+  return (
+    <div className="space-y-1.5 relative">
+      <span className="block text-[10px] uppercase tracking-wider text-neutral-400 font-semibold">
+        {label}
+      </span>
+      <button
+        type="button"
+        onClick={() => setOpen((p) => !p)}
+        className={`w-full px-3 py-2 rounded-xl text-xs font-semibold border flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+          open || String(value) !== 'all'
+            ? 'bg-black/60 border-orange-500/60 text-white'
+            : 'bg-black/40 border-neutral-800 text-neutral-200 hover:border-neutral-600'
+        }`}
+      >
+        <span className="truncate">{current?.label || 'All'}</span>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-neutral-400 shrink-0 transition-transform duration-150 ${
+            open ? 'rotate-180 text-orange-400' : ''
+          }`}
+        />
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.98 }}
+            transition={{ duration: 0.12 }}
+            className="w-full mt-1 rounded-xl bg-[#120e0b] border border-orange-500/30 shadow-2xl p-1 max-h-48 overflow-y-auto space-y-0.5 z-40"
+          >
+            {options.map((opt) => {
+              const active = String(value) === String(opt.id);
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    onChange(String(opt.id));
+                    setOpen(false);
+                  }}
+                  className={`w-full px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-gradient-to-r from-orange-600/25 to-amber-500/15 text-white border border-orange-500/30'
+                      : 'text-neutral-300 hover:text-white hover:bg-white/[0.05] border border-transparent'
+                  }`}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {active && <Check className="w-3.5 h-3.5 text-orange-400 shrink-0" />}
+                </button>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+const DEFAULT_PAGINATION = {
+  totalItems: 0,
+  totalPages: 1,
+  currentPage: 1,
+  perPage: DEFAULT_PAGE_SIZE,
+  hasNextPage: false,
+  hasPrevPage: false,
+};
+
+function PaginationBar({ pagination, onPageChange }) {
+  const meta = pagination || DEFAULT_PAGINATION;
+  const { totalItems = 0, totalPages = 1, currentPage = 1, perPage = DEFAULT_PAGE_SIZE, hasNextPage, hasPrevPage } = meta;
+  if (totalItems === 0) return null;
+
+  const startItem = (currentPage - 1) * perPage + 1;
+  const endItem = Math.min(currentPage * perPage, totalItems);
+
+  const pages = [];
+  for (let p = 1; p <= totalPages; p += 1) {
+    if (p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1) {
+      pages.push(p);
+    } else if (pages[pages.length - 1] !== '...') {
+      pages.push('...');
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 text-xs">
+      <div className="text-neutral-400">
+        Showing <span className="font-semibold text-white">{startItem}–{endItem}</span> of{' '}
+        <span className="font-semibold text-white">{totalItems}</span> ({perPage} per page)
+      </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={!hasPrevPage}
+            onClick={() => onPageChange(currentPage - 1)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-800 bg-black/30 text-neutral-300 hover:border-orange-500/50 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>Prev</span>
+          </button>
+
+          {pages.map((p, idx) =>
+            p === '...' ? (
+              <span key={`ellipsis-${idx}`} className="px-2 text-neutral-500">
+                ...
+              </span>
+            ) : (
+              <button
+                key={p}
+                type="button"
+                onClick={() => onPageChange(p)}
+                className={`min-w-[30px] px-2 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
+                  p === currentPage
+                    ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow'
+                    : 'border border-neutral-800 bg-black/30 text-neutral-300 hover:border-orange-500/50 hover:text-white'
+                }`}
+              >
+                {p}
+              </button>
+            )
+          )}
+
+          <button
+            type="button"
+            disabled={!hasNextPage}
+            onClick={() => onPageChange(currentPage + 1)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-800 bg-black/30 text-neutral-300 hover:border-orange-500/50 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          >
+            <span>Next</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminPage({ onNotify }) {
   const {
     user,
@@ -90,6 +300,7 @@ export default function AdminPage({ onNotify }) {
     updateProfile,
     changePassword,
   } = useAuth();
+  const { refreshCatalog } = useCatalog();
   const navigate = useNavigate();
 
   // Inject noindex, nofollow meta tag on /sanketadmin
@@ -114,7 +325,7 @@ export default function AdminPage({ onNotify }) {
   const [loginError, setLoginError] = useState('');
 
   // Layout & Active Module (persisted across page refresh)
-  const VALID_ADMIN_TABS = ['dashboard', 'users', 'templates', 'payments', 'faqs', 'settings', 'profile'];
+  const VALID_ADMIN_TABS = ['dashboard', 'users', 'categories', 'templates', 'payments', 'faqs', 'settings', 'profile'];
   const [activeTab, setActiveTab] = useState(() => {
     const saved = sessionStorage.getItem('cvsetu_admin_active_tab');
     return VALID_ADMIN_TABS.includes(saved) ? saved : 'dashboard';
@@ -139,11 +350,27 @@ export default function AdminPage({ onNotify }) {
     totalRevenue: 0,
     payments: [],
   });
-  const [chartRange, setChartRange] = useState('7d'); // '7d' | '30d'
-  const [todayIso] = useState(() => new Date().toISOString().slice(0, 10));
-  const [tplOverrides, setTplOverrides] = useState({});
+  const [dashboardData, setDashboardData] = useState({
+    cards: null,
+    categoryUsage: [],
+    recentUsers: [],
+    recentPayments: [],
+  });
+  const [categoryChartMetric, setCategoryChartMetric] = useState('usage'); // 'usage' | 'templates'
+  const [categories, setCategories] = useState([]);
+  const [allCategories, setAllCategories] = useState([]);
+  const [catPagination, setCatPagination] = useState(DEFAULT_PAGINATION);
+  const [backendTemplates, setBackendTemplates] = useState([]);
+  const [tplPagination, setTplPagination] = useState(DEFAULT_PAGINATION);
   const [faqs, setFaqs] = useState([]);
+  const [faqPagination, setFaqPagination] = useState(DEFAULT_PAGINATION);
   const [adminSettings, setAdminSettings] = useState(DEFAULT_ADMIN_SETTINGS);
+
+  // Pagination state (20 items per page)
+  const [userPage, setUserPage] = useState(1);
+  const [catPage, setCatPage] = useState(1);
+  const [tplPage, setTplPage] = useState(1);
+  const [faqPage, setFaqPage] = useState(1);
 
   // Filters
   const [userSearch, setUserSearch] = useState('');
@@ -152,12 +379,24 @@ export default function AdminPage({ onNotify }) {
   const [selectedMemberId, setSelectedMemberId] = useState(
     () => sessionStorage.getItem('cvsetu_admin_selected_member') || null
   );
+  const [failedMemberAvatarUrl, setFailedMemberAvatarUrl] = useState('');
+  const [fullscreenPhoto, setFullscreenPhoto] = useState(null);
+
+  // Categories Filters & Modal
+  const [catSearch, setCatSearch] = useState('');
+  const [catFilterOpen, setCatFilterOpen] = useState(false);
+  const [catStatusFilter, setCatStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [catForm, setCatForm] = useState({ name: '', description: '', order: 0, isActive: true });
+  const [catError, setCatError] = useState('');
+  const [catBusy, setCatBusy] = useState(false);
+
+  // Templates Filters
   const [tplSearch, setTplSearch] = useState('');
   const [tplFilterOpen, setTplFilterOpen] = useState(false);
-  const [tplPlanFilter, setTplPlanFilter] = useState('all'); // 'all' | 'free' | 'paid'
-  const [tplCategoryFilter, setTplCategoryFilter] = useState('all'); // 'all' | 'ats' | 'non-ats' | 'creative' | 'photo'
-  const [orderDrafts, setOrderDrafts] = useState({});
-  const [priceDrafts, setPriceDrafts] = useState({});
+  const [tplStatusFilter, setTplStatusFilter] = useState('all'); // 'all' | 'active' | 'inactive'
+  const [tplCategoryFilter, setTplCategoryFilter] = useState('all');
   const [paySearch, setPaySearch] = useState('');
   const [payStatusFilter, setPayStatusFilter] = useState('all');
   const [payStatusMenuOpen, setPayStatusMenuOpen] = useState(false);
@@ -173,24 +412,21 @@ export default function AdminPage({ onNotify }) {
   // Confirmation Dialog (FAQ delete or Pro access revoke)
   const [confirmState, setConfirmState] = useState(null);
 
-  // Template Preview & Add Template Modal
-  const [customTemplates, setCustomTemplates] = useState(() => getCustomTemplates());
+  // Template Preview & Add/Edit Template Modal
   const [previewTemplate, setPreviewTemplate] = useState(null);
   const [addTplModalOpen, setAddTplModalOpen] = useState(false);
+  const [editingTemplate, setEditingTemplate] = useState(null);
   const [addTplForm, setAddTplForm] = useState({
-    name: '',
-    tagline: '',
-    category: 'ats',
-    layoutStyle: 'single',
-    baseTemplateId: 'minimalist-ats',
-    fontFamily: 'Inter',
-    defaultAccent: '#ea580c',
-    isPremium: false,
-    price: 30,
-    enabled: true,
-    customHtml: '',
-    previewImage: '',
+    templateName: '',
+    description: '',
+    category: '',
+    badge: '',
+    bestForText: '',
+    thumbnailUrl: '',
+    thumbnailFile: null,
+    thumbnailPreview: '',
     fileName: '',
+    isActive: true,
   });
   const [addTplError, setAddTplError] = useState('');
   const [addTplBusy, setAddTplBusy] = useState(false);
@@ -217,8 +453,11 @@ export default function AdminPage({ onNotify }) {
   useScrollLock(
     mobileNavOpen ||
     faqModalOpen ||
+    catModalOpen ||
+    catFilterOpen ||
     Boolean(confirmState) ||
     Boolean(previewTemplate) ||
+    Boolean(fullscreenPhoto) ||
     addTplModalOpen ||
     tplFilterOpen ||
     userFilterOpen ||
@@ -230,37 +469,158 @@ export default function AdminPage({ onNotify }) {
   const loadAllAdminData = useCallback(async () => {
     setLoadingData(true);
     try {
-      const [dashboardRes, overridesRes, faqsRes, settingsRes] = await Promise.all([
-        fetchAdminUsersAndStats(),
-        fetchTemplateOverrides(),
-        fetchFaqs({ publishedOnly: false }),
+      const [dashboardRes, dashOverviewRes, categoriesRes, allCatsList, templatesRes, faqsRes, settingsRes] = await Promise.all([
+        fetchAdminUsersAndStats({
+          search: userSearch.trim(),
+          provider: userProviderFilter,
+          page: userPage,
+          limit: DEFAULT_PAGE_SIZE,
+        }),
+        adminGetDashboardApi().catch(() => null),
+        getCategoriesApi({
+          search: catSearch.trim(),
+          ...(catStatusFilter !== 'all' ? { isActive: catStatusFilter === 'active' } : {}),
+          page: catPage,
+          limit: DEFAULT_PAGE_SIZE,
+        }).catch(() => ({ data: [], pagination: DEFAULT_PAGINATION })),
+        fetchAllPaginated(getCategoriesApi).catch(() => []),
+        tplCategoryFilter !== 'all'
+          ? fetchAllPaginated(getTemplatesApi, {
+              search: tplSearch.trim(),
+              ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
+            })
+              .then((allTpls) => ({ __allTpls: allTpls }))
+              .catch(() => ({ data: [], pagination: DEFAULT_PAGINATION }))
+          : getTemplatesApi({
+              search: tplSearch.trim(),
+              ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
+              page: tplPage,
+              limit: DEFAULT_PAGE_SIZE,
+            }).catch(() => ({ data: [], pagination: DEFAULT_PAGINATION })),
+        fetchFaqsPaginated({ publishedOnly: false, page: faqPage, limit: DEFAULT_PAGE_SIZE }),
         fetchAdminSettings(),
       ]);
       setStats(dashboardRes);
-      setTplOverrides(overridesRes);
-      setFaqs(faqsRes);
+      if (dashOverviewRes?.data) {
+        setDashboardData({
+          cards: dashOverviewRes.data.cards || null,
+          categoryUsage: Array.isArray(dashOverviewRes.data.categoryUsage)
+            ? dashOverviewRes.data.categoryUsage
+            : [],
+          recentUsers: Array.isArray(dashOverviewRes.data.recentUsers)
+            ? dashOverviewRes.data.recentUsers
+            : [],
+          recentPayments: Array.isArray(dashOverviewRes.data.recentPayments)
+            ? dashOverviewRes.data.recentPayments
+            : [],
+        });
+      }
+      setCategories(Array.isArray(categoriesRes?.data) ? categoriesRes.data : []);
+      setCatPagination(categoriesRes?.pagination || DEFAULT_PAGINATION);
+      const normalizedCats = Array.isArray(allCatsList) ? allCatsList : [];
+      setAllCategories(normalizedCats);
+      const resolvedTemplatesRes = templatesRes?.__allTpls
+        ? buildFilteredTemplatesPage(
+            templatesRes.__allTpls,
+            tplCategoryFilter,
+            normalizedCats,
+            tplPage,
+            DEFAULT_PAGE_SIZE
+          )
+        : templatesRes;
+      setBackendTemplates(Array.isArray(resolvedTemplatesRes?.data) ? resolvedTemplatesRes.data : []);
+      setTplPagination(resolvedTemplatesRes?.pagination || DEFAULT_PAGINATION);
+      setFaqs(faqsRes?.items || []);
+      setFaqPagination(faqsRes?.pagination || DEFAULT_PAGINATION);
       setAdminSettings(settingsRes);
     } catch (err) {
       onNotify?.(err.message || 'Failed to load admin data', 'info');
     } finally {
       setLoadingData(false);
     }
-  }, [onNotify]);
+  }, [
+    onNotify,
+    userSearch,
+    userProviderFilter,
+    userPage,
+    catSearch,
+    catStatusFilter,
+    catPage,
+    tplSearch,
+    tplStatusFilter,
+    tplCategoryFilter,
+    tplPage,
+    faqPage,
+  ]);
 
   useEffect(() => {
     if (!authorized) return undefined;
     let active = true;
     Promise.all([
-      fetchAdminUsersAndStats(),
-      fetchTemplateOverrides(),
-      fetchFaqs({ publishedOnly: false }),
+      fetchAdminUsersAndStats({
+        search: userSearch.trim(),
+        provider: userProviderFilter,
+        page: userPage,
+        limit: DEFAULT_PAGE_SIZE,
+      }),
+      adminGetDashboardApi().catch(() => null),
+      getCategoriesApi({
+        search: catSearch.trim(),
+        ...(catStatusFilter !== 'all' ? { isActive: catStatusFilter === 'active' } : {}),
+        page: catPage,
+        limit: DEFAULT_PAGE_SIZE,
+      }).catch(() => ({ data: [], pagination: DEFAULT_PAGINATION })),
+      fetchAllPaginated(getCategoriesApi).catch(() => []),
+      tplCategoryFilter !== 'all'
+        ? fetchAllPaginated(getTemplatesApi, {
+            search: tplSearch.trim(),
+            ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
+          })
+            .then((allTpls) => ({ __allTpls: allTpls }))
+            .catch(() => ({ data: [], pagination: DEFAULT_PAGINATION }))
+        : getTemplatesApi({
+            search: tplSearch.trim(),
+            ...(tplStatusFilter !== 'all' ? { isActive: tplStatusFilter === 'active' } : {}),
+            page: tplPage,
+            limit: DEFAULT_PAGE_SIZE,
+          }).catch(() => ({ data: [], pagination: DEFAULT_PAGINATION })),
+      fetchFaqsPaginated({ publishedOnly: false, page: faqPage, limit: DEFAULT_PAGE_SIZE }),
       fetchAdminSettings(),
     ])
-      .then(([dashboardRes, overridesRes, faqsRes, settingsRes]) => {
+      .then(([dashboardRes, dashOverviewRes, categoriesRes, allCatsList, templatesRes, faqsRes, settingsRes]) => {
         if (!active) return;
         setStats(dashboardRes);
-        setTplOverrides(overridesRes);
-        setFaqs(faqsRes);
+        if (dashOverviewRes?.data) {
+          setDashboardData({
+            cards: dashOverviewRes.data.cards || null,
+            categoryUsage: Array.isArray(dashOverviewRes.data.categoryUsage)
+              ? dashOverviewRes.data.categoryUsage
+              : [],
+            recentUsers: Array.isArray(dashOverviewRes.data.recentUsers)
+              ? dashOverviewRes.data.recentUsers
+              : [],
+            recentPayments: Array.isArray(dashOverviewRes.data.recentPayments)
+              ? dashOverviewRes.data.recentPayments
+              : [],
+          });
+        }
+        setCategories(Array.isArray(categoriesRes?.data) ? categoriesRes.data : []);
+        setCatPagination(categoriesRes?.pagination || DEFAULT_PAGINATION);
+        const normalizedCats = Array.isArray(allCatsList) ? allCatsList : [];
+        setAllCategories(normalizedCats);
+        const resolvedTemplatesRes = templatesRes?.__allTpls
+          ? buildFilteredTemplatesPage(
+              templatesRes.__allTpls,
+              tplCategoryFilter,
+              normalizedCats,
+              tplPage,
+              DEFAULT_PAGE_SIZE
+            )
+          : templatesRes;
+        setBackendTemplates(Array.isArray(resolvedTemplatesRes?.data) ? resolvedTemplatesRes.data : []);
+        setTplPagination(resolvedTemplatesRes?.pagination || DEFAULT_PAGINATION);
+        setFaqs(faqsRes?.items || []);
+        setFaqPagination(faqsRes?.pagination || DEFAULT_PAGINATION);
         setAdminSettings(settingsRes);
       })
       .catch((err) => {
@@ -272,7 +632,21 @@ export default function AdminPage({ onNotify }) {
     return () => {
       active = false;
     };
-  }, [authorized, onNotify]);
+  }, [
+    authorized,
+    onNotify,
+    userSearch,
+    userProviderFilter,
+    userPage,
+    catSearch,
+    catStatusFilter,
+    catPage,
+    tplSearch,
+    tplStatusFilter,
+    tplCategoryFilter,
+    tplPage,
+    faqPage,
+  ]);
 
   const handleAdminSignIn = async (e) => {
     e.preventDefault();
@@ -365,102 +739,270 @@ export default function AdminPage({ onNotify }) {
     setAdminProfileError('');
     setAdminProfileMsg('');
     if (tabId !== 'profile') {
-      setCustomTemplates(getCustomTemplates());
       loadAllAdminData();
     }
+  };
+
+  // Category CRUD Handlers
+  const openCategoryModal = (cat = null) => {
+    setCatError('');
+    if (cat) {
+      setEditingCategory(cat);
+      setCatForm({
+        name: cat.name || '',
+        description: cat.description || '',
+        order: cat.order ?? 0,
+        isActive: cat.isActive !== false,
+      });
+    } else {
+      setEditingCategory(null);
+      setCatForm({
+        name: '',
+        description: '',
+        order: categories.length,
+        isActive: true,
+      });
+    }
+    setCatModalOpen(true);
+  };
+
+  const handleSaveCategory = async (e) => {
+    e.preventDefault();
+    setCatError('');
+    const nameClean = catForm.name.trim();
+    if (nameClean.length < 2) {
+      setCatError('Category name must be at least 2 characters.');
+      return;
+    }
+    setCatBusy(true);
+    try {
+      const payload = {
+        name: nameClean,
+        description: catForm.description.trim(),
+        order: Number(catForm.order) || 0,
+        isActive: Boolean(catForm.isActive),
+      };
+      if (editingCategory) {
+        await updateCategoryApi(editingCategory.id, payload);
+        onNotify?.(`Category "${nameClean}" updated!`);
+      } else {
+        await createCategoryApi(payload);
+        onNotify?.(`Category "${nameClean}" created!`);
+      }
+      setCatModalOpen(false);
+      await loadAllAdminData();
+      await refreshCatalog();
+    } catch (err) {
+      setCatError(err.message || 'Failed to save category.');
+    } finally {
+      setCatBusy(false);
+    }
+  };
+
+  const handleToggleCategoryActive = async (cat) => {
+    try {
+      const nextActive = cat.isActive === false;
+      const res = await updateCategoryApi(cat.id, { isActive: nextActive });
+      const updated = res?.data;
+      if (updated) {
+        setCategories((prev) =>
+          prev.map((c) => (c.id === cat.id ? { ...c, ...updated } : c))
+        );
+      }
+      onNotify?.(
+        `Category "${cat.name}" ${nextActive ? 'activated' : 'deactivated'}`,
+        nextActive ? 'success' : 'info'
+      );
+    } catch (err) {
+      onNotify?.(err.message || 'Failed to update category status', 'info');
+    }
+  };
+
+  const handleRequestDeleteCategory = (cat) => {
+    setConfirmState({
+      title: 'Delete Category?',
+      message: `Permanently delete category "${cat.name}"? Categories with assigned templates cannot be deleted.`,
+      confirmLabel: 'Delete Category',
+      onConfirm: async () => {
+        try {
+          await deleteCategoryApi(cat.id);
+          onNotify?.(`Deleted category "${cat.name}"`, 'info');
+          await loadAllAdminData();
+          await refreshCatalog();
+        } catch (err) {
+          onNotify?.(err.message || 'Failed to delete category', 'info');
+        }
+      },
+    });
+  };
+
+  // Resume Template CRUD Handlers
+  const openTemplateModal = (tpl = null) => {
+    setAddTplError('');
+    if (tpl) {
+      setEditingTemplate(tpl);
+      setAddTplForm({
+        templateName: tpl.templateName || '',
+        description: tpl.description || '',
+        category: String(tpl.category?.id ?? tpl.category ?? allCategories[0]?.id ?? categories[0]?.id ?? ''),
+        badge: tpl.badge || '',
+        bestForText: Array.isArray(tpl.bestFor) ? tpl.bestFor.join(', ') : '',
+        thumbnailUrl: tpl.thumbnail || '',
+        thumbnailFile: null,
+        thumbnailPreview: resolveMediaUrl(tpl.thumbnail || ''),
+        fileName: '',
+        isActive: tpl.isActive !== false,
+      });
+    } else {
+      setEditingTemplate(null);
+      setAddTplForm({
+        templateName: '',
+        description: '',
+        category: String(allCategories[0]?.id ?? categories[0]?.id ?? ''),
+        badge: '',
+        bestForText: '',
+        thumbnailUrl: '',
+        thumbnailFile: null,
+        thumbnailPreview: '',
+        fileName: '',
+        isActive: true,
+      });
+    }
+    setAddTplModalOpen(true);
   };
 
   const handleTemplateFileUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setAddTplError('');
-    const lower = file.name.toLowerCase();
-    const reader = new FileReader();
-
-    if (lower.endsWith('.html') || lower.endsWith('.htm')) {
-      reader.onload = () => {
-        setAddTplForm((p) => ({
-          ...p,
-          customHtml: String(reader.result || ''),
-          previewImage: '',
-          fileName: file.name,
-          name: p.name || file.name.replace(/\.(html|htm)$/i, ''),
-        }));
-      };
-      reader.readAsText(file);
-    } else if (lower.endsWith('.json')) {
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result || '{}'));
-          setAddTplForm((p) => ({
-            ...p,
-            name: parsed.name || p.name,
-            tagline: parsed.tagline || p.tagline,
-            category: parsed.category || p.category,
-            layoutStyle: parsed.layoutStyle || p.layoutStyle,
-            fontFamily: parsed.fontFamily || p.fontFamily,
-            defaultAccent: parsed.defaultAccent || p.defaultAccent,
-            isPremium: parsed.isPremium !== undefined ? Boolean(parsed.isPremium) : p.isPremium,
-            price: parsed.price !== undefined ? Number(parsed.price) : p.price,
-            customHtml: parsed.customHtml || '',
-            previewImage: '',
-            fileName: file.name,
-          }));
-        } catch {
-          setAddTplError('Invalid JSON template file.');
-        }
-      };
-      reader.readAsText(file);
-    } else if (file.type.startsWith('image/')) {
-      reader.onload = () => {
-        setAddTplForm((p) => ({
-          ...p,
-          previewImage: String(reader.result || ''),
-          customHtml: '',
-          fileName: file.name,
-          name: p.name || file.name.replace(/\.[^.]+$/, ''),
-        }));
-      };
-      reader.readAsDataURL(file);
-    } else {
-      setAddTplError('Please upload an .html, .json, or image (.png, .jpg, .svg) template file.');
+    if (!file.type.startsWith('image/')) {
+      setAddTplError('Please upload a valid image file (.png, .jpg, .webp, .gif, .svg).');
+      e.target.value = '';
+      return;
     }
+    if (file.size > 5 * 1024 * 1024) {
+      setAddTplError('Thumbnail image must be 5 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setAddTplForm((p) => ({
+        ...p,
+        thumbnailFile: file,
+        thumbnailPreview: String(reader.result || ''),
+        fileName: file.name,
+        templateName: p.templateName || file.name.replace(/\.[^.]+$/, ''),
+      }));
+    };
+    reader.readAsDataURL(file);
     e.target.value = '';
   };
 
-  const handleCreateCustomTemplate = async (e) => {
+  const handleSaveTemplate = async (e) => {
     e.preventDefault();
     setAddTplError('');
-    if (!addTplForm.name.trim()) {
-      setAddTplError('Please enter a template name.');
+    const nameClean = addTplForm.templateName.trim();
+    const descClean = addTplForm.description.trim();
+    if (nameClean.length < 2) {
+      setAddTplError('Template name must be at least 2 characters.');
       return;
     }
+    if (descClean.length < 2) {
+      setAddTplError('Description must be at least 2 characters.');
+      return;
+    }
+    if (!addTplForm.category) {
+      setAddTplError('Please select a category (create one first if none exist).');
+      return;
+    }
+    if (!editingTemplate && !addTplForm.thumbnailFile && !addTplForm.thumbnailUrl.trim()) {
+      setAddTplError('Please upload a thumbnail image or provide a thumbnail URL.');
+      return;
+    }
+
+    const bestForList = addTplForm.bestForText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
     setAddTplBusy(true);
     try {
-      const created = await createCustomTemplate(addTplForm);
-      setCustomTemplates((prev) => [...prev, created]);
+      let payload;
+      if (addTplForm.thumbnailFile) {
+        const fd = new FormData();
+        fd.append('templateName', nameClean);
+        fd.append('description', descClean);
+        fd.append('category', addTplForm.category);
+        fd.append('badge', addTplForm.badge.trim());
+        fd.append('bestFor', JSON.stringify(bestForList));
+        fd.append('isActive', String(Boolean(addTplForm.isActive)));
+        fd.append('thumbnail', addTplForm.thumbnailFile);
+        payload = fd;
+      } else {
+        payload = {
+          templateName: nameClean,
+          description: descClean,
+          category: addTplForm.category,
+          badge: addTplForm.badge.trim(),
+          bestFor: bestForList,
+          isActive: Boolean(addTplForm.isActive),
+          ...(addTplForm.thumbnailUrl.trim() ? { thumbnail: addTplForm.thumbnailUrl.trim() } : {}),
+        };
+      }
+
+      if (editingTemplate) {
+        await updateTemplateApi(editingTemplate.id, payload);
+        onNotify?.(`Template "${nameClean}" updated!`);
+      } else {
+        await createTemplateApi(payload);
+        onNotify?.(`Template "${nameClean}" created!`);
+      }
       setAddTplModalOpen(false);
-      setAddTplForm({
-        name: '',
-        tagline: '',
-        category: 'ats',
-        layoutStyle: 'single',
-        baseTemplateId: 'minimalist-ats',
-        fontFamily: 'Inter',
-        defaultAccent: '#ea580c',
-        isPremium: false,
-        price: 30,
-        enabled: true,
-        customHtml: '',
-        previewImage: '',
-        fileName: '',
-      });
-      onNotify?.(`Template "${created.name}" added!`);
+      await loadAllAdminData();
+      await refreshCatalog();
     } catch (err) {
-      setAddTplError(err.message || 'Failed to add template.');
+      setAddTplError(err.message || 'Failed to save template.');
     } finally {
       setAddTplBusy(false);
     }
+  };
+
+  const handleToggleTemplateActive = async (tpl) => {
+    try {
+      const nextActive = tpl.isActive === false;
+      const res = await updateTemplateApi(tpl.id, { isActive: nextActive });
+      const updated = res?.data;
+      if (updated) {
+        setBackendTemplates((prev) =>
+          prev.map((t) => (t.id === tpl.id ? updated : t))
+        );
+      }
+      onNotify?.(
+        `Template "${tpl.templateName}" ${nextActive ? 'activated' : 'deactivated'}`,
+        nextActive ? 'success' : 'info'
+      );
+    } catch (err) {
+      onNotify?.(err.message || 'Failed to update template status', 'info');
+    }
+  };
+
+  const handleRequestDeleteTemplate = (tpl) => {
+    setConfirmState({
+      title: 'Delete Resume Template?',
+      message: `Permanently delete "${tpl.templateName}"? This cannot be undone.`,
+      confirmLabel: 'Delete Template',
+      onConfirm: async () => {
+        try {
+          await deleteTemplateApi(tpl.id);
+          onNotify?.(`Deleted template "${tpl.templateName}"`, 'info');
+          await loadAllAdminData();
+          await refreshCatalog();
+        } catch (err) {
+          onNotify?.(err.message || 'Failed to delete template', 'info');
+        }
+      },
+    });
   };
 
   const handleSaveAdminProfile = async (e) => {
@@ -541,51 +1083,43 @@ export default function AdminPage({ onNotify }) {
     });
   }, [stats.users, userSearch, userProviderFilter]);
 
-  const activeTplFilterCount =
-    (tplPlanFilter !== 'all' ? 1 : 0) + (tplCategoryFilter !== 'all' ? 1 : 0);
-
-  const allOrderedTemplates = useMemo(() => {
-    const mapped = [...TEMPLATES, ...customTemplates].map((t, idx) => {
-      const ov = tplOverrides[t.id] || {};
-      const rawOrder = ov.sort_order;
-      const safeOrder =
-        typeof rawOrder === 'number' && Number.isFinite(rawOrder) && rawOrder >= 1
-          ? rawOrder
-          : idx + 1;
-      return {
-        ...t,
-        effectivePremium: ov.is_premium !== undefined ? ov.is_premium : Boolean(t.isPremium),
-        effectivePrice: ov.price !== undefined ? ov.price : t.price || adminSettings.default_unlock_price || 30,
-        effectiveVisible: ov.visible !== undefined ? ov.visible : t.enabled !== false,
-        rawSortOrder: safeOrder,
-        originalIndex: idx,
-      };
-    });
-    mapped.sort((a, b) => a.rawSortOrder - b.rawSortOrder || a.originalIndex - b.originalIndex);
-    return mapped.map((t, idx) => ({
-      ...t,
-      sortOrder: idx + 1,
-    }));
-  }, [customTemplates, tplOverrides, adminSettings.default_unlock_price]);
-
-  const mergedTemplates = useMemo(() => {
-    return allOrderedTemplates.filter((t) => {
+  const filteredCategories = useMemo(() => {
+    const q = catSearch.trim().toLowerCase();
+    return categories.filter((c) => {
       const matchesSearch =
-        !tplSearch.trim() ||
-        t.name.toLowerCase().includes(tplSearch.toLowerCase()) ||
-        t.category.toLowerCase().includes(tplSearch.toLowerCase());
-      const matchesPlan =
-        tplPlanFilter === 'all' ||
-        (tplPlanFilter === 'paid' ? t.effectivePremium : !t.effectivePremium);
-      const matchesCategory =
-        tplCategoryFilter === 'all' ||
-        (tplCategoryFilter === 'ats' && t.category === 'ats' && !t.isNonAts) ||
-        (tplCategoryFilter === 'non-ats' && (t.isNonAts || t.category === 'non-ats')) ||
-        (tplCategoryFilter === 'creative' && t.category === 'creative') ||
-        (tplCategoryFilter === 'photo' && (t.category === 'photo' || t.supportsPhoto));
-      return matchesSearch && matchesPlan && matchesCategory;
+        !q ||
+        (c.name || '').toLowerCase().includes(q) ||
+        (c.slug || '').toLowerCase().includes(q) ||
+        (c.description || '').toLowerCase().includes(q);
+      const matchesStatus =
+        catStatusFilter === 'all' ||
+        (catStatusFilter === 'active' ? c.isActive !== false : c.isActive === false);
+      return matchesSearch && matchesStatus;
     });
-  }, [allOrderedTemplates, tplSearch, tplPlanFilter, tplCategoryFilter]);
+  }, [categories, catSearch, catStatusFilter]);
+
+  const activeTplFilterCount =
+    (tplStatusFilter !== 'all' ? 1 : 0) + (tplCategoryFilter !== 'all' ? 1 : 0);
+
+  const filteredTemplates = useMemo(() => {
+    const q = tplSearch.trim().toLowerCase();
+    return backendTemplates.filter((t) => {
+      const catName = t.category?.name || '';
+      const bestForStr = Array.isArray(t.bestFor) ? t.bestFor.join(' ') : '';
+      const matchesSearch =
+        !q ||
+        (t.templateName || '').toLowerCase().includes(q) ||
+        (t.description || '').toLowerCase().includes(q) ||
+        (t.badge || '').toLowerCase().includes(q) ||
+        catName.toLowerCase().includes(q) ||
+        bestForStr.toLowerCase().includes(q);
+      const matchesStatus =
+        tplStatusFilter === 'all' ||
+        (tplStatusFilter === 'active' ? t.isActive !== false : t.isActive === false);
+      const matchesCategory = matchesWebsiteCategory(t, tplCategoryFilter, allCategories);
+      return matchesSearch && matchesStatus && matchesCategory;
+    });
+  }, [backendTemplates, tplSearch, tplStatusFilter, tplCategoryFilter, allCategories]);
 
   const filteredPayments = useMemo(() => {
     return stats.payments.filter((p) => {
@@ -597,28 +1131,6 @@ export default function AdminPage({ onNotify }) {
       return matchesQuery && matchesStatus;
     });
   }, [stats.payments, paySearch, payStatusFilter]);
-
-  // 7/30 day chart bars
-  const chartBars = useMemo(() => {
-    const days = chartRange === '7d' ? 7 : 14;
-    const baseDate = new Date(`${todayIso}T00:00:00Z`);
-    const list = [];
-    for (let i = days - 1; i >= 0; i--) {
-      const d = new Date(baseDate);
-      d.setUTCDate(d.getUTCDate() - i);
-      const dayKey = d.toISOString().slice(0, 10);
-      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      const dayPayments = stats.payments.filter(
-        (p) => p.status === 'Success' && (p.created_at || '').slice(0, 10) === dayKey
-      );
-      const dayRev = dayPayments.reduce((acc, p) => acc + (p.amount || 0), 0);
-      const daySignups = stats.users.filter((u) => (u.created_at || '').slice(0, 10) === dayKey).length;
-      list.push({ label, revenue: dayRev, signups: daySignups });
-    }
-    return list;
-  }, [chartRange, todayIso, stats.payments, stats.users]);
-
-  const maxChartRev = Math.max(60, ...chartBars.map((b) => b.revenue));
 
   // Handlers
   const handleDeleteMember = (u) => {
@@ -639,64 +1151,6 @@ export default function AdminPage({ onNotify }) {
         }
       },
     });
-  };
-
-  const handleSaveTemplatePatch = async (tpl, patch) => {
-    try {
-      const saved = await saveTemplateOverride(tpl.id, patch);
-      setTplOverrides((prev) => ({ ...prev, [tpl.id]: saved }));
-      if ('visible' in patch) {
-        onNotify?.(
-          `${tpl.name} has been ${patch.visible ? 'enabled' : 'disabled'}`,
-          patch.visible ? 'success' : 'info'
-        );
-      } else {
-        onNotify?.(`Updated ${tpl.name}`);
-      }
-    } catch (err) {
-      onNotify?.(err.message || 'Failed to update template', 'info');
-    }
-  };
-
-  const handleReorderTemplate = async (tpl, rawValue) => {
-    setOrderDrafts((prev) => {
-      const next = { ...prev };
-      delete next[tpl.id];
-      return next;
-    });
-    const parsed = Number.parseInt(String(rawValue), 10);
-    if (!Number.isFinite(parsed)) return;
-
-    const total = allOrderedTemplates.length;
-    const clampedTarget = Math.max(1, Math.min(total, parsed));
-    if (clampedTarget === tpl.sortOrder) return;
-
-    const list = [...allOrderedTemplates];
-    const currentIdx = list.findIndex((item) => item.id === tpl.id);
-    if (currentIdx === -1) return;
-
-    const [moved] = list.splice(currentIdx, 1);
-    list.splice(clampedTarget - 1, 0, moved);
-
-    try {
-      const changed = list.filter((item, idx) => item.sortOrder !== idx + 1 || item.id === tpl.id);
-      const savedEntries = await Promise.all(
-        changed.map((item) => {
-          const newOrder = list.findIndex((x) => x.id === item.id) + 1;
-          return saveTemplateOverride(item.id, { sort_order: newOrder }).then((saved) => [item.id, saved]);
-        })
-      );
-      setTplOverrides((prev) => {
-        const next = { ...prev };
-        savedEntries.forEach(([id, saved]) => {
-          next[id] = saved;
-        });
-        return next;
-      });
-      onNotify?.(`Moved "${tpl.name}" to position #${clampedTarget}`);
-    } catch (err) {
-      onNotify?.(err.message || 'Failed to reorder template', 'info');
-    }
   };
 
   const openFaqEditor = (faq = null) => {
@@ -736,6 +1190,7 @@ export default function AdminPage({ onNotify }) {
       }
       setFaqModalOpen(false);
       await loadAllAdminData();
+      await refreshCatalog();
     } catch (err) {
       onNotify?.(err.message || 'Failed to save FAQ', 'info');
     }
@@ -750,6 +1205,7 @@ export default function AdminPage({ onNotify }) {
         await deleteFaq(faq.id);
         onNotify?.('FAQ deleted', 'info');
         await loadAllAdminData();
+        await refreshCatalog();
       },
     });
   };
@@ -1130,14 +1586,33 @@ export default function AdminPage({ onNotify }) {
                 className="space-y-6"
               >
                 {/* 1. DASHBOARD OVERVIEW */}
-                {activeTab === 'dashboard' && (
+                {activeTab === 'dashboard' && (() => {
+                  const cards = dashboardData.cards || {
+                    totalUsers: 0,
+                    totalResumes: 0,
+                    paidUnlocks: 0,
+                    totalRevenue: 0,
+                  };
+                  const categoryBars = (dashboardData.categoryUsage || []).filter(
+                    (c) => c.slug !== 'free' && c.slug !== 'pro-30'
+                  );
+                  const maxCategoryVal = Math.max(
+                    1,
+                    ...categoryBars.map((c) =>
+                      categoryChartMetric === 'templates' ? c.templateCount : c.totalUsageCount
+                    )
+                  );
+                  const recentUsersList = dashboardData.recentUsers || [];
+                  const recentPaymentsList = dashboardData.recentPayments || [];
+
+                  return (
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       {[
-                        { label: 'Total Users', val: stats.totalUsers, icon: Users },
-                        { label: 'Total Resumes', val: stats.totalResumes, icon: FileText },
-                        { label: 'Paid Unlocks', val: stats.totalPaidUnlocks, icon: Crown },
-                        { label: 'Total Revenue', val: `₹${stats.totalRevenue}`, icon: BarChart3 },
+                        { label: 'Total Users', val: cards.totalUsers, icon: Users },
+                        { label: 'Total Resumes', val: cards.totalResumes, icon: FileText },
+                        { label: 'Paid Unlocks', val: cards.paidUnlocks, icon: Crown },
+                        { label: 'Total Revenue', val: `₹${cards.totalRevenue}`, icon: BarChart3 },
                       ].map((kpi, idx) => {
                         const Icon = kpi.icon;
                         return (
@@ -1162,29 +1637,33 @@ export default function AdminPage({ onNotify }) {
                       })}
                     </div>
 
-                    {/* Revenue & Signups Chart */}
+                    {/* Template Category Usage Bar Chart */}
                     <motion.div
                       initial={{ opacity: 0, y: 14 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.35, delay: 0.15 }}
                       className="p-5 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-orange-950/60 shadow-lg space-y-4"
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <h2 className="font-display font-bold text-sm text-white">Revenue &amp; Signups Trend</h2>
-                          <p className="text-xs text-neutral-400">Daily successful unlocks (₹) and new users</p>
+                          <h2 className="font-display font-bold text-sm text-white">
+                            Template Category Usage
+                          </h2>
+                          <p className="text-xs text-neutral-400">
+                            Which template categories users are actively using (resumes + paid unlocks)
+                          </p>
                         </div>
                         <div className="relative z-0 inline-flex rounded-xl bg-black/45 p-1 border border-orange-950/60">
                           {[
-                            { id: '7d', label: '7 Days' },
-                            { id: '30d', label: '14 Days' },
+                            { id: 'usage', label: 'User Usage' },
+                            { id: 'templates', label: 'Templates Count' },
                           ].map((r) => {
-                            const active = chartRange === r.id;
+                            const active = categoryChartMetric === r.id;
                             return (
                               <button
                                 key={r.id}
                                 type="button"
-                                onClick={() => setChartRange(r.id)}
+                                onClick={() => setCategoryChartMetric(r.id)}
                                 className={`relative px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${active ? 'text-white' : 'text-neutral-400 hover:text-white'
                                   }`}
                               >
@@ -1202,47 +1681,67 @@ export default function AdminPage({ onNotify }) {
                         </div>
                       </div>
 
-                      <div className="h-44 flex items-end gap-2 pt-4">
-                        {chartBars.map((b, idx) => {
-                          const hPct = Math.max(8, Math.round((b.revenue / maxChartRev) * 100));
-                          return (
-                            <div key={b.label} className="flex-1 flex flex-col items-center gap-1.5 min-w-0 group">
-                              <div className="w-full flex flex-col items-center justify-end h-32">
-                                <span className="text-[10px] text-orange-400 font-bold mb-1 opacity-80 group-hover:opacity-100">
-                                  {b.revenue > 0 ? `₹${b.revenue}` : ''}
+                      {categoryBars.length === 0 ? (
+                        <div className="h-44 flex items-center justify-center text-xs text-neutral-500">
+                          No category usage data available yet.
+                        </div>
+                      ) : (
+                        <div className="h-48 flex items-end gap-3 pt-4 overflow-x-auto">
+                          {categoryBars.map((cat, idx) => {
+                            const metricVal =
+                              categoryChartMetric === 'templates'
+                                ? cat.templateCount
+                                : cat.totalUsageCount;
+                            const hPct =
+                              metricVal > 0
+                                ? Math.max(12, Math.round((metricVal / maxCategoryVal) * 100))
+                                : 6;
+                            return (
+                              <div
+                                key={cat.categoryId || cat.slug || idx}
+                                className="flex-1 min-w-[64px] flex flex-col items-center gap-1.5 group"
+                              >
+                                <div className="w-full flex flex-col items-center justify-end h-36">
+                                  <span className="text-[11px] text-orange-400 font-bold mb-1">
+                                    {metricVal}
+                                  </span>
+                                  <motion.div
+                                    initial={{ height: 0 }}
+                                    animate={{ height: `${hPct}%` }}
+                                    transition={{ duration: 0.5, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                                    className={`w-full max-w-[44px] rounded-t-lg shadow-md ${
+                                      metricVal > 0
+                                        ? 'bg-gradient-to-t from-orange-600 to-amber-400 group-hover:brightness-110 shadow-orange-600/20'
+                                        : 'bg-neutral-800/80'
+                                    }`}
+                                    title={`${cat.categoryName}: ${cat.totalUsageCount} uses (${cat.resumeUsageCount} resumes, ${cat.paidUnlockCount} paid unlocks) · ${cat.templateCount} templates`}
+                                  />
+                                </div>
+                                <span className="text-[11px] font-medium text-neutral-300 truncate w-full text-center">
+                                  {cat.categoryName}
                                 </span>
-                                <motion.div
-                                  initial={{ height: 0 }}
-                                  animate={{ height: `${hPct}%` }}
-                                  transition={{ duration: 0.5, delay: idx * 0.03, ease: [0.22, 1, 0.36, 1] }}
-                                  className="w-full max-w-[32px] rounded-t-lg bg-gradient-to-t from-orange-600 to-amber-400 group-hover:brightness-110 shadow-md shadow-orange-600/20"
-                                  title={`${b.label}: ₹${b.revenue} | ${b.signups} signups`}
-                                />
                               </div>
-                              <span className="text-[10px] text-neutral-500 truncate w-full text-center">
-                                {b.label}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </motion.div>
 
                     {/* Recent Signups & Recent Payments */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                       <div className="p-5 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800/90 space-y-3">
                         <h2 className="font-display font-bold text-sm text-white">Recent Signups (Last 5)</h2>
-                        {stats.users.length === 0 ? (
+                        {recentUsersList.length === 0 ? (
                           <p className="text-xs text-neutral-500">No registered members yet.</p>
                         ) : (
                           <div className="space-y-2">
-                            {stats.users.slice(0, 5).map((u) => (
+                            {recentUsersList.map((u) => (
                               <div
                                 key={u.id}
                                 className="p-3 rounded-xl bg-[#09090b] border border-neutral-800/80 flex items-center justify-between gap-2 text-xs"
                               >
                                 <div className="min-w-0">
-                                  <div className="font-bold text-white truncate">{u.full_name}</div>
+                                  <div className="font-bold text-white truncate">{u.name}</div>
                                   <div className="text-neutral-400 truncate">{u.email}</div>
                                 </div>
                                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/15 text-orange-400 shrink-0">
@@ -1256,36 +1755,41 @@ export default function AdminPage({ onNotify }) {
 
                       <div className="p-5 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800/90 space-y-3">
                         <h2 className="font-display font-bold text-sm text-white">Recent Payments (Last 5)</h2>
-                        <div className="space-y-2">
-                          {stats.payments.slice(0, 5).map((p) => (
-                            <div
-                              key={p.id}
-                              className="p-3 rounded-xl bg-[#09090b] border border-neutral-800/80 flex items-center justify-between gap-2 text-xs"
-                            >
-                              <div className="min-w-0">
-                                <div className="font-bold text-white truncate">{p.user_email}</div>
-                                <div className="text-neutral-500 font-mono text-[10px]">{p.payment_id}</div>
-                              </div>
-                              <div className="text-right shrink-0">
-                                <div className="font-bold text-orange-400">₹{p.amount}</div>
-                                <div
-                                  className={`text-[10px] font-semibold ${p.status === 'Success'
-                                    ? 'text-emerald-400'
-                                    : p.status === 'Pending'
-                                      ? 'text-amber-400'
-                                      : 'text-rose-400'
-                                    }`}
-                                >
-                                  {p.status}
+                        {recentPaymentsList.length === 0 ? (
+                          <p className="text-xs text-neutral-500">No payments recorded yet.</p>
+                        ) : (
+                          <div className="space-y-2">
+                            {recentPaymentsList.map((p) => (
+                              <div
+                                key={p.id}
+                                className="p-3 rounded-xl bg-[#09090b] border border-neutral-800/80 flex items-center justify-between gap-2 text-xs"
+                              >
+                                <div className="min-w-0">
+                                  <div className="font-bold text-white truncate">{p.userEmail}</div>
+                                  <div className="text-neutral-500 font-mono text-[10px]">{p.paymentId}</div>
+                                </div>
+                                <div className="text-right shrink-0">
+                                  <div className="font-bold text-orange-400">₹{p.amount}</div>
+                                  <div
+                                    className={`text-[10px] font-semibold ${p.status === 'Success'
+                                      ? 'text-emerald-400'
+                                      : p.status === 'Pending'
+                                        ? 'text-amber-400'
+                                        : 'text-rose-400'
+                                      }`}
+                                  >
+                                    {p.status}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          ))}
-                        </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </>
-                )}
+                  );
+                })()}
 
                 {/* 2. MEMBERS MANAGEMENT */}
                 {activeTab === 'users' && (
@@ -1313,13 +1817,28 @@ export default function AdminPage({ onNotify }) {
                       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                         {/* Member Identity Card */}
                         <div className="lg:col-span-4 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 p-6 flex flex-col items-center text-center">
-                          <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-orange-500/20 to-amber-500/15 border-2 border-orange-500/40 flex items-center justify-center shadow-lg mb-4">
-                            {selectedMember.avatar_url ? (
-                              <img
-                                src={selectedMember.avatar_url}
-                                alt={selectedMember.full_name}
-                                className="w-full h-full object-cover"
-                              />
+                          <div className="w-24 h-24 rounded-full overflow-hidden bg-gradient-to-br from-orange-500/25 to-amber-500/20 border-2 border-orange-500/40 flex items-center justify-center shadow-lg mb-4">
+                            {selectedMember.avatar_url && failedMemberAvatarUrl !== selectedMember.avatar_url ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFullscreenPhoto({
+                                    url: selectedMember.avatar_url,
+                                    name: selectedMember.full_name || selectedMember.email,
+                                  })
+                                }
+                                title="View full screen photo"
+                                aria-label="View full screen photo"
+                                className="w-full h-full cursor-pointer group relative focus:outline-none"
+                              >
+                                <img
+                                  src={selectedMember.avatar_url}
+                                  alt={selectedMember.full_name}
+                                  referrerPolicy="no-referrer"
+                                  onError={() => setFailedMemberAvatarUrl(selectedMember.avatar_url)}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                                />
+                              </button>
                             ) : (
                               <User className="w-11 h-11 text-orange-400" />
                             )}
@@ -1410,7 +1929,7 @@ export default function AdminPage({ onNotify }) {
                                     key={tid}
                                     className="px-2.5 py-1 rounded-lg bg-orange-500/15 border border-orange-500/30 text-xs font-semibold text-orange-300"
                                   >
-                                    {TEMPLATES.find((t) => t.id === tid)?.name || tid}
+                                    {backendTemplates.find((t) => t.templateKey === tid || t._id === tid)?.templateName || tid}
                                   </span>
                                 ))}
                               </div>
@@ -1463,14 +1982,20 @@ export default function AdminPage({ onNotify }) {
                           <input
                             type="text"
                             value={userSearch}
-                            onChange={(e) => setUserSearch(e.target.value)}
+                            onChange={(e) => {
+                              setUserSearch(e.target.value);
+                              setUserPage(1);
+                            }}
                             placeholder="Search members by name or email..."
                             className="w-full pl-9 pr-8 py-2 rounded-xl text-xs bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 text-white placeholder:text-neutral-400 focus:outline-none focus:border-orange-500"
                           />
                           {userSearch && (
                             <button
                               type="button"
-                              onClick={() => setUserSearch('')}
+                              onClick={() => {
+                                setUserSearch('');
+                                setUserPage(1);
+                              }}
                               aria-label="Clear search"
                               className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 p-0.5 rounded-full text-neutral-400 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
                             >
@@ -1518,31 +2043,19 @@ export default function AdminPage({ onNotify }) {
                                   )}
                                 </div>
 
-                                <div className="space-y-1.5">
-                                  <span className="block text-[10px] uppercase tracking-wider text-neutral-400 font-semibold">
-                                    Signup Method
-                                  </span>
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {[
-                                      { id: 'all', label: 'All' },
-                                      { id: 'Direct Signup', label: 'Direct Signup' },
-                                      { id: 'Google', label: 'Google' },
-                                    ].map((opt) => (
-                                      <button
-                                        key={opt.id}
-                                        type="button"
-                                        onClick={() => setUserProviderFilter(opt.id)}
-                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
-                                          userProviderFilter === opt.id
-                                            ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
-                                            : 'bg-black/40 border border-neutral-800 text-neutral-300 hover:border-neutral-600'
-                                        }`}
-                                      >
-                                        {opt.label}
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
+                                <AdminFilterSelect
+                                  label="Signup Method"
+                                  value={userProviderFilter}
+                                  options={[
+                                    { id: 'all', label: 'All' },
+                                    { id: 'Direct Signup', label: 'Direct Signup' },
+                                    { id: 'Google', label: 'Google' },
+                                  ]}
+                                  onChange={(val) => {
+                                    setUserProviderFilter(val);
+                                    setUserPage(1);
+                                  }}
+                                />
                               </div>
                             </>
                           )}
@@ -1620,11 +2133,223 @@ export default function AdminPage({ onNotify }) {
                           </tbody>
                         </table>
                       </div>
+                      <PaginationBar pagination={stats.usersPagination} onPageChange={setUserPage} />
                     </div>
                   )
                 )}
 
-                {/* 3. CV TEMPLATES MANAGEMENT */}
+                {/* 3. CATEGORIES MANAGEMENT */}
+                {activeTab === 'categories' && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="relative flex-1 min-w-[220px] max-w-sm">
+                        <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={catSearch}
+                          onChange={(e) => {
+                            setCatSearch(e.target.value);
+                            setCatPage(1);
+                          }}
+                          placeholder="Search categories by name or slug..."
+                          className="w-full pl-9 pr-8 py-2 rounded-xl text-xs bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 text-white placeholder:text-neutral-400 focus:outline-none focus:border-orange-500"
+                        />
+                        {catSearch && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCatSearch('');
+                              setCatPage(1);
+                            }}
+                            aria-label="Clear search"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 p-0.5 rounded-full text-neutral-400 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => setCatFilterOpen((p) => !p)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                              catFilterOpen || catStatusFilter !== 'all'
+                                ? 'bg-[#09130f]/90 border-orange-500/60 text-orange-300'
+                                : 'bg-[#09130f]/75 backdrop-blur-md border-white/15 text-neutral-100 hover:border-orange-500/40'
+                            }`}
+                          >
+                            <SlidersHorizontal className="w-3.5 h-3.5 text-orange-400" />
+                            <span>Filter</span>
+                            {catStatusFilter !== 'all' && (
+                              <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-orange-500 text-white">
+                                1
+                              </span>
+                            )}
+                          </button>
+
+                          {catFilterOpen && (
+                            <>
+                              <div
+                                className="fixed inset-0 z-20"
+                                onClick={() => setCatFilterOpen(false)}
+                              />
+                              <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-[#1a1411]/95 backdrop-blur-xl border border-orange-500/30 shadow-2xl p-4 space-y-3 z-30">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-xs font-bold text-white">Filter Categories</span>
+                                  {catStatusFilter !== 'all' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setCatStatusFilter('all')}
+                                      className="text-[11px] font-semibold text-orange-400 hover:text-orange-300 cursor-pointer"
+                                    >
+                                      Clear
+                                    </button>
+                                  )}
+                                </div>
+                                <div className="space-y-1.5">
+                                  <span className="block text-[10px] uppercase tracking-wider text-neutral-400 font-semibold">
+                                    Status
+                                  </span>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {[
+                                      { id: 'all', label: 'All' },
+                                      { id: 'active', label: 'Active' },
+                                      { id: 'inactive', label: 'Inactive' },
+                                    ].map((opt) => (
+                                      <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => {
+                                          setCatStatusFilter(opt.id);
+                                          setCatPage(1);
+                                        }}
+                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${
+                                          catStatusFilter === opt.id
+                                            ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
+                                            : 'bg-black/40 border border-neutral-800 text-neutral-300 hover:border-neutral-600'
+                                        }`}
+                                      >
+                                        {opt.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            </>
+                          )}
+                        </div>
+
+                        <span className="px-3 py-1.5 rounded-xl bg-[#09130f]/75 backdrop-blur-md border border-white/10 text-xs font-medium text-neutral-100 shrink-0">
+                          {catPagination.totalItems || filteredCategories.length} categories
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => openCategoryModal(null)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white shadow-lg shadow-orange-600/25 cursor-pointer shrink-0"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add Category</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="border-b border-neutral-800 text-neutral-400 uppercase text-[10px] tracking-wider">
+                          <tr>
+                            <th className="px-4 py-3">ID</th>
+                            <th className="px-4 py-3">Order</th>
+                            <th className="px-4 py-3">Category</th>
+                            <th className="px-4 py-3">Slug</th>
+                            <th className="px-4 py-3">Templates</th>
+                            <th className="px-4 py-3">Status</th>
+                            <th className="px-4 py-3 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-neutral-800/80">
+                          {filteredCategories.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} className="px-4 py-8 text-center text-neutral-500">
+                                {categories.length === 0
+                                  ? 'No categories created yet. Click "Add Category" to create one.'
+                                  : 'No matching categories found.'}
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredCategories.map((cat, idx) => (
+                              <tr key={cat.id ?? idx} className="hover:bg-white/[0.02]">
+                                <td className="px-4 py-3 font-mono font-bold text-orange-300">
+                                  {cat.id ?? (catPagination.currentPage - 1) * catPagination.perPage + idx + 1}
+                                </td>
+                                <td className="px-4 py-3 font-mono text-neutral-400">#{cat.order ?? 0}</td>
+                                <td className="px-4 py-3">
+                                  <div className="font-bold text-white">{cat.name}</div>
+                                  {cat.description && (
+                                    <div className="text-[11px] text-neutral-400 line-clamp-1 max-w-md">
+                                      {cat.description}
+                                    </div>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3 font-mono text-[11px] text-orange-300">
+                                  {cat.slug}
+                                </td>
+                                <td className="px-4 py-3 font-semibold text-white">
+                                  {cat.templateCount ?? 0}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={cat.isActive !== false}
+                                    aria-label={`Toggle ${cat.name} active status`}
+                                    onClick={() => handleToggleCategoryActive(cat)}
+                                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                                      cat.isActive !== false ? 'bg-emerald-500' : 'bg-neutral-700'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                                        cat.isActive !== false ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                                      }`}
+                                    />
+                                  </button>
+                                </td>
+                                <td className="px-4 py-3 text-right">
+                                  <div className="inline-flex items-center justify-end gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => openCategoryModal(cat)}
+                                      title={`Edit ${cat.name}`}
+                                      aria-label={`Edit ${cat.name}`}
+                                      className="p-1.5 rounded-lg border border-neutral-800 hover:border-orange-500 text-neutral-300 cursor-pointer"
+                                    >
+                                      <Edit3 className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRequestDeleteCategory(cat)}
+                                      title={`Delete ${cat.name}`}
+                                      aria-label={`Delete ${cat.name}`}
+                                      className="p-1.5 rounded-lg border border-rose-500/40 text-rose-400 hover:bg-rose-950/50 hover:text-rose-300 cursor-pointer transition-colors"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                    <PaginationBar pagination={catPagination} onPageChange={setCatPage} />
+                  </div>
+                )}
+
+                {/* 4. CV TEMPLATES MANAGEMENT (BACKEND API) */}
                 {activeTab === 'templates' && (
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1633,14 +2358,20 @@ export default function AdminPage({ onNotify }) {
                         <input
                           type="text"
                           value={tplSearch}
-                          onChange={(e) => setTplSearch(e.target.value)}
-                          placeholder="Search templates..."
+                          onChange={(e) => {
+                            setTplSearch(e.target.value);
+                            setTplPage(1);
+                          }}
+                          placeholder="Search templates by name, badge, or tag..."
                           className="w-full pl-9 pr-8 py-2 rounded-xl text-xs bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 text-white placeholder:text-neutral-400 focus:outline-none focus:border-orange-500"
                         />
                         {tplSearch && (
                           <button
                             type="button"
-                            onClick={() => setTplSearch('')}
+                            onClick={() => {
+                              setTplSearch('');
+                              setTplPage(1);
+                            }}
                             aria-label="Clear search"
                             className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 p-0.5 rounded-full text-neutral-400 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
                           >
@@ -1648,16 +2379,18 @@ export default function AdminPage({ onNotify }) {
                           </button>
                         )}
                       </div>
+
                       <div className="flex items-center gap-2.5 flex-wrap">
                         {/* Filter Button & Popover */}
                         <div className="relative">
                           <button
                             type="button"
                             onClick={() => setTplFilterOpen((p) => !p)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${tplFilterOpen || activeTplFilterCount > 0
-                              ? 'bg-[#09130f]/90 border-orange-500/60 text-orange-300'
-                              : 'bg-[#09130f]/75 backdrop-blur-md border-white/15 text-neutral-100 hover:border-orange-500/40'
-                              }`}
+                            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                              tplFilterOpen || activeTplFilterCount > 0
+                                ? 'bg-[#09130f]/90 border-orange-500/60 text-orange-300'
+                                : 'bg-[#09130f]/75 backdrop-blur-md border-white/15 text-neutral-100 hover:border-orange-500/40'
+                            }`}
                           >
                             <SlidersHorizontal className="w-3.5 h-3.5 text-orange-400" />
                             <span>Filter</span>
@@ -1681,8 +2414,9 @@ export default function AdminPage({ onNotify }) {
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        setTplPlanFilter('all');
+                                        setTplStatusFilter('all');
                                         setTplCategoryFilter('all');
+                                        setTplPage(1);
                                       }}
                                       className="text-[11px] font-semibold text-orange-400 hover:text-orange-300 cursor-pointer"
                                     >
@@ -1691,71 +2425,46 @@ export default function AdminPage({ onNotify }) {
                                   )}
                                 </div>
 
-                                <div className="space-y-1.5">
-                                  <span className="block text-[10px] uppercase tracking-wider text-neutral-400 font-semibold">
-                                    Plan
-                                  </span>
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {[
-                                      { id: 'all', label: 'All' },
-                                      { id: 'free', label: 'Free' },
-                                      { id: 'paid', label: 'Paid (Pro)' },
-                                    ].map((opt) => (
-                                      <button
-                                        key={opt.id}
-                                        type="button"
-                                        onClick={() => setTplPlanFilter(opt.id)}
-                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${tplPlanFilter === opt.id
-                                          ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
-                                          : 'bg-black/40 border border-neutral-800 text-neutral-300 hover:border-neutral-600'
-                                          }`}
-                                      >
-                                        {opt.label}
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
+                                <AdminFilterSelect
+                                  label="Status"
+                                  value={tplStatusFilter}
+                                  options={[
+                                    { id: 'all', label: 'All' },
+                                    { id: 'active', label: 'Active' },
+                                    { id: 'inactive', label: 'Inactive' },
+                                  ]}
+                                  onChange={(val) => {
+                                    setTplStatusFilter(val);
+                                    setTplPage(1);
+                                  }}
+                                />
 
-                                <div className="space-y-1.5">
-                                  <span className="block text-[10px] uppercase tracking-wider text-neutral-400 font-semibold">
-                                    Category
-                                  </span>
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {[
-                                      { id: 'all', label: 'All' },
-                                      { id: 'ats', label: 'ATS' },
-                                      { id: 'non-ats', label: 'Non-ATS' },
-                                      { id: 'creative', label: 'Creative' },
-                                      { id: 'photo', label: 'Photo' },
-                                    ].map((opt) => (
-                                      <button
-                                        key={opt.id}
-                                        type="button"
-                                        onClick={() => setTplCategoryFilter(opt.id)}
-                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors ${tplCategoryFilter === opt.id
-                                          ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white'
-                                          : 'bg-black/40 border border-neutral-800 text-neutral-300 hover:border-neutral-600'
-                                          }`}
-                                      >
-                                        {opt.label}
-                                      </button>
-                                    ))}
-                                  </div>
-                                </div>
+                                <AdminFilterSelect
+                                  label="Category"
+                                  value={tplCategoryFilter}
+                                  options={[
+                                    { id: 'all', label: 'All' },
+                                    ...allCategories.map((cat) => ({
+                                      id: String(cat.id),
+                                      label: cat.name,
+                                    })),
+                                  ]}
+                                  onChange={(val) => {
+                                    setTplCategoryFilter(val);
+                                    setTplPage(1);
+                                  }}
+                                />
                               </div>
                             </>
                           )}
                         </div>
 
-                        <span className="px-3 py-1.5 rounded-xl bg-[#09130f]/75 backdrop-blur-md border border-white/10 text-xs font-medium text-neutral-100 shrink-0">
-                          {mergedTemplates.length} templates
-                        </span>
+                        {/* <span className="px-3 py-1.5 rounded-xl bg-[#09130f]/75 backdrop-blur-md border border-white/10 text-xs font-medium text-neutral-100 shrink-0">
+                          {tplPagination.totalItems || filteredTemplates.length} templates
+                        </span> */}
                         <button
                           type="button"
-                          onClick={() => {
-                            setAddTplError('');
-                            setAddTplModalOpen(true);
-                          }}
+                          onClick={() => openTemplateModal(null)}
                           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white shadow-lg shadow-orange-600/25 cursor-pointer shrink-0"
                         >
                           <Plus className="w-3.5 h-3.5" />
@@ -1768,145 +2477,150 @@ export default function AdminPage({ onNotify }) {
                       <table className="w-full text-left text-xs">
                         <thead className="border-b border-neutral-800 text-neutral-400 uppercase text-[10px] tracking-wider">
                           <tr>
-                            <th className="px-4 py-3">Order</th>
+                            <th className="px-4 py-3">ID</th>
                             <th className="px-4 py-3">Template</th>
                             <th className="px-4 py-3">Category</th>
-                            <th className="px-4 py-3">Plan</th>
-                            <th className="px-4 py-3">Price (₹)</th>
+                            <th className="px-4 py-3">Best For</th>
+                            <th className="px-4 py-3">Status</th>
                             <th className="px-4 py-3 text-right">Actions</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-neutral-800/80">
-                          {mergedTemplates.length === 0 ? (
+                          {filteredTemplates.length === 0 ? (
                             <tr>
                               <td colSpan={6} className="px-4 py-8 text-center text-neutral-500">
-                                No matching templates found.
+                                {backendTemplates.length === 0
+                                  ? 'No resume templates found. Click "Add Template" to create one.'
+                                  : 'No matching templates found.'}
                               </td>
                             </tr>
                           ) : (
-                            mergedTemplates.map((tpl) => (
-                              <tr key={tpl.id} className="hover:bg-white/[0.02]">
-                                <td className="px-4 py-2.5 w-20">
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={allOrderedTemplates.length}
-                                    value={orderDrafts[tpl.id] ?? tpl.sortOrder}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      if (val === '') {
-                                        setOrderDrafts((prev) => ({ ...prev, [tpl.id]: '' }));
-                                        return;
-                                      }
-                                      const digits = val.replace(/[^0-9]/g, '');
-                                      if (!digits) return;
-                                      setOrderDrafts((prev) => ({ ...prev, [tpl.id]: digits }));
-                                    }}
-                                    onKeyDown={(e) => {
-                                      if (['-', '+', 'e', 'E', '.'].includes(e.key)) {
-                                        e.preventDefault();
-                                        return;
-                                      }
-                                      if (e.key === 'Enter') {
-                                        e.currentTarget.blur();
-                                      }
-                                    }}
-                                    onBlur={(e) => handleReorderTemplate(tpl, e.target.value)}
-                                    className="w-16 px-2 py-1 rounded-lg bg-[#09090b] border border-neutral-800 text-white text-xs text-center focus:outline-none focus:border-orange-500"
-                                  />
-                                </td>
-                                <td className="px-4 py-2.5">
-                                  <div className="font-bold text-white">{tpl.name}</div>
-                                  <div className="text-[11px] text-neutral-500">{tpl.tagline}</div>
-                                </td>
-                                <td className="px-4 py-2.5 uppercase text-[10px] font-bold text-neutral-400">
-                                  {tpl.category}
-                                </td>
-                                <td className="px-4 py-2.5">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleSaveTemplatePatch(tpl, { is_premium: !tpl.effectivePremium })
-                                    }
-                                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${tpl.effectivePremium
-                                      ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white'
-                                      : 'bg-neutral-800 text-neutral-300'
-                                      }`}
-                                  >
-                                    {tpl.effectivePremium ? 'Paid' : 'Free'}
-                                  </button>
-                                </td>
-                                <td className="px-4 py-2.5 w-24">
-                                  <input
-                                    type="number"
-                                    min={0}
-                                    value={priceDrafts[tpl.id] ?? tpl.effectivePrice}
-                                    disabled={!tpl.effectivePremium}
-                                    onChange={(e) => {
-                                      const digits = e.target.value.replace(/[^0-9]/g, '');
-                                      setPriceDrafts((prev) => ({ ...prev, [tpl.id]: digits }));
-                                    }}
-                                    onKeyDown={(e) => {
-                                      if (['-', '+', 'e', 'E', '.'].includes(e.key)) {
-                                        e.preventDefault();
-                                        return;
-                                      }
-                                      if (e.key === 'Enter') {
-                                        e.currentTarget.blur();
-                                      }
-                                    }}
-                                    onBlur={(e) => {
-                                      const raw = e.target.value;
-                                      setPriceDrafts((prev) => {
-                                        const next = { ...prev };
-                                        delete next[tpl.id];
-                                        return next;
-                                      });
-                                      if (raw === '') return;
-                                      const nextPrice = Math.max(0, Number.parseInt(raw, 10) || 0);
-                                      if (nextPrice !== tpl.effectivePrice) {
-                                        handleSaveTemplatePatch(tpl, { price: nextPrice });
-                                      }
-                                    }}
-                                    className="w-16 px-2 py-1 rounded-lg bg-[#09090b] border border-neutral-800 text-white text-xs disabled:opacity-40 focus:outline-none focus:border-orange-500"
-                                  />
-                                </td>
-                                <td className="px-4 py-2.5 text-right">
-                                  <div className="inline-flex items-center justify-end gap-3">
-                                    <button
-                                      type="button"
-                                      onClick={() => setPreviewTemplate(tpl)}
-                                      title="Preview Template"
-                                      aria-label={`Preview ${tpl.name}`}
-                                      className="p-1.5 rounded-lg border border-neutral-700/80 bg-black/30 text-orange-400 hover:border-orange-500/60 hover:text-orange-300 hover:bg-orange-500/10 cursor-pointer transition-colors"
-                                    >
-                                      <Eye className="w-4 h-4" />
-                                    </button>
+                            filteredTemplates.map((tpl, idx) => {
+                              const thumbSrc = resolveMediaUrl(tpl.thumbnail);
+                              const displayId =
+                                (tplPagination.currentPage - 1) * tplPagination.perPage + idx + 1;
+                              return (
+                                <tr key={tpl.id ?? idx} className="hover:bg-white/[0.02]">
+                                  <td className="px-4 py-2.5 font-mono font-bold text-orange-300">{displayId}</td>
+                                  <td className="px-4 py-2.5">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-12 h-16 rounded-lg overflow-hidden bg-white border border-neutral-700 shrink-0 relative flex items-center justify-center shadow-sm">
+                                        {thumbSrc ? (
+                                          <img
+                                            src={thumbSrc}
+                                            alt={tpl.templateName}
+                                            className="w-full h-full object-cover"
+                                          />
+                                        ) : tpl.templateKey ? (
+                                          <div
+                                            className="absolute top-0 left-0 origin-top-left pointer-events-none select-none scale-[0.06]"
+                                            style={{ width: '210mm', height: '297mm' }}
+                                          >
+                                            <ResumeRenderer
+                                              templateId={tpl.templateKey}
+                                              resume={SAMPLE_RESUME}
+                                              accentColor={tpl.defaultAccent || '#ea580c'}
+                                              fontFamily={tpl.defaultFont || 'sans'}
+                                              spacing="md"
+                                            />
+                                          </div>
+                                        ) : (
+                                          <ImageIcon className="w-4 h-4 text-neutral-400" />
+                                        )}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <span className="font-bold text-white">{tpl.templateName}</span>
+                                          {tpl.badge && (
+                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/15 text-orange-300 border border-orange-500/30">
+                                              {tpl.badge}
+                                            </span>
+                                          )}
+                                        </div>
+                                        <div className="text-[11px] text-neutral-400 line-clamp-1 max-w-md mt-0.5">
+                                          {tpl.description}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-2.5 whitespace-nowrap">
+                                    <span className="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-neutral-200">
+                                      {tpl.category?.name || 'Uncategorized'}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-2.5">
+                                    <div className="flex flex-wrap gap-1 max-w-[220px]">
+                                      {Array.isArray(tpl.bestFor) && tpl.bestFor.length > 0 ? (
+                                        tpl.bestFor.slice(0, 3).map((tag, i) => (
+                                          <span
+                                            key={`${tag}-${i}`}
+                                            className="px-2 py-0.5 rounded-md bg-neutral-800 text-[10px] text-neutral-300"
+                                          >
+                                            {tag}
+                                          </span>
+                                        ))
+                                      ) : (
+                                        <span className="text-neutral-500">—</span>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-2.5">
                                     <button
                                       type="button"
                                       role="switch"
-                                      aria-checked={tpl.effectiveVisible}
-                                      aria-label={`Toggle ${tpl.name} active status`}
-                                      title={tpl.effectiveVisible ? 'Active (click to deactivate)' : 'Inactive (click to activate)'}
-                                      onClick={() =>
-                                        handleSaveTemplatePatch(tpl, { visible: !tpl.effectiveVisible })
-                                      }
-                                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${tpl.effectiveVisible ? 'bg-emerald-500' : 'bg-neutral-700'
-                                        }`}
+                                      aria-checked={tpl.isActive !== false}
+                                      aria-label={`Toggle ${tpl.templateName} active status`}
+                                      onClick={() => handleToggleTemplateActive(tpl)}
+                                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                                        tpl.isActive !== false ? 'bg-emerald-500' : 'bg-neutral-700'
+                                      }`}
                                     >
                                       <span
-                                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${tpl.effectiveVisible ? 'translate-x-[18px]' : 'translate-x-[3px]'
-                                          }`}
+                                        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                                          tpl.isActive !== false ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                                        }`}
                                       />
                                     </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))
+                                  </td>
+                                  <td className="px-4 py-2.5 text-right">
+                                    <div className="inline-flex items-center justify-end gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setPreviewTemplate(tpl)}
+                                        title={`Preview ${tpl.templateName}`}
+                                        aria-label={`Preview ${tpl.templateName}`}
+                                        className="p-1.5 rounded-lg border border-neutral-700/80 bg-black/30 text-orange-400 hover:border-orange-500/60 hover:text-orange-300 hover:bg-orange-500/10 cursor-pointer transition-colors"
+                                      >
+                                        <Eye className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => openTemplateModal(tpl)}
+                                        title={`Edit ${tpl.templateName}`}
+                                        aria-label={`Edit ${tpl.templateName}`}
+                                        className="p-1.5 rounded-lg border border-neutral-800 hover:border-orange-500 text-neutral-300 cursor-pointer"
+                                      >
+                                        <Edit3 className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleRequestDeleteTemplate(tpl)}
+                                        title={`Delete ${tpl.templateName}`}
+                                        aria-label={`Delete ${tpl.templateName}`}
+                                        className="p-1.5 rounded-lg border border-rose-500/40 text-rose-400 hover:bg-rose-950/50 hover:text-rose-300 cursor-pointer transition-colors"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })
                           )}
                         </tbody>
                       </table>
                     </div>
+                    <PaginationBar pagination={tplPagination} onPageChange={setTplPage} />
                   </div>
                 )}
 
@@ -2039,30 +2753,38 @@ export default function AdminPage({ onNotify }) {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-neutral-800/80">
-                          {filteredPayments.map((p) => (
-                            <tr key={p.id} className="hover:bg-white/[0.02]">
-                              <td className="px-4 py-3 font-mono text-[11px] text-white">{p.payment_id}</td>
-                              <td className="px-4 py-3 font-mono text-[11px] text-neutral-400">{p.order_id || '—'}</td>
-                              <td className="px-4 py-3 text-neutral-200">{p.user_email}</td>
-                              <td className="px-4 py-3 text-neutral-300">{p.template_id}</td>
-                              <td className="px-4 py-3 font-bold text-orange-400">₹{p.amount}</td>
-                              <td className="px-4 py-3">
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.status === 'Success'
-                                    ? 'bg-emerald-500/15 text-emerald-400'
-                                    : p.status === 'Pending'
-                                      ? 'bg-amber-500/15 text-amber-400'
-                                      : 'bg-rose-500/15 text-rose-400'
-                                    }`}
-                                >
-                                  {p.status}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3 text-neutral-400">
-                                {p.created_at ? new Date(p.created_at).toLocaleString() : '—'}
+                          {filteredPayments.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} className="px-4 py-8 text-center text-neutral-500">
+                                No data found.
                               </td>
                             </tr>
-                          ))}
+                          ) : (
+                            filteredPayments.map((p) => (
+                              <tr key={p.id} className="hover:bg-white/[0.02]">
+                                <td className="px-4 py-3 font-mono text-[11px] text-white">{p.payment_id}</td>
+                                <td className="px-4 py-3 font-mono text-[11px] text-neutral-400">{p.order_id || '—'}</td>
+                                <td className="px-4 py-3 text-neutral-200">{p.user_email}</td>
+                                <td className="px-4 py-3 text-neutral-300">{p.template_id}</td>
+                                <td className="px-4 py-3 font-bold text-orange-400">₹{p.amount}</td>
+                                <td className="px-4 py-3">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.status === 'Success'
+                                      ? 'bg-emerald-500/15 text-emerald-400'
+                                      : p.status === 'Pending'
+                                        ? 'bg-amber-500/15 text-amber-400'
+                                        : 'bg-rose-500/15 text-rose-400'
+                                      }`}
+                                  >
+                                    {p.status}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3 text-neutral-400">
+                                  {p.created_at ? new Date(p.created_at).toLocaleString() : '—'}
+                                </td>
+                              </tr>
+                            ))
+                          )}
                         </tbody>
                       </table>
                     </div>
@@ -2087,7 +2809,12 @@ export default function AdminPage({ onNotify }) {
                     </div>
 
                     <div className="space-y-3">
-                      {faqs.map((faq) => (
+                      {faqs.length === 0 ? (
+                        <div className="p-8 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 text-center text-xs text-neutral-500">
+                          No data found.
+                        </div>
+                      ) : (
+                        faqs.map((faq) => (
                         <div
                           key={faq.id}
                           className="p-4 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
@@ -2141,8 +2868,10 @@ export default function AdminPage({ onNotify }) {
                             </button>
                           </div>
                         </div>
-                      ))}
+                        ))
+                      )}
                     </div>
+                    <PaginationBar pagination={faqPagination} onPageChange={setFaqPage} />
                   </div>
                 )}
 
@@ -2607,7 +3336,113 @@ export default function AdminPage({ onNotify }) {
         )}
       </AnimatePresence>
 
-      {/* Template Resume Preview Modal */}
+      {/* Create / Edit Category Modal */}
+      <AnimatePresence>
+        {catModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+            onClick={() => setCatModalOpen(false)}
+          >
+            <motion.form
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              onSubmit={handleSaveCategory}
+              noValidate
+              className="w-full max-w-md rounded-2xl bg-[#1a1411]/95 backdrop-blur-xl border border-orange-500/30 p-6 space-y-4 shadow-2xl"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-display font-bold text-base text-white">
+                  {editingCategory ? 'Edit Category' : 'Create Category'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setCatModalOpen(false)}
+                  className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {catError && (
+                <div className="p-2.5 rounded-xl bg-rose-950/50 border border-rose-800/60 text-xs text-rose-300">
+                  {catError}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-neutral-400 mb-1">Category Name</label>
+                <input
+                  type="text"
+                  value={catForm.name}
+                  onChange={(e) => {
+                    setCatForm((f) => ({ ...f, name: e.target.value }));
+                    if (catError) setCatError('');
+                  }}
+                  placeholder="e.g. ATS Friendly"
+                  className="w-full px-3 py-2 rounded-xl text-sm bg-[#09090b] border border-neutral-800 text-white placeholder:text-neutral-500 focus:outline-none focus:border-orange-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-neutral-400 mb-1">Description</label>
+                <textarea
+                  rows={3}
+                  value={catForm.description}
+                  onChange={(e) => setCatForm((f) => ({ ...f, description: e.target.value }))}
+                  placeholder="Short description for this category..."
+                  className="w-full px-3 py-2 rounded-xl text-sm bg-[#09090b] border border-neutral-800 text-white placeholder:text-neutral-500 focus:outline-none focus:border-orange-500"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-400 mb-1">Order</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={catForm.order}
+                    onChange={(e) => setCatForm((f) => ({ ...f, order: Number(e.target.value) || 0 }))}
+                    className="w-24 px-3 py-1.5 rounded-xl text-sm bg-[#09090b] border border-neutral-800 text-white focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+                <label className="flex items-center gap-2 text-xs font-semibold text-neutral-200 cursor-pointer pt-4">
+                  <input
+                    type="checkbox"
+                    checked={catForm.isActive}
+                    onChange={(e) => setCatForm((f) => ({ ...f, isActive: e.target.checked }))}
+                    className="accent-orange-500"
+                  />
+                  Active
+                </label>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setCatModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold border border-neutral-800 text-neutral-300 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={catBusy}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-orange-600 to-amber-500 text-white cursor-pointer disabled:opacity-60"
+                >
+                  {catBusy ? 'Saving...' : editingCategory ? 'Update Category' : 'Create Category'}
+                </button>
+              </div>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Template Preview Modal */}
       <AnimatePresence>
         {previewTemplate && (
           <motion.div
@@ -2622,16 +3457,23 @@ export default function AdminPage({ onNotify }) {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-4xl max-h-[90vh] rounded-2xl bg-[#1a1411]/95 backdrop-blur-xl border border-orange-500/30 shadow-2xl flex flex-col overflow-hidden"
+              className="w-full max-w-3xl max-h-[90vh] rounded-2xl bg-[#1a1411]/95 backdrop-blur-xl border border-orange-500/30 shadow-2xl flex flex-col overflow-hidden"
             >
               <div className="px-5 py-3.5 border-b border-neutral-800 flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="font-display font-bold text-sm sm:text-base text-white">
-                    {previewTemplate.name}
-                  </h3>
-                  <p className="text-[11px] text-neutral-400">
-                    {previewTemplate.tagline} · {previewTemplate.category?.toUpperCase()} ·{' '}
-                    {previewTemplate.effectivePremium ? `PRO (₹${previewTemplate.effectivePrice})` : 'Free'}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-display font-bold text-sm sm:text-base text-white">
+                      {previewTemplate.templateName}
+                    </h3>
+                    {previewTemplate.badge && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/15 text-orange-300 border border-orange-500/30">
+                        {previewTemplate.badge}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-neutral-400 mt-0.5">
+                    {previewTemplate.category?.name || 'Uncategorized'} ·{' '}
+                    {previewTemplate.isActive !== false ? 'Active' : 'Inactive'}
                   </p>
                 </div>
                 <button
@@ -2644,31 +3486,52 @@ export default function AdminPage({ onNotify }) {
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto overflow-x-auto p-4 sm:p-6 bg-neutral-900/70">
-                {previewTemplate.previewImage ? (
+              <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-neutral-900/70">
+                {previewTemplate.thumbnail ? (
                   <img
-                    src={previewTemplate.previewImage}
-                    alt={previewTemplate.name}
-                    className="mx-auto max-h-[76vh] w-auto object-contain rounded-lg shadow-2xl bg-white"
+                    src={resolveMediaUrl(previewTemplate.thumbnail)}
+                    alt={previewTemplate.templateName}
+                    className="mx-auto max-h-[58vh] w-auto object-contain rounded-lg shadow-2xl bg-white"
                   />
-                ) : (
-                  <div className="mx-auto w-fit shadow-2xl rounded-lg bg-white text-neutral-900 [zoom:0.44] sm:[zoom:0.58] md:[zoom:0.65]">
+                ) : previewTemplate.templateKey ? (
+                  <div className="mx-auto w-fit shadow-2xl rounded-lg bg-white text-neutral-900 [zoom:0.44] sm:[zoom:0.56] md:[zoom:0.62]">
                     <ResumeRenderer
-                      templateId={previewTemplate.baseTemplateId || previewTemplate.id}
+                      templateId={previewTemplate.templateKey}
                       resume={SAMPLE_RESUME}
                       accentColor={previewTemplate.defaultAccent || '#ea580c'}
-                      fontFamily={previewTemplate.fontFamily || 'Inter'}
+                      fontFamily={previewTemplate.defaultFont || 'sans'}
                       spacing="md"
                     />
                   </div>
+                ) : (
+                  <div className="py-12 text-center text-xs text-neutral-500">No thumbnail available.</div>
                 )}
+
+                <div className="p-4 rounded-xl bg-[#1a1411] border border-neutral-800 space-y-2 text-xs">
+                  <div className="text-neutral-300 leading-relaxed">{previewTemplate.description}</div>
+                  {Array.isArray(previewTemplate.bestFor) && previewTemplate.bestFor.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="text-[10px] uppercase tracking-wider text-neutral-500 font-semibold mr-1">
+                        Best For:
+                      </span>
+                      {previewTemplate.bestFor.map((tag, idx) => (
+                        <span
+                          key={`${tag}-${idx}`}
+                          className="px-2 py-0.5 rounded-md bg-orange-500/15 text-orange-300 border border-orange-500/25 text-[11px]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Add Template Modal */}
+      {/* Add / Edit Resume Template Modal */}
       <AnimatePresence>
         {addTplModalOpen && (
           <motion.div
@@ -2686,7 +3549,9 @@ export default function AdminPage({ onNotify }) {
               className="w-full max-w-4xl max-h-[92vh] rounded-2xl bg-[#1a1411]/95 backdrop-blur-xl border border-orange-500/30 shadow-2xl flex flex-col overflow-hidden"
             >
               <div className="px-5 py-3.5 border-b border-neutral-800 flex items-center justify-between">
-                <h3 className="font-display font-bold text-base text-white">Add New CV Template</h3>
+                <h3 className="font-display font-bold text-base text-white">
+                  {editingTemplate ? 'Edit Resume Template' : 'Add Resume Template'}
+                </h3>
                 <button
                   type="button"
                   onClick={() => setAddTplModalOpen(false)}
@@ -2696,24 +3561,105 @@ export default function AdminPage({ onNotify }) {
                 </button>
               </div>
 
-              <form onSubmit={handleCreateCustomTemplate} noValidate className="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <div className="lg:col-span-6 space-y-3.5">
+              <form onSubmit={handleSaveTemplate} noValidate className="flex-1 overflow-y-auto p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div className="lg:col-span-7 space-y-3.5">
                   {addTplError && (
                     <div className="p-2.5 rounded-xl bg-rose-950/50 border border-rose-800/60 text-xs text-rose-300">
                       {addTplError}
                     </div>
                   )}
 
-                  {/* Upload Template File / Thumbnail */}
                   <div>
                     <label className="block text-xs font-semibold text-neutral-400 mb-1">
-                      Upload Template File (HTML, JSON, or Image)
+                      Template Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={addTplForm.templateName}
+                      onChange={(e) => {
+                        setAddTplForm((p) => ({ ...p, templateName: e.target.value }));
+                        if (addTplError) setAddTplError('');
+                      }}
+                      placeholder="e.g. Executive Emerald Pro"
+                      className="w-full px-3 py-2 rounded-xl text-sm bg-[#09090b] border border-neutral-800 text-white placeholder:text-neutral-500 focus:outline-none focus:border-orange-500"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-400 mb-1">
+                        Category *
+                      </label>
+                      <select
+                        value={addTplForm.category}
+                        onChange={(e) => setAddTplForm((p) => ({ ...p, category: e.target.value }))}
+                        className="w-full px-3 py-2 rounded-xl text-xs bg-[#09090b] border border-neutral-800 text-white focus:outline-none focus:border-orange-500"
+                      >
+                        {allCategories.length === 0 ? (
+                          <option value="">No categories — create one first</option>
+                        ) : (
+                          allCategories.map((cat) => (
+                            <option key={cat.id} value={String(cat.id)}>
+                              {cat.name}
+                            </option>
+                          ))
+                        )}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-neutral-400 mb-1">
+                        Badge (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={addTplForm.badge}
+                        onChange={(e) => setAddTplForm((p) => ({ ...p, badge: e.target.value }))}
+                        placeholder="e.g. ATS Friendly, Popular"
+                        className="w-full px-3 py-2 rounded-xl text-xs bg-[#09090b] border border-neutral-800 text-white placeholder:text-neutral-500 focus:outline-none focus:border-orange-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-400 mb-1">
+                      Description *
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={addTplForm.description}
+                      onChange={(e) => {
+                        setAddTplForm((p) => ({ ...p, description: e.target.value }));
+                        if (addTplError) setAddTplError('');
+                      }}
+                      placeholder="Describe the template layout, ideal roles, and highlights..."
+                      className="w-full px-3 py-2 rounded-xl text-sm bg-[#09090b] border border-neutral-800 text-white placeholder:text-neutral-500 focus:outline-none focus:border-orange-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-400 mb-1">
+                      Best For (comma-separated tags)
+                    </label>
+                    <input
+                      type="text"
+                      value={addTplForm.bestForText}
+                      onChange={(e) => setAddTplForm((p) => ({ ...p, bestForText: e.target.value }))}
+                      placeholder="e.g. Software Engineer, Product Manager, Fresher"
+                      className="w-full px-3 py-2 rounded-xl text-xs bg-[#09090b] border border-neutral-800 text-white placeholder:text-neutral-500 focus:outline-none focus:border-orange-500"
+                    />
+                  </div>
+
+                  {/* Upload Thumbnail Image OR URL */}
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold text-neutral-400">
+                      Thumbnail Image * (Upload file or paste URL)
                     </label>
                     <label className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-dashed border-orange-500/40 bg-black/40 hover:bg-black/60 hover:border-orange-400 transition-colors cursor-pointer">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Upload className="w-4 h-4 text-orange-400 shrink-0" />
                         <span className="text-xs text-neutral-200 truncate">
-                          {addTplForm.fileName || 'Choose .html, .json, .png, .jpg, or .svg file'}
+                          {addTplForm.fileName || 'Upload .png, .jpg, .webp, .gif, or .svg (max 5 MB)'}
                         </span>
                       </div>
                       {addTplForm.fileName ? (
@@ -2723,8 +3669,8 @@ export default function AdminPage({ onNotify }) {
                             e.preventDefault();
                             setAddTplForm((p) => ({
                               ...p,
-                              customHtml: '',
-                              previewImage: '',
+                              thumbnailFile: null,
+                              thumbnailPreview: p.thumbnailUrl ? resolveMediaUrl(p.thumbnailUrl) : '',
                               fileName: '',
                             }));
                           }}
@@ -2739,135 +3685,39 @@ export default function AdminPage({ onNotify }) {
                       )}
                       <input
                         type="file"
-                        accept=".html,.htm,.json,image/*"
+                        accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
                         onChange={handleTemplateFileUpload}
                         className="hidden"
                       />
                     </label>
-                  </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-400 mb-1">Template Name</label>
                     <input
                       type="text"
-                      value={addTplForm.name}
+                      value={addTplForm.thumbnailUrl}
                       onChange={(e) => {
-                        setAddTplForm((p) => ({ ...p, name: e.target.value }));
-                        if (addTplError) setAddTplError('');
+                        const val = e.target.value;
+                        setAddTplForm((p) => ({
+                          ...p,
+                          thumbnailUrl: val,
+                          thumbnailFile: null,
+                          fileName: '',
+                          thumbnailPreview: val.trim() ? resolveMediaUrl(val.trim()) : '',
+                        }));
                       }}
-                      placeholder="e.g. Executive Emerald Pro"
-                      className="w-full px-3 py-2 rounded-xl text-sm bg-[#09090b] border border-neutral-800 text-white placeholder:text-neutral-500 focus:outline-none focus:border-orange-500"
+                      placeholder="Or paste thumbnail URL (e.g. https://... or /uploads/...)"
+                      className="w-full px-3 py-2 rounded-xl text-xs bg-[#09090b] border border-neutral-800 text-white placeholder:text-neutral-500 focus:outline-none focus:border-orange-500"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-neutral-400 mb-1">Tagline / Description</label>
+                  <label className="flex items-center gap-2 text-xs font-semibold text-neutral-200 cursor-pointer pt-1">
                     <input
-                      type="text"
-                      value={addTplForm.tagline}
-                      onChange={(e) => setAddTplForm((p) => ({ ...p, tagline: e.target.value }))}
-                      placeholder="e.g. Clean ATS Two-Column Layout"
-                      className="w-full px-3 py-2 rounded-xl text-sm bg-[#09090b] border border-neutral-800 text-white placeholder:text-neutral-500 focus:outline-none focus:border-orange-500"
+                      type="checkbox"
+                      checked={addTplForm.isActive}
+                      onChange={(e) => setAddTplForm((p) => ({ ...p, isActive: e.target.checked }))}
+                      className="accent-orange-500"
                     />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-neutral-400 mb-1">Category</label>
-                      <select
-                        value={addTplForm.category}
-                        onChange={(e) => setAddTplForm((p) => ({ ...p, category: e.target.value }))}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-[#09090b] border border-neutral-800 text-white focus:outline-none focus:border-orange-500"
-                      >
-                        <option value="ats">ATS</option>
-                        <option value="non-ats">Non-ATS</option>
-                        <option value="creative">Creative</option>
-                        <option value="photo">With Photo</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-neutral-400 mb-1">Accent Color</label>
-                      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[#09090b] border border-neutral-800">
-                        <input
-                          type="color"
-                          value={addTplForm.defaultAccent}
-                          onChange={(e) => setAddTplForm((p) => ({ ...p, defaultAccent: e.target.value }))}
-                          className="w-6 h-6 rounded cursor-pointer bg-transparent border-0"
-                        />
-                        <span className="text-xs font-mono text-neutral-300">{addTplForm.defaultAccent}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-neutral-400 mb-1">Layout Structure</label>
-                      <select
-                        value={addTplForm.layoutStyle}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          const map = {
-                            single: 'minimalist-ats',
-                            'left-sidebar': 'corporate-split',
-                            'right-sidebar': 'right-sidebar-clean',
-                            banner: 'modern-slate-band',
-                          };
-                          setAddTplForm((p) => ({
-                            ...p,
-                            layoutStyle: val,
-                            baseTemplateId: map[val] || 'minimalist-ats',
-                          }));
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-[#09090b] border border-neutral-800 text-white focus:outline-none focus:border-orange-500"
-                      >
-                        <option value="single">Single Column</option>
-                        <option value="left-sidebar">Two-Column Left Sidebar</option>
-                        <option value="right-sidebar">Two-Column Right Sidebar</option>
-                        <option value="banner">Top Banner Header</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-neutral-400 mb-1">Font Family</label>
-                      <select
-                        value={addTplForm.fontFamily}
-                        onChange={(e) => setAddTplForm((p) => ({ ...p, fontFamily: e.target.value }))}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-[#09090b] border border-neutral-800 text-white focus:outline-none focus:border-orange-500"
-                      >
-                        <option value="Inter">Inter (Modern Sans)</option>
-                        <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
-                        <option value="Merriweather">Merriweather (Serif)</option>
-                        <option value="JetBrains Mono">JetBrains Mono</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-neutral-400 mb-1">Plan</label>
-                      <select
-                        value={addTplForm.isPremium ? 'pro' : 'free'}
-                        onChange={(e) =>
-                          setAddTplForm((p) => ({ ...p, isPremium: e.target.value === 'pro' }))
-                        }
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-[#09090b] border border-neutral-800 text-white focus:outline-none focus:border-orange-500"
-                      >
-                        <option value="free">Free</option>
-                        <option value="pro">Pro</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-neutral-400 mb-1">Price (₹)</label>
-                      <input
-                        type="number"
-                        value={addTplForm.price}
-                        disabled={!addTplForm.isPremium}
-                        onChange={(e) => setAddTplForm((p) => ({ ...p, price: Number(e.target.value) || 0 }))}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-[#09090b] border border-neutral-800 text-white disabled:opacity-45"
-                      />
-                    </div>
-                  </div>
+                    Active (visible in template catalog)
+                  </label>
 
                   <div className="pt-2 flex justify-end gap-2">
                     <button
@@ -2882,45 +3732,74 @@ export default function AdminPage({ onNotify }) {
                       disabled={addTplBusy}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow cursor-pointer disabled:opacity-60"
                     >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>{addTplBusy ? 'Adding...' : 'Add Template'}</span>
+                      <Save className="w-3.5 h-3.5" />
+                      <span>{addTplBusy ? 'Saving...' : editingTemplate ? 'Update Template' : 'Create Template'}</span>
                     </button>
                   </div>
                 </div>
 
-                {/* Live Mini Preview */}
-                <div className="lg:col-span-6 rounded-xl bg-neutral-900/70 border border-neutral-800 p-3 flex flex-col items-center overflow-hidden">
-                  <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-semibold mb-2">
-                    Live Resume Preview
+                {/* Live Thumbnail Preview */}
+                <div className="lg:col-span-5 rounded-xl bg-neutral-900/70 border border-neutral-800 p-4 flex flex-col items-center justify-center overflow-hidden min-h-[280px]">
+                  <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-semibold mb-3">
+                    Thumbnail Preview
                   </span>
-                  <div className="w-full h-[400px] overflow-hidden flex justify-center">
-                    {addTplForm.previewImage ? (
-                      <img
-                        src={addTplForm.previewImage}
-                        alt="Uploaded template preview"
-                        className="h-full w-auto object-contain rounded shadow-xl bg-white"
-                      />
-                    ) : addTplForm.customHtml ? (
-                      <div className="origin-top scale-[0.34] bg-white text-neutral-900 shadow-xl rounded">
-                        <div
-                          className="a4-sheet bg-white text-neutral-900 w-[210mm] min-h-[297mm] p-8 overflow-hidden"
-                          dangerouslySetInnerHTML={{ __html: addTplForm.customHtml }}
-                        />
-                      </div>
-                    ) : (
-                      <div className="origin-top scale-[0.34] bg-white text-neutral-900 shadow-xl rounded">
-                        <ResumeRenderer
-                          templateId={addTplForm.baseTemplateId}
-                          resume={SAMPLE_RESUME}
-                          accentColor={addTplForm.defaultAccent}
-                          fontFamily={addTplForm.fontFamily}
-                          spacing="md"
-                        />
-                      </div>
-                    )}
-                  </div>
+                  {addTplForm.thumbnailPreview ? (
+                    <img
+                      src={addTplForm.thumbnailPreview}
+                      alt="Template thumbnail preview"
+                      className="max-h-[360px] w-auto object-contain rounded-lg shadow-xl bg-white"
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-center text-neutral-500 gap-2 p-6">
+                      <ImageIcon className="w-10 h-10 text-neutral-600" />
+                      <p className="text-xs">Upload an image or paste a URL to preview</p>
+                    </div>
+                  )}
                 </div>
               </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {/* Profile Photo Pop-Up Modal */}
+      <AnimatePresence>
+        {fullscreenPhoto && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setFullscreenPhoto(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.94, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.94, opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl bg-[#1a1411]/95 backdrop-blur-xl border border-orange-500/30 shadow-2xl overflow-hidden"
+            >
+              <div className="px-4 py-3 border-b border-neutral-800 flex items-center justify-between gap-3">
+                <h3 className="font-display font-bold text-sm text-white truncate">
+                  {fullscreenPhoto.name || 'Profile Photo'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setFullscreenPhoto(null)}
+                  aria-label="Close photo popup"
+                  className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 cursor-pointer transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-4 bg-neutral-950/60 flex items-center justify-center">
+                <img
+                  src={fullscreenPhoto.url}
+                  alt={fullscreenPhoto.name}
+                  referrerPolicy="no-referrer"
+                  className="max-h-[65vh] w-full object-contain rounded-xl"
+                />
+              </div>
             </motion.div>
           </motion.div>
         )}

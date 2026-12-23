@@ -17,94 +17,27 @@ import Navbar from './Navbar';
 import HeroSection from './HeroSection';
 import InfoModal from './InfoModal';
 import ResumeRenderer from '../templates/ResumeRenderer';
-import { FAQ_ITEMS, RESUME_TIPS, SAMPLE_RESUME, TEMPLATES } from '../data/resumeData';
-import { fetchFaqs } from '../utils/adminService';
+import { SAMPLE_RESUME } from '../data/resumeData';
+import { useCatalog } from '../context/useCatalog';
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-const TEMPLATE_CATEGORIES = [
-  { id: 'all', label: `All (${TEMPLATES.length})` },
-  { id: 'ats', label: 'ATS Friendly' },
-  { id: 'non-ats', label: 'Non-ATS / Infographic' },
-  { id: 'free', label: 'Free' },
-  { id: 'premium', label: 'PRO (₹30)' },
-  { id: 'designers-architects', label: 'Designers & Architects' },
-  { id: 'photo', label: 'With Photo' },
-];
-
-function filterTemplatesByCategory(categoryId) {
-  if (categoryId === 'ats') return TEMPLATES.filter((t) => !t.isNonAts && !t.supportsPhoto);
-  if (categoryId === 'non-ats') return TEMPLATES.filter((t) => t.isNonAts);
-  if (categoryId === 'free') return TEMPLATES.filter((t) => !t.isPremium);
-  if (categoryId === 'premium') return TEMPLATES.filter((t) => t.isPremium);
+function filterTemplatesByCategory(templates, categoryId) {
+  if (categoryId === 'ats') return templates.filter((t) => !t.isNonAts && !t.supportsPhoto);
+  if (categoryId === 'non-ats') return templates.filter((t) => t.isNonAts);
+  if (categoryId === 'free') return templates.filter((t) => !t.isPremium);
+  if (categoryId === 'premium') return templates.filter((t) => t.isPremium);
   if (categoryId === 'designers-architects')
-    return TEMPLATES.filter(
+    return templates.filter(
       (t) =>
         t.audience?.includes('designer') ||
         t.audience?.includes('architect') ||
         t.id.includes('designer') ||
         t.id.includes('creative')
     );
-  if (categoryId === 'photo') return TEMPLATES.filter((t) => t.supportsPhoto);
-  return TEMPLATES;
+  if (categoryId === 'photo') return templates.filter((t) => t.supportsPhoto);
+  return templates;
 }
-
-const FEATURES = [
-  {
-    icon: Lock,
-    title: 'Free Accounts & Cloud Sync',
-    description:
-      'Sign in free with Email or Google to save multiple resumes to My Cloud Resumes, manage your profile, and auto-save drafts.',
-  },
-  {
-    icon: Printer,
-    title: 'Vector ATS PDF & Word (.docx)',
-    description:
-      'Export sharp, selectable A4 vector PDFs via native print CSS plus editable Microsoft Word (.docx) documents in one click.',
-  },
-  {
-    icon: Layers,
-    title: `${TEMPLATES.length} Free & PRO Templates`,
-    description:
-      'Switch seamlessly between ATS, Photo, Executive, Tech, Creative, and Academic layouts—plus optional ₹30 PRO templates.',
-  },
-  {
-    icon: GripVertical,
-    title: 'Drag & Drop Reordering',
-    description: 'Reorder work experience, education, and project cards effortlessly with tactile drag controls.',
-  },
-  {
-    icon: Palette,
-    title: 'Live Style Controls',
-    description: 'Customize accent colors, typography pairings (Sans, Jakarta, Serif, Mono), and page density.',
-  },
-  {
-    icon: Sparkles,
-    title: 'Profile Photo & Framing',
-    description:
-      'Upload a portrait photo with circle, rounded, or square shapes plus zoom and vertical framing controls.',
-  },
-];
-
-const STEPS = [
-  {
-    num: '01',
-    title: 'Pick a Template',
-    description: `Choose from ${TEMPLATES.length} recruiter-tested Free & PRO A4 designs tailored for tech, executive, creative, or academic roles.`,
-  },
-  {
-    num: '02',
-    title: 'Sign In & Customize',
-    description:
-      'Sign in free with Email or Google, then fill your details with guided sections, action verbs, and live preview.',
-  },
-  {
-    num: '03',
-    title: 'Download PDF & DOCX',
-    description:
-      'Save to My Cloud Resumes and export a crisp, selectable-text A4 PDF or editable Word (.docx) file anytime.',
-  },
-];
 
 const PAGE_ROUTES = {
   home: '/',
@@ -126,33 +59,86 @@ export default function LandingPage({
   onNotify,
 }) {
   const navigate = useNavigate();
+  const { templates, faqs: liveFaqs, tips: liveTips } = useCatalog();
   const activePage = initialPage; // 'home' | 'templates' | 'features' | 'guide' | 'faq'
   const [pageRefreshKey, setPageRefreshKey] = useState(0);
   const [activeCategory, setActiveCategory] = useState('all');
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
-  const [liveFaqs, setLiveFaqs] = useState(() => FAQ_ITEMS);
   const [policyModal, setPolicyModal] = useState(null);
   const [activeStep, setActiveStep] = useState(0);
 
-  useEffect(() => {
-    let active = true;
-    fetchFaqs({ publishedOnly: true })
-      .then((rows) => {
-        if (active && Array.isArray(rows) && rows.length > 0) {
-          setLiveFaqs(rows.map((r) => ({ q: r.question || r.q, a: r.answer || r.a })));
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
+  const TEMPLATE_CATEGORIES = [
+    { id: 'all', label: `All (${templates.length})` },
+    { id: 'ats', label: 'ATS Friendly' },
+    { id: 'non-ats', label: 'Non-ATS / Infographic' },
+    { id: 'free', label: 'Free' },
+    { id: 'premium', label: 'PRO (₹30)' },
+    { id: 'designers-architects', label: 'Designers & Architects' },
+    { id: 'photo', label: 'With Photo' },
+  ];
+
+  const FEATURES = [
+    {
+      icon: Lock,
+      title: 'Free Accounts & Cloud Sync',
+      description:
+        'Sign in free with Email or Google to save multiple resumes to My Cloud Resumes, manage your profile, and auto-save drafts.',
+    },
+    {
+      icon: Printer,
+      title: 'Vector ATS PDF & Word (.docx)',
+      description:
+        'Export sharp, selectable A4 vector PDFs via native print CSS plus editable Microsoft Word (.docx) documents in one click.',
+    },
+    {
+      icon: Layers,
+      title: `${templates.length} Free & PRO Templates`,
+      description:
+        'Switch seamlessly between ATS, Photo, Executive, Tech, Creative, and Academic layouts—plus optional ₹30 PRO templates.',
+    },
+    {
+      icon: GripVertical,
+      title: 'Drag & Drop Reordering',
+      description: 'Reorder work experience, education, and project cards effortlessly with tactile drag controls.',
+    },
+    {
+      icon: Palette,
+      title: 'Live Style Controls',
+      description: 'Customize accent colors, typography pairings (Sans, Jakarta, Serif, Mono), and page density.',
+    },
+    {
+      icon: Sparkles,
+      title: 'Profile Photo & Framing',
+      description:
+        'Upload a portrait photo with circle, rounded, or square shapes plus zoom and vertical framing controls.',
+    },
+  ];
+
+  const STEPS = [
+    {
+      num: '01',
+      title: 'Pick a Template',
+      description: `Choose from ${templates.length} recruiter-tested Free & PRO A4 designs tailored for tech, executive, creative, or academic roles.`,
+    },
+    {
+      num: '02',
+      title: 'Sign In & Customize',
+      description:
+        'Sign in free with Email or Google, then fill your details with guided sections, action verbs, and live preview.',
+    },
+    {
+      num: '03',
+      title: 'Download PDF & DOCX',
+      description:
+        'Save to My Cloud Resumes and export a crisp, selectable-text A4 PDF or editable Word (.docx) file anytime.',
+    },
+  ];
 
   useEffect(() => {
     if (activePage !== 'home') return undefined;
     const timer = setInterval(() => {
-      setActiveStep((prev) => (prev + 1) % STEPS.length);
+      setActiveStep((prev) => (prev + 1) % 3);
     }, 1800);
     return () => clearInterval(timer);
   }, [activePage]);
@@ -179,7 +165,7 @@ export default function LandingPage({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const visibleTemplates = filterTemplatesByCategory(activeCategory);
+  const visibleTemplates = filterTemplatesByCategory(templates, activeCategory);
 
   return (
     <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 transition-colors">
@@ -299,7 +285,7 @@ export default function LandingPage({
                   Template Gallery
                 </span>
                 <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-2 text-neutral-950 dark:text-white">
-                  {TEMPLATES.length} Distinct, ATS-Friendly Designs
+                  {templates.length} Distinct, ATS-Friendly Designs
                 </h1>
                 <p className="mt-3 text-neutral-600 dark:text-neutral-400 text-sm sm:text-base">
                   Click any template to launch the builder with that design pre-selected. Switch anytime without losing a single word.
@@ -478,7 +464,7 @@ export default function LandingPage({
               </div>
 
               <div className="grid sm:grid-cols-2 gap-6">
-                {RESUME_TIPS.map((tip, idx) => (
+                {liveTips.map((tip, idx) => (
                   <motion.div
                     key={tip.title}
                     initial={{ opacity: 0, y: 14 }}

@@ -1,35 +1,37 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Camera, Check, X } from 'lucide-react';
-import { TEMPLATES, SAMPLE_RESUME } from '../data/resumeData';
+import { SAMPLE_RESUME } from '../data/resumeData';
+import { useCatalog } from '../context/useCatalog';
 import ResumeRenderer from '../templates/ResumeRenderer';
 import { useScrollLock } from '../utils/useScrollLock';
 
-const DRAWER_TABS = [
-  { id: 'all', label: `All (${TEMPLATES.length})` },
-  { id: 'ats', label: 'ATS Friendly' },
-  { id: 'non-ats', label: 'Non-ATS / Infographic' },
-  { id: 'free', label: 'Free' },
-  { id: 'premium', label: 'PRO (₹30)' },
-  { id: 'designers-architects', label: 'Designers & Architects' },
-  { id: 'photo', label: 'With Photo' },
-];
-
 export default function TemplateDrawer({ open, onClose, activeTemplateId, onSelectTemplate }) {
+  const { templates } = useCatalog();
   const [filter, setFilter] = useState('all');
   useScrollLock(open);
 
+  const drawerTabs = [
+    { id: 'all', label: `All (${templates.length})` },
+    { id: 'ats', label: 'ATS Friendly' },
+    { id: 'non-ats', label: 'Non-ATS / Infographic' },
+    { id: 'free', label: 'Free' },
+    { id: 'premium', label: 'PRO (₹30)' },
+    { id: 'designers-architects', label: 'Designers & Architects' },
+    { id: 'photo', label: 'With Photo' },
+  ];
+
   const filteredTemplates =
     filter === 'ats'
-      ? TEMPLATES.filter((t) => !t.isNonAts && !t.supportsPhoto)
+      ? templates.filter((t) => !t.isNonAts && !t.supportsPhoto)
       : filter === 'non-ats'
-      ? TEMPLATES.filter((t) => t.isNonAts)
+      ? templates.filter((t) => t.isNonAts)
       : filter === 'free'
-      ? TEMPLATES.filter((t) => !t.isPremium)
+      ? templates.filter((t) => !t.isPremium)
       : filter === 'premium'
-      ? TEMPLATES.filter((t) => t.isPremium)
+      ? templates.filter((t) => t.isPremium)
       : filter === 'designers-architects'
-      ? TEMPLATES.filter(
+      ? templates.filter(
           (t) =>
             t.audience?.includes('designer') ||
             t.audience?.includes('architect') ||
@@ -37,8 +39,8 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
             t.id.includes('creative')
         )
       : filter === 'photo'
-      ? TEMPLATES.filter((t) => t.supportsPhoto)
-      : TEMPLATES;
+      ? templates.filter((t) => t.supportsPhoto)
+      : templates;
 
   return (
     <AnimatePresence>
@@ -61,7 +63,7 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
             <div className="px-5 py-4 border-b border-neutral-200 dark:border-orange-950/50 flex items-center justify-between">
               <div>
                 <h2 className="font-display font-bold text-base text-neutral-900 dark:text-white">
-                  Choose Resume Template ({TEMPLATES.length})
+                  Choose Resume Template ({templates.length})
                 </h2>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400">
                   Switch designs anytime — your content stays intact.
@@ -79,7 +81,7 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
 
             {/* Filter Pills */}
             <div className="relative z-0 px-5 py-3 border-b border-neutral-100 dark:border-orange-950/40 flex flex-wrap gap-1.5">
-              {DRAWER_TABS.map((tab) => {
+              {drawerTabs.map((tab) => {
                 const active = filter === tab.id;
                 return (
                   <button

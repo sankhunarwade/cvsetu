@@ -32,6 +32,14 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
   const [fullName, setFullName] = useState(() => initialFullName);
   const [email, setEmail] = useState(() => initialEmail);
   const [avatarUrl, setAvatarUrl] = useState(() => initialAvatarUrl);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
+  const showAvatarImg = Boolean(avatarUrl && failedAvatarUrl !== avatarUrl);
+  const avatarInitials = (() => {
+    const src = (fullName || email || 'U').trim();
+    const parts = src.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return src.slice(0, 2).toUpperCase();
+  })();
 
   const hasProfileChanges =
     fullName.trim() !== initialFullName.trim() ||
@@ -238,18 +246,32 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
             {/* Profile Summary Card */}
             <aside className="lg:col-span-4 lg:col-start-1 lg:row-start-1 rounded-2xl bg-white dark:bg-[#1a1411]/90 dark:backdrop-blur-md border border-neutral-200 dark:border-orange-950/60 shadow-xl p-6 sm:p-7 flex flex-col items-center text-center">
               <div className="relative mb-4">
-                <div className="w-28 h-28 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800 ring-4 ring-orange-500/80 shadow-xl shadow-orange-500/20 flex items-center justify-center">
-                  {avatarUrl ? (
-                    <img src={avatarUrl} alt="Profile avatar" className="w-full h-full object-cover" />
+                <div className="w-28 h-28 rounded-full overflow-hidden bg-gradient-to-br from-orange-500 via-orange-600 to-amber-500 ring-4 ring-orange-500/80 shadow-xl shadow-orange-500/20 flex items-center justify-center">
+                  {showAvatarImg ? (
+                    <img
+                      src={avatarUrl}
+                      alt={fullName || 'Profile avatar'}
+                      referrerPolicy="no-referrer"
+                      onError={() => setFailedAvatarUrl(avatarUrl)}
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
-                    <User className="w-12 h-12 text-neutral-400" />
+                    <div className="flex flex-col items-center justify-center text-white select-none">
+                      {avatarInitials ? (
+                        <span className="font-display font-extrabold text-3xl tracking-tight">
+                          {avatarInitials}
+                        </span>
+                      ) : (
+                        <User className="w-12 h-12 text-white/90" />
+                      )}
+                    </div>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  title={avatarUrl ? 'Change Photo' : 'Upload Photo'}
-                  aria-label={avatarUrl ? 'Change Photo' : 'Upload Photo'}
+                  title={showAvatarImg ? 'Change Photo' : 'Upload Photo'}
+                  aria-label={showAvatarImg ? 'Change Photo' : 'Upload Photo'}
                   className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-white dark:bg-[#1e1714] border border-neutral-200 dark:border-orange-500/40 text-orange-600 dark:text-orange-400 shadow-lg flex items-center justify-center hover:scale-105 transition-transform cursor-pointer"
                 >
                   <Camera className="w-4 h-4" />
@@ -267,7 +289,7 @@ export default function ProfilePage({ theme, onToggleTheme, onBack, onOpenDashbo
                 {fullName || 'CVSetu User'}
               </h2>
 
-              {avatarUrl && (
+              {showAvatarImg && (
                 <button
                   type="button"
                   onClick={() => setAvatarUrl('')}

@@ -15,6 +15,7 @@ export default function UserMenu({ onOpenDashboard, onSignedOut }) {
   const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
 
   if (!user) return null;
 
@@ -22,6 +23,7 @@ export default function UserMenu({ onOpenDashboard, onSignedOut }) {
     profile?.full_name || user.user_metadata?.full_name || user.user_metadata?.name || 'CVSetu User';
   const email = profile?.email || user.email || '';
   const avatarUrl = profile?.avatar_url || user.user_metadata?.avatar_url || '';
+  const showAvatar = Boolean(avatarUrl && failedAvatarUrl !== avatarUrl);
   const initials = getUserInitials(displayName, email);
 
   const handleSignOut = async () => {
@@ -39,10 +41,12 @@ export default function UserMenu({ onOpenDashboard, onSignedOut }) {
         aria-label="Account menu"
         title={displayName}
       >
-        {avatarUrl ? (
+        {showAvatar ? (
           <img
             src={avatarUrl}
             alt={displayName}
+            referrerPolicy="no-referrer"
+            onError={() => setFailedAvatarUrl(avatarUrl)}
             className="w-7 h-7 rounded-full object-cover"
           />
         ) : (

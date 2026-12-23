@@ -1,6 +1,14 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { adminDeleteUserApi, adminGetUsersApi, getStoredAccessToken } from '../lib/authApi';
-import { FAQ_ITEMS, TEMPLATES } from '../data/resumeData';
+import {
+  adminDeleteUserApi,
+  adminGetPaymentsApi,
+  adminGetUsersApi,
+  createFaqApi,
+  deleteFaqApi,
+  getFaqsApi,
+  getStoredAccessToken,
+  updateFaqApi,
+} from '../lib/authApi';
 
 const ADMIN_EMAIL = (import.meta.env.VITE_ADMIN_EMAIL || 'admin@cvsetu.com').toLowerCase();
 
@@ -62,137 +70,87 @@ function writeLocal(key, val) {
   }
 }
 
-function getDefaultFaqs() {
-  return FAQ_ITEMS.map((item, idx) => ({
-    id: `faq-${idx + 1}`,
-    question: item.q,
-    answer: item.a,
-    sort_order: idx + 1,
-    published: true,
-  }));
-}
-
 function getDefaultPayments() {
-  const now = Date.now();
-  return [
-    {
-      id: 'pm-1',
-      payment_id: 'pay_Q9x7K2mP1a01',
-      order_id: 'order_Q9x7Jz88a01',
-      user_email: 'aarav.sharma@example.com',
-      template_id: 'apex-executive-gold',
-      amount: 30,
-      status: 'Success',
-      created_at: new Date(now - 1000 * 60 * 60 * 5).toISOString(),
-    },
-    {
-      id: 'pm-2',
-      payment_id: 'pay_Q9x5L8vN2b02',
-      order_id: 'order_Q9x5Kx71b02',
-      user_email: 'meera.patel@example.com',
-      template_id: 'obsidian-amber-studio',
-      amount: 30,
-      status: 'Success',
-      created_at: new Date(now - 1000 * 60 * 60 * 24).toISOString(),
-    },
-    {
-      id: 'pm-3',
-      payment_id: 'pay_Q9x2M4cR3c03',
-      order_id: 'order_Q9x2Lw62c03',
-      user_email: 'rohan.verma@example.com',
-      template_id: 'bento-portfolio-cv',
-      amount: 30,
-      status: 'Pending',
-      created_at: new Date(now - 1000 * 60 * 60 * 48).toISOString(),
-    },
-    {
-      id: 'pm-4',
-      payment_id: 'pay_Q9w8N1dS4d04',
-      order_id: 'order_Q9w8Mv53d04',
-      user_email: 'priya.nair@example.com',
-      template_id: 'midnight-neon-dark',
-      amount: 30,
-      status: 'Failed',
-      created_at: new Date(now - 1000 * 60 * 60 * 72).toISOString(),
-    },
-    {
-      id: 'pm-5',
-      payment_id: 'pay_Q9w1P6eT5e05',
-      order_id: 'order_Q9w1Nu44e05',
-      user_email: 'kabir.joshi@example.com',
-      template_id: 'obsidian-amber-glass',
-      amount: 30,
-      status: 'Success',
-      created_at: new Date(now - 1000 * 60 * 60 * 120).toISOString(),
-    },
-  ];
+  return [];
 }
 
 // =====================================================================
-// FAQs CRUD
+// FAQs CRUD (Backend MongoDB API)
 // =====================================================================
-export async function fetchFaqs({ publishedOnly = false } = {}) {
-  if (isSupabaseConfigured && supabase) {
-    let query = supabase.from('faqs').select('*').order('sort_order', { ascending: true });
-    if (publishedOnly) query = query.eq('published', true);
-    const { data, error } = await query;
-    if (!error && Array.isArray(data) && data.length > 0) return data;
+export async function fetchFaqs({ publishedOnly = false, search = '', page = 1, limit = 20 } = {}) {
+  try {
+    const res = await getFaqsApi({
+      ...(publishedOnly ? { published: true } : {}),
+      ...(search ? { search } : {}),
+      page,
+      limit,
+    });
+    if (Array.isArray(res?.data)) {
+      return res.data.map((f) => ({
+        ...f,
+        id: f._id || f.id,
+        sort_order: f.sort_order ?? f.sortOrder ?? 0,
+      }));
+    }
+  } catch {
+    // Fallback to local if backend is unreachable
   }
-  const local = readLocal(KEY_FAQS, null) || getDefaultFaqs();
+  const local = readLocal(KEY_FAQS, []);
   const sorted = [...local].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   return publishedOnly ? sorted.filter((f) => f.published !== false) : sorted;
 }
 
+export async function fetchFaqsPaginated({ publishedOnly = false, search = '', page = 1, limit = 20 } = {}) {
+  const res = await getFaqsApi({
+    ...(publishedOnly ? { published: true } : {}),
+    ...(search ? { search } : {}),
+    page,
+    limit,
+  });
+  const items = Array.isArray(res?.data)
+    ? res.data.map((f) => ({
+        ...f,
+        id: f._id || f.id,
+        sort_order: f.sort_order ?? f.sortOrder ?? 0,
+      }))
+    : [];
+  return {
+    items,
+    pagination: res?.pagination || {
+      totalItems: items.length,
+      totalPages: 1,
+      currentPage: 1,
+      perPage: limit,
+      hasNextPage: false,
+      hasPrevPage: false,
+    },
+  };
+}
+
 export async function createFaq({ question, answer, sort_order = 0, published = true }) {
-  if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase
-      .from('faqs')
-      .insert([{ question, answer, sort_order: Number(sort_order) || 0, published: Boolean(published) }])
-      .select()
-      .single();
-    if (error) throw error;
-    return data;
-  }
-  const list = readLocal(KEY_FAQS, null) || getDefaultFaqs();
-  const item = {
-    id: `faq-${Date.now().toString(36)}`,
+  const res = await createFaqApi({
     question,
     answer,
-    sort_order: Number(sort_order) || list.length + 1,
+    sortOrder: Number(sort_order) || 0,
     published: Boolean(published),
-  };
-  writeLocal(KEY_FAQS, [...list, item]);
-  return item;
+  });
+  const f = res?.data;
+  return f ? { ...f, id: f._id || f.id, sort_order: f.sort_order ?? f.sortOrder ?? 0 } : null;
 }
 
 export async function updateFaq(id, patch) {
-  if (isSupabaseConfigured && supabase) {
-    const { data, error } = await supabase
-      .from('faqs')
-      .update({ ...patch, updated_at: new Date().toISOString() })
-      .eq('id', id)
-      .select()
-      .single();
-    if (error) throw error;
-    return data;
+  const payload = { ...patch };
+  if ('sort_order' in payload) {
+    payload.sortOrder = Number(payload.sort_order) || 0;
+    delete payload.sort_order;
   }
-  const list = readLocal(KEY_FAQS, null) || getDefaultFaqs();
-  const updated = list.map((f) => (f.id === id ? { ...f, ...patch } : f));
-  writeLocal(KEY_FAQS, updated);
-  return updated.find((f) => f.id === id);
+  const res = await updateFaqApi(id, payload);
+  const f = res?.data;
+  return f ? { ...f, id: f._id || f.id, sort_order: f.sort_order ?? f.sortOrder ?? 0 } : null;
 }
 
 export async function deleteFaq(id) {
-  if (isSupabaseConfigured && supabase) {
-    const { error } = await supabase.from('faqs').delete().eq('id', id);
-    if (error) throw error;
-    return;
-  }
-  const list = readLocal(KEY_FAQS, null) || getDefaultFaqs();
-  writeLocal(
-    KEY_FAQS,
-    list.filter((f) => f.id !== id)
-  );
+  await deleteFaqApi(id);
 }
 
 // =====================================================================
@@ -210,13 +168,12 @@ export async function fetchTemplateOverrides() {
 
 export async function saveTemplateOverride(templateId, patch) {
   const existing = await fetchTemplateOverrides();
-  const baseTpl = TEMPLATES.find((t) => t.id === templateId);
   const nextRow = {
     template_id: templateId,
-    is_premium: Boolean(baseTpl?.isPremium),
-    price: baseTpl?.price || 30,
+    is_premium: false,
+    price: 30,
     visible: true,
-    sort_order: TEMPLATES.findIndex((t) => t.id === templateId),
+    sort_order: 0,
     ...(existing[templateId] || {}),
     ...patch,
     updated_at: new Date().toISOString(),
@@ -347,14 +304,26 @@ export async function fetchPayments() {
       .order('created_at', { ascending: false });
     if (!error && Array.isArray(data)) return data;
   }
+  if (getStoredAccessToken()) {
+    try {
+      localStorage.removeItem(KEY_PAYMENTS);
+    } catch {
+      // ignore
+    }
+    try {
+      const res = await adminGetPaymentsApi({ page: 1, limit: 20 });
+      if (Array.isArray(res?.data)) return res.data;
+    } catch {
+      // Fall through if backend unavailable
+    }
+    return [];
+  }
   const local = readLocal(KEY_PAYMENTS, null);
   if (local) return local;
-  const seeded = getDefaultPayments();
-  writeLocal(KEY_PAYMENTS, seeded);
-  return seeded;
+  return getDefaultPayments();
 }
 
-export async function fetchAdminUsersAndStats() {
+export async function fetchAdminUsersAndStats({ search = '', provider = 'all', page = 1, limit = 20 } = {}) {
   const payments = await fetchPayments();
 
   if (isSupabaseConfigured && supabase) {
@@ -410,15 +379,13 @@ export async function fetchAdminUsersAndStats() {
   // Backend MongoDB Users aggregation (when signed in via Backend JWT)
   if (getStoredAccessToken()) {
     try {
-      const res = await adminGetUsersApi();
+      const res = await adminGetUsersApi({ search, provider, page, limit });
       const dbUsers = res?.data?.users || [];
-      const deletedIds = new Set(readLocal(KEY_DELETED_USERS, []));
+      const totalUsersCount = res?.pagination?.totalItems ?? res?.data?.totalUsers ?? dbUsers.length;
       const localCloud = readLocal(KEY_LOCAL_CLOUD, []);
       const activeLocalUnlocks = getActiveLocalUnlockIds();
 
-      const users = dbUsers
-        .filter((u) => !deletedIds.has(u.id))
-        .map((u) => {
+      const users = dbUsers.map((u) => {
           const uid = u.id;
           const providers = Array.isArray(u.authProviders) ? u.authProviders : [];
           const isGoogle = providers.includes('google');
@@ -452,7 +419,15 @@ export async function fetchAdminUsersAndStats() {
 
       return {
         users,
-        totalUsers: users.length,
+        usersPagination: res?.pagination || {
+          totalItems: totalUsersCount,
+          totalPages: 1,
+          currentPage: 1,
+          perPage: limit,
+          hasNextPage: false,
+          hasPrevPage: false,
+        },
+        totalUsers: totalUsersCount,
         totalResumes: localCloud.length,
         totalPaidUnlocks: successfulPayments.length + activeLocalUnlocks.length,
         totalRevenue,
@@ -519,11 +494,8 @@ export async function deleteAdminUser(userId) {
   }
 
   if (getStoredAccessToken()) {
-    try {
-      await adminDeleteUserApi(userId);
-    } catch {
-      // Fallback: mark user deleted locally if backend delete endpoint is unavailable
-    }
+    await adminDeleteUserApi(userId);
+    return;
   }
 
   const deleted = readLocal(KEY_DELETED_USERS, []);

@@ -10,7 +10,8 @@ import {
   Scissors,
   Type,
 } from 'lucide-react';
-import { ACCENT_COLORS, FONT_OPTIONS, SPACING_OPTIONS, TEMPLATES } from '../data/resumeData';
+import { ACCENT_COLORS, FONT_OPTIONS, SPACING_OPTIONS } from '../data/resumeData';
+import { useCatalog } from '../context/useCatalog';
 import ResumeRenderer from '../templates/ResumeRenderer';
 
 // 210mm x 297mm in px at 96dpi
@@ -24,6 +25,7 @@ export default function PreviewPanel({
   isLockedPremium = false,
   onUnlockClick,
 }) {
+  const { templates } = useCatalog();
   const containerRef = useRef(null);
   const sheetMeasureRef = useRef(null);
   const [zoomMode, setZoomMode] = useState('fit'); // 'fit' | '0.75' | '1'
@@ -56,7 +58,7 @@ export default function PreviewPanel({
   }, [settings.templateId, settings.pageMode, settings.manualBreakBefore, settings.spacing, resume]);
 
   const scale = zoomMode === 'fit' ? fitScale : parseFloat(zoomMode);
-  const activeTemplate = TEMPLATES.find((t) => t.id === settings.templateId);
+  const activeTemplate = templates.find((t) => t.id === settings.templateId);
   const pageMode = settings.pageMode || 'auto';
   const showPageFooter = Boolean(settings.showPageFooter);
   const manualBreakBefore = settings.manualBreakBefore || '';

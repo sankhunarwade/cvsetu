@@ -12,6 +12,7 @@ import AdminPage from './components/AdminPage';
 import ResetPasswordPage from './components/ResetPasswordPage';
 import Toast from './components/Toast';
 import { AuthProvider } from './context/AuthContext';
+import { CatalogProvider } from './context/CatalogContext';
 import { useAuth } from './context/useAuth';
 import { EMPTY_RESUME, SAMPLE_RESUME } from './data/resumeData';
 import {
@@ -387,7 +388,9 @@ function CVSetuApp() {
 export default function App() {
   return (
     <AuthProvider>
-      <CVSetuApp />
+      <CatalogProvider>
+        <CVSetuApp />
+      </CatalogProvider>
     </AuthProvider>
   );
 }

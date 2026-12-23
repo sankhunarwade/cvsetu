@@ -23,7 +23,7 @@ import {
   listCloudResumes,
   renameCloudResume,
 } from '../utils/cloudResumes';
-import { TEMPLATES } from '../data/resumeData';
+import { useCatalog } from '../context/useCatalog';
 import ResumeRenderer from '../templates/ResumeRenderer';
 import { exportResumeDOCX } from '../utils/docxExport';
 import { useScrollLock } from '../utils/useScrollLock';
@@ -38,6 +38,7 @@ export default function DashboardPage({
   onNotify,
 }) {
   const { user, isTemplateUnlocked } = useAuth();
+  const { templates } = useCatalog();
   const [resumes, setResumes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [renamingId, setRenamingId] = useState(null);
@@ -106,7 +107,7 @@ export default function DashboardPage({
   };
 
   const handleQuickDOCX = async (row) => {
-    const tpl = TEMPLATES.find((t) => t.id === row.template_id);
+    const tpl = templates.find((t) => t.id === row.template_id);
     if (tpl?.isPremium && !isTemplateUnlocked(tpl.id)) {
       onUnlockTemplate(tpl);
       return;
@@ -116,7 +117,7 @@ export default function DashboardPage({
   };
 
   const handleQuickPDF = (row) => {
-    const tpl = TEMPLATES.find((t) => t.id === row.template_id);
+    const tpl = templates.find((t) => t.id === row.template_id);
     if (tpl?.isPremium && !isTemplateUnlocked(tpl.id)) {
       onUnlockTemplate(tpl);
       return;
