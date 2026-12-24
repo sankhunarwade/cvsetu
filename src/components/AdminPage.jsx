@@ -1275,20 +1275,23 @@ export default function AdminPage({ onNotify }) {
               </motion.div>
             )}
 
-            <form onSubmit={handleAdminSignIn} noValidate className="space-y-3.5">
+            <form onSubmit={handleAdminSignIn} noValidate autoComplete="off" className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-neutral-400 mb-1">Admin Email</label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-orange-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
+                    name="cvsetu-admin-email"
                     value={loginEmail}
                     onChange={(e) => {
                       setLoginEmail(e.target.value);
                       if (loginError) setLoginError('');
                     }}
+                    onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
+                    readOnly
                     placeholder="Enter admin email"
-                    autoComplete="email"
+                    autoComplete="off"
                     className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-black/45 border border-orange-950/70 text-white placeholder:text-neutral-500 focus:outline-none focus:border-orange-500 transition-colors"
                   />
                 </div>
@@ -1300,13 +1303,16 @@ export default function AdminPage({ onNotify }) {
                   <Lock className="w-4 h-4 text-orange-400/70 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type={showLoginPwd ? 'text' : 'password'}
+                    name="cvsetu-admin-password"
                     value={loginPwd}
                     onChange={(e) => {
                       setLoginPwd(e.target.value);
                       if (loginError) setLoginError('');
                     }}
+                    onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
+                    readOnly
                     placeholder="Enter admin password"
-                    autoComplete="current-password"
+                    autoComplete="new-password"
                     className="w-full pl-9 pr-9 py-2.5 rounded-xl text-sm bg-black/45 border border-orange-950/70 text-white placeholder:text-neutral-500 focus:outline-none focus:border-orange-500 transition-colors"
                   />
                   <button

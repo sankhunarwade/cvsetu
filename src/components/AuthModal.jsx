@@ -258,7 +258,7 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-3">
+              <form onSubmit={handleSubmit} autoComplete="off" className="space-y-3">
                 {mode === 'signup' && (
                   <>
                     {/* Optional Profile Photo on Sign Up */}
@@ -329,8 +329,12 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
                       <Mail className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="email"
+                        name="cvsetu-auth-email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
+                        onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
+                        readOnly
+                        autoComplete="off"
                         placeholder="you@example.com"
                         className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-neutral-50 dark:bg-[#09090b] border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-orange-500"
                       />
@@ -376,8 +380,12 @@ export default function AuthModal({ open, onClose, initialMode = 'signin', reaso
                       <Lock className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type={showPassword ? 'text' : 'password'}
+                        name="cvsetu-auth-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
+                        onFocus={(e) => e.currentTarget.removeAttribute('readonly')}
+                        readOnly
+                        autoComplete="new-password"
                         placeholder={
                           mode === 'signin'
                             ? 'Enter your password'
