@@ -15,12 +15,16 @@
     "docx": "^9.17.0",
     "file-saver": "^2.0.5",
     "framer-motion": "^15.0.3",
+    "html-to-image": "^2.3.3",
     "lucide-react": "^1.94.0",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

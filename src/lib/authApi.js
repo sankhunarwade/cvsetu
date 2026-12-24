@@ -1,4 +1,8 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const API_BASE_URL =
+  import.meta.env.DEV && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(RAW_API_BASE_URL)
+    ? ''
+    : RAW_API_BASE_URL;
 const AUTH_PREFIX = `${API_BASE_URL}/api/v1/auth`;
 const ADMIN_PREFIX = `${API_BASE_URL}/api/v1/admin`;
 const CATEGORIES_PREFIX = `${API_BASE_URL}/api/v1/categories`;
@@ -485,6 +489,10 @@ export async function adminGetUsersApi({ search, provider, page = 1, limit = DEF
 
 export async function adminDeleteUserApi(userId) {
   return apiFetch(ADMIN_PREFIX, `/users/${encodeURIComponent(userId)}`, { method: 'DELETE' }, { useAdminAuth: true });
+}
+
+export async function adminGetUserResumesApi(userId) {
+  return apiFetch(ADMIN_PREFIX, `/users/${encodeURIComponent(userId)}/resumes`, { method: 'GET' }, { useAdminAuth: true });
 }
 
 export async function adminGetPaymentsApi({ search, status, page = 1, limit = DEFAULT_PAGE_SIZE } = {}) {

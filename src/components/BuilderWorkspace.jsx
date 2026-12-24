@@ -1,23 +1,24 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  ChevronDown,
   Cloud,
   Crown,
   Download,
   Edit3,
   Eye,
   FileText,
+  Image as ImageIcon,
   LayoutTemplate,
-  Moon,
   MoreVertical,
   RotateCcw,
   Sparkles,
-  Sun,
   Trash2,
 } from 'lucide-react';
+import { toJpeg } from 'html-to-image';
 import EditorPanel from './EditorPanel';
 import PreviewPanel from './PreviewPanel';
 import TemplateDrawer from './TemplateDrawer';
@@ -26,16 +27,16 @@ import ResumeRenderer from '../templates/ResumeRenderer';
 import { useCatalog } from '../context/useCatalog';
 import { useAuth } from '../context/useAuth';
 import { exportResumeDOCX } from '../utils/docxExport';
+import { parseUploadedResumeFile } from '../utils/resumeParser';
 import { useScrollLock } from '../utils/useScrollLock';
 
 export default function BuilderWorkspace({
   resume,
   settings,
-  theme,
   canUndo,
   savedAt,
   isSavingCloud = false,
-  onToggleTheme,
+  hasUnsavedCloudChanges = false,
   onBackHome,
   onChangeResume,
   onUpdateSettings,
@@ -51,11 +52,15 @@ export default function BuilderWorkspace({
   const { user, isTemplateUnlocked, signInWithGoogle } = useAuth();
   const { templates } = useCatalog();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState('edit'); // 'edit' | 'preview'
   const [guestScrollTop, setGuestScrollTop] = useState(0);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [importingResume, setImportingResume] = useState(false);
+  const [exportingJpg, setExportingJpg] = useState(false);
+  const printContainerRef = useRef(null);
 
   // Pinterest-style scroll progress: 0 at top (Personal Info visible), 1 after scrolling ~140px
   const smokeProgress = !user ? Math.min(1, Math.max(0, (guestScrollTop - 16) / 124)) : 0;
@@ -107,6 +112,24 @@ export default function BuilderWorkspace({
     }, 120);
   };
 
+  const handleImportExistingResume = async (file) => {
+    if (!file) return;
+    if (!user) {
+      handleRequireEditAuth('signin');
+      return;
+    }
+    setImportingResume(true);
+    try {
+      const parsed = await parseUploadedResumeFile(file);
+      onChangeResume(parsed);
+      onNotify?.('Resume imported & fields auto-populated!');
+    } catch (err) {
+      onNotify?.(err.message || 'Could not parse resume file.', 'info');
+    } finally {
+      setImportingResume(false);
+    }
+  };
+
   const handleDownloadDOCX = async () => {
     if (!user) {
       onRequireAuth('Sign in to download editable Word (.docx) resumes', 'docx');
@@ -120,15 +143,57 @@ export default function BuilderWorkspace({
     onNotify('Resume exported as editable Word (.docx)!');
   };
 
+  const handleDownloadJPG = async () => {
+    if (!user) {
+      onRequireAuth('Sign in to download your resume as JPG', 'jpg');
+      return;
+    }
+    if (isLockedPremium) {
+      onUnlockTemplate(activeTemplate);
+      return;
+    }
+    const container = printContainerRef.current;
+    const sheetEl = container?.querySelector('.a4-sheet');
+    if (!container || !sheetEl) {
+      onNotify?.('Could not prepare JPG export.', 'info');
+      return;
+    }
+    setExportingJpg(true);
+    const prevCssText = container.style.cssText;
+    try {
+      container.style.cssText =
+        'display:block !important; position:fixed; left:-99999px; top:0; width:210mm; background:#ffffff; z-index:-1;';
+      const dataUrl = await toJpeg(sheetEl, {
+        quality: 0.95,
+        pixelRatio: 2,
+        backgroundColor: '#ffffff',
+      });
+      const rawName = (resume.personal?.fullName || resume.meta?.title || 'Resume').trim();
+      const safeName = rawName.replace(/[^a-z0-9]+/gi, '_').replace(/(^_|_$)/g, '') || 'Resume';
+      const link = document.createElement('a');
+      link.download = `${safeName}_CVSetu.jpg`;
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      onNotify('Resume exported as JPG image!');
+    } catch {
+      onNotify?.('Failed to export JPG. Please try PDF or DOCX.', 'info');
+    } finally {
+      container.style.cssText = prevCssText;
+      setExportingJpg(false);
+    }
+  };
+
   return (
-    <div className="h-[100dvh] w-full max-w-full flex flex-col bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 overflow-hidden">
+    <div className="h-[100dvh] w-full max-w-full flex flex-col bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 overflow-hidden print:block print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
       {/* Top Action Bar */}
       <header className="no-print h-14 shrink-0 px-3 sm:px-5 bg-white/90 dark:bg-[#2a1107]/75 backdrop-blur-xl border-b border-neutral-200 dark:border-orange-900/40 flex items-center justify-between gap-2 z-30">
         {/* Left: Back + Editable Title + Saved Locally */}
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
           <button
             type="button"
-            onClick={() => (user ? setLeaveDialogOpen(true) : onBackHome())}
+            onClick={() => (user && hasUnsavedCloudChanges ? setLeaveDialogOpen(true) : onBackHome())}
             className="p-2 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200/80 dark:border-orange-900/40 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer shrink-0"
             title="Back to Home"
           >
@@ -154,7 +219,7 @@ export default function BuilderWorkspace({
             }}
             placeholder="Untitled Resume"
             aria-label="Resume name"
-            className="font-display font-bold text-xs sm:text-sm bg-transparent border border-transparent hover:border-neutral-200 dark:hover:border-neutral-700 focus:border-orange-500 rounded-lg px-1.5 sm:px-2 py-1 text-neutral-900 dark:text-white focus:outline-none min-w-0 flex-1 max-w-[130px] sm:max-w-[200px] truncate"
+            className="font-display font-bold text-xs sm:text-sm bg-neutral-100/90 dark:bg-black/45 border border-neutral-200/90 dark:border-orange-900/50 hover:border-orange-400/60 focus:border-orange-500 rounded-xl px-2.5 sm:px-3 py-1.5 text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none min-w-0 flex-1 max-w-[140px] sm:max-w-[210px] truncate transition-colors"
           />
 
           <span className="hidden xl:inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2 py-0.5 rounded-full shrink-0">
@@ -165,6 +230,25 @@ export default function BuilderWorkspace({
 
         {/* Right: Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Active Template Name + Change Template Button */}
+          <span
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-neutral-100/90 dark:bg-black/40 border border-neutral-200/80 dark:border-orange-900/40 text-neutral-700 dark:text-neutral-200 max-w-[160px] truncate"
+            title={`Current Template: ${activeTemplate.name}`}
+          >
+            <LayoutTemplate className="w-3.5 h-3.5 text-orange-500 shrink-0" />
+            <span className="truncate">{activeTemplate.name}</span>
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-orange-900/40 text-neutral-700 dark:text-neutral-200 hover:border-orange-500/50 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
+            title="Change Template"
+          >
+            <LayoutTemplate className="w-3.5 h-3.5 text-orange-500 lg:hidden" />
+            <span className="hidden sm:inline">Change Template</span>
+          </button>
+
           <button
             type="button"
             onClick={onLoadSample}
@@ -172,7 +256,7 @@ export default function BuilderWorkspace({
             title="Load Sample Data"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Load Sample</span>
+            <span className="hidden md:inline">Sample</span>
           </button>
 
           {canUndo ? (
@@ -193,62 +277,99 @@ export default function BuilderWorkspace({
               title="Clear All Fields"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Clear</span>
+              <span className="hidden md:inline">Clear</span>
             </button>
           )}
 
-          {/* Template Switcher Drawer */}
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-orange-900/40 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
-          >
-            <LayoutTemplate className="w-3.5 h-3.5 text-orange-500" />
-            <span className="hidden sm:inline">{activeTemplate.name}</span>
-          </button>
-
-          {/* Theme Toggle */}
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            className="p-2 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-orange-900/40 text-neutral-600 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 shadow-sm shadow-black/10 dark:shadow-black/50 hover:shadow-md transition-all cursor-pointer"
-            aria-label="Toggle theme"
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          {/* Save to Cloud */}
+          {/* Save */}
           <button
             type="button"
             onClick={onSaveToCloud}
             disabled={isSavingCloud}
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-orange-900/40 text-neutral-700 dark:text-neutral-200 hover:border-orange-500 shadow-sm transition-all cursor-pointer disabled:opacity-60"
-            title={user ? 'Save to Supabase Cloud' : 'Sign in to save to cloud'}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-orange-900/40 text-neutral-700 dark:text-neutral-200 hover:border-orange-500 shadow-sm transition-all cursor-pointer disabled:opacity-60"
+            title={user ? 'Save to Cloud' : 'Sign in to save'}
           >
             <Cloud className="w-3.5 h-3.5 text-orange-500" />
-            <span className="hidden lg:inline">{isSavingCloud ? 'Saving...' : user ? 'Save Cloud' : 'Save to Cloud'}</span>
+            <span>{isSavingCloud ? 'Saving...' : 'Save'}</span>
           </button>
 
-          {/* Download DOCX */}
-          <button
-            type="button"
-            onClick={handleDownloadDOCX}
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-orange-900/40 text-neutral-700 dark:text-neutral-200 hover:border-orange-500 shadow-sm transition-all cursor-pointer"
-            title="Download editable Word (.docx)"
-          >
-            <FileText className="w-3.5 h-3.5 text-orange-500" />
-            <span className="hidden md:inline">DOCX</span>
-          </button>
+          {/* Single Download Dropdown Button (PDF / DOCX / JPG) */}
+          <div className="relative hidden sm:block">
+            <button
+              type="button"
+              disabled={exportingJpg}
+              onClick={() => {
+                if (isLockedPremium) {
+                  onUnlockTemplate(activeTemplate);
+                  return;
+                }
+                setDownloadMenuOpen((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-400 hover:to-amber-400 shadow-lg shadow-orange-600/35 hover:shadow-xl hover:shadow-orange-500/45 transition-all cursor-pointer shrink-0 disabled:opacity-60"
+            >
+              {isLockedPremium ? <Crown className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
+              <span>{exportingJpg ? 'Exporting...' : isLockedPremium ? 'Unlock ₹30' : 'Download'}</span>
+              {!isLockedPremium && (
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                    downloadMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              )}
+            </button>
 
-          {/* Prominent Download PDF / Unlock (sm+ bar; moved to dropdown on mobile) */}
-          <button
-            type="button"
-            onClick={handlePrintPDF}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-500 via-orange-600 to-amber-500 hover:from-orange-400 hover:to-amber-400 shadow-lg shadow-orange-600/35 hover:shadow-xl hover:shadow-orange-500/45 transition-all cursor-pointer shrink-0"
-          >
-            {isLockedPremium ? <Crown className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-            <span>{isLockedPremium ? 'Unlock ₹30' : 'Download PDF'}</span>
-          </button>
+            <AnimatePresence>
+              {downloadMenuOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-40"
+                    onClick={() => setDownloadMenuOpen(false)}
+                  />
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 6 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 6 }}
+                    transition={{ duration: 0.14 }}
+                    className="absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-[#1e1714] border border-neutral-200 dark:border-orange-900/50 shadow-2xl p-1.5 z-50 space-y-0.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDownloadMenuOpen(false);
+                        handlePrintPDF();
+                      }}
+                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-orange-50 dark:hover:bg-orange-950/50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5 text-orange-500" />
+                      <span>Download PDF (.pdf)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDownloadMenuOpen(false);
+                        handleDownloadDOCX();
+                      }}
+                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-orange-50 dark:hover:bg-orange-950/50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-orange-500" />
+                      <span>Download Word (.docx)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDownloadMenuOpen(false);
+                        handleDownloadJPG();
+                      }}
+                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-orange-50 dark:hover:bg-orange-950/50 flex items-center gap-2.5 cursor-pointer"
+                    >
+                      <ImageIcon className="w-3.5 h-3.5 text-orange-500" />
+                      <span>Download Image (.jpg)</span>
+                    </button>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+          </div>
 
           {user && (
             <UserMenu
@@ -305,7 +426,7 @@ export default function BuilderWorkspace({
                       className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center gap-2 cursor-pointer"
                     >
                       <Cloud className="w-3.5 h-3.5 text-orange-500" />
-                      <span>Save to Cloud</span>
+                      <span>Save</span>
                     </button>
                     <button
                       type="button"
@@ -317,6 +438,17 @@ export default function BuilderWorkspace({
                     >
                       <FileText className="w-3.5 h-3.5 text-orange-500" />
                       <span>Download DOCX</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        handleDownloadJPG();
+                      }}
+                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center gap-2 cursor-pointer"
+                    >
+                      <ImageIcon className="w-3.5 h-3.5 text-orange-500" />
+                      <span>Download JPG</span>
                     </button>
                     <button
                       type="button"
@@ -376,7 +508,13 @@ export default function BuilderWorkspace({
             mobileTab === 'edit' ? 'flex' : 'hidden'
           } lg:flex w-full lg:w-auto h-full relative overflow-hidden`}
         >
-          <EditorPanel resume={resume} onChange={onChangeResume} onScroll={setGuestScrollTop} />
+          <EditorPanel
+            resume={resume}
+            onChange={onChangeResume}
+            onScroll={setGuestScrollTop}
+            onImportResumeFile={handleImportExistingResume}
+            importingResume={importingResume}
+          />
 
           {/* Subtle bottom mist hint before guest starts scrolling */}
           {!user && smokeProgress < 0.12 && (
@@ -585,8 +723,8 @@ export default function BuilderWorkspace({
         )}
       </AnimatePresence>
 
-      {/* Dedicated Print-Only Container for Exact A4 Vector PDF Export */}
-      <div className="hidden print-only-container">
+      {/* Dedicated Print-Only Container for Exact A4 Vector PDF & JPG Export */}
+      <div ref={printContainerRef} className="hidden print-only-container">
         <ResumeRenderer
           templateId={settings.templateId}
           resume={resume}

@@ -45,6 +45,7 @@ import ResumeRenderer from '../templates/ResumeRenderer';
 import { useScrollLock } from '../utils/useScrollLock';
 import {
   adminGetDashboardApi,
+  adminGetUserResumesApi,
   createCategoryApi,
   createTemplateApi,
   DEFAULT_PAGE_SIZE,
@@ -377,6 +378,9 @@ export default function AdminPage({ onNotify }) {
   );
   const [failedMemberAvatarUrl, setFailedMemberAvatarUrl] = useState('');
   const [fullscreenPhoto, setFullscreenPhoto] = useState(null);
+  const [memberResumes, setMemberResumes] = useState([]);
+  const [loadingMemberResumes, setLoadingMemberResumes] = useState(false);
+  const [previewMemberResume, setPreviewMemberResume] = useState(null);
 
   // Categories Filters & Modal
   const [catSearch, setCatSearch] = useState('');
@@ -453,6 +457,7 @@ export default function AdminPage({ onNotify }) {
     catFilterOpen ||
     Boolean(confirmState) ||
     Boolean(previewTemplate) ||
+    Boolean(previewMemberResume) ||
     Boolean(fullscreenPhoto) ||
     addTplModalOpen ||
     tplFilterOpen ||
@@ -698,7 +703,28 @@ export default function AdminPage({ onNotify }) {
   }, [sidebarCollapsed]);
 
   useEffect(() => {
-    if (selectedMemberId) {
+    if (!authorized || !selectedMemberId) {
+      setMemberResumes([]);
+      return undefined;
+    }
+    let active = true;
+    setLoadingMemberResumes(true);
+    adminGetUserResumesApi(selectedMemberId)
+      .then((res) => {
+        if (active) {
+          setMemberResumes(Array.isArray(res?.data) ? res.data : []);
+        }
+      })
+      .catch(() => {
+        if (active) setMemberResumes([]);
+      })
+      .finally(() => {
+        if (active) setLoadingMemberResumes(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authorized, selectedMemberId]);
       sessionStorage.setItem('cvsetu_admin_selected_member', selectedMemberId);
     } else {
       sessionStorage.removeItem('cvsetu_admin_selected_member');
@@ -1904,6 +1930,72 @@ export default function AdminPage({ onNotify }) {
                                 </div>
                               </div>
                             </div>
+                          </div>
+
+                          {/* Created Resumes */}
+                          <div className="rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 p-6 space-y-4">
+                            <div className="flex items-center justify-between gap-2">
+                              <h3 className="font-display font-bold text-sm text-white">
+                                Created Resumes ({memberResumes.length})
+                              </h3>
+                            </div>
+                            {loadingMemberResumes ? (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-pulse">
+                                {[1, 2].map((n) => (
+                                  <div
+                                    key={n}
+                                    className="h-52 rounded-xl bg-[#09090b] border border-neutral-800/80"
+                                  />
+                                ))}
+                              </div>
+                            ) : memberResumes.length === 0 ? (
+                              <p className="text-xs text-neutral-500">No resumes created yet.</p>
+                            ) : (
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {memberResumes.map((resItem) => {
+                                  const tplObj = backendTemplates.find(
+                                    (t) => t.templateKey === resItem.templateId || t._id === resItem.templateId
+                                  );
+                                  return (
+                                    <div
+                                      key={resItem.id}
+                                      onClick={() => setPreviewMemberResume(resItem)}
+                                      className="group rounded-xl bg-[#09090b] border border-neutral-800/90 hover:border-orange-500/50 p-3 flex flex-col gap-3 cursor-pointer transition-all"
+                                    >
+                                      <div className="relative h-44 w-full rounded-lg overflow-hidden bg-white border border-neutral-800">
+                                        <div
+                                          className="absolute top-2 left-1/2 -translate-x-1/2 origin-top pointer-events-none select-none shadow-md scale-[0.19]"
+                                          style={{ width: '210mm', height: '297mm' }}
+                                        >
+                                          <ResumeRenderer
+                                            templateId={resItem.templateId || 'minimalist-ats'}
+                                            resume={resItem.data || SAMPLE_RESUME}
+                                            accentColor={resItem.styleConfig?.accentColor || '#ea580c'}
+                                            fontFamily={resItem.styleConfig?.fontFamily || 'sans'}
+                                            spacing={resItem.styleConfig?.spacing || 'md'}
+                                          />
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center justify-between gap-2">
+                                        <div className="min-w-0">
+                                          <div className="font-bold text-xs text-white truncate">
+                                            {resItem.title}
+                                          </div>
+                                          <div className="text-[11px] text-neutral-400 truncate">
+                                            {tplObj?.templateName || resItem.templateId} ·{' '}
+                                            {formatDateDDMMMYYYY(resItem.updatedAt)}
+                                          </div>
+                                        </div>
+                                        <span className="p-1.5 rounded-lg border border-neutral-700/80 bg-black/30 text-orange-400 group-hover:border-orange-500/60 shrink-0">
+                                          <Eye className="w-3.5 h-3.5" />
+                                        </span>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
 
                           {/* Unlocked Templates */}
@@ -3740,6 +3832,58 @@ export default function AdminPage({ onNotify }) {
           </motion.div>
         )}
       </AnimatePresence>
+      {/* Member Created Resume Preview Modal */}
+      <AnimatePresence>
+        {previewMemberResume && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+            onClick={() => setPreviewMemberResume(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-4xl max-h-[90vh] rounded-2xl bg-[#1a1411]/95 backdrop-blur-xl border border-orange-500/30 shadow-2xl flex flex-col overflow-hidden"
+            >
+              <div className="px-5 py-3.5 border-b border-neutral-800 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-display font-bold text-sm sm:text-base text-white truncate">
+                    {previewMemberResume.title}
+                  </h3>
+                  <p className="text-[11px] text-neutral-400">
+                    Template: {previewMemberResume.templateId} · Updated{' '}
+                    {formatDateDDMMMYYYY(previewMemberResume.updatedAt)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewMemberResume(null)}
+                  className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                  aria-label="Close resume preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-5 bg-neutral-900/70">
+                <div className="mx-auto w-fit shadow-2xl rounded-lg bg-white text-neutral-900 [zoom:0.44] sm:[zoom:0.58] md:[zoom:0.65]">
+                  <ResumeRenderer
+                    templateId={previewMemberResume.templateId || 'minimalist-ats'}
+                    resume={previewMemberResume.data || SAMPLE_RESUME}
+                    accentColor={previewMemberResume.styleConfig?.accentColor || '#ea580c'}
+                    fontFamily={previewMemberResume.styleConfig?.fontFamily || 'sans'}
+                    spacing={previewMemberResume.styleConfig?.spacing || 'md'}
+                  />
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Profile Photo Pop-Up Modal */}
       <AnimatePresence>
         {fullscreenPhoto && (

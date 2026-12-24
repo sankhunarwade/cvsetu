@@ -40,6 +40,7 @@ function CVSetuApp() {
   const [settings, setSettings] = useState(() => loadSettingsFromStorage() || DEFAULT_SETTINGS);
   const [cloudResumeId, setCloudResumeId] = useState(null);
   const [isSavingCloud, setIsSavingCloud] = useState(false);
+  const [hasUnsavedCloudChanges, setHasUnsavedCloudChanges] = useState(false);
   const [undoSnapshot, setUndoSnapshot] = useState(null);
   const [savedAt, setSavedAt] = useState(() =>
     new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -116,6 +117,7 @@ function CVSetuApp() {
           styleConfig: settings,
         });
         setCloudResumeId(saved.id);
+        setHasUnsavedCloudChanges(false);
         notify('Account ready & draft saved!');
       } catch (err) {
         notify(err.message || 'Cloud sync failed', 'info');
@@ -132,9 +134,12 @@ function CVSetuApp() {
     }
   };
 
-  const updateResume = (nextResume) => {
+  const updateResume = (nextResume, markUnsaved = true) => {
     setResume(nextResume);
     setSavedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+    if (markUnsaved) {
+      setHasUnsavedCloudChanges(true);
+    }
   };
 
   const handleToggleTheme = () => {
@@ -143,6 +148,7 @@ function CVSetuApp() {
 
   const handleUpdateSettings = (patch) => {
     setSettings((prev) => ({ ...prev, ...patch }));
+    setHasUnsavedCloudChanges(true);
   };
 
   const handleLoadSample = () => {
@@ -197,7 +203,8 @@ function CVSetuApp() {
         styleConfig: settings,
       });
       setCloudResumeId(saved.id);
-      notify('Saved to Supabase Cloud!');
+      setHasUnsavedCloudChanges(false);
+      notify('Saved to Cloud!');
     } catch (err) {
       notify(err.message || 'Cloud save failed', 'info');
     } finally {
@@ -231,18 +238,20 @@ function CVSetuApp() {
 
   const handleEditCloudResume = (row) => {
     setCloudResumeId(row.id);
-    updateResume(row.data || structuredClone(EMPTY_RESUME));
+    updateResume(row.data || structuredClone(EMPTY_RESUME), false);
     setSettings({
       ...DEFAULT_SETTINGS,
       ...(row.style_config || {}),
       templateId: row.template_id || DEFAULT_SETTINGS.templateId,
     });
+    setHasUnsavedCloudChanges(false);
     navigate('/builder');
   };
 
   const handleCreateNewFromDashboard = () => {
     setCloudResumeId(null);
-    updateResume(structuredClone(EMPTY_RESUME));
+    updateResume(structuredClone(EMPTY_RESUME), false);
+    setHasUnsavedCloudChanges(false);
     navigate('/builder');
   };
 
@@ -308,6 +317,7 @@ function CVSetuApp() {
               canUndo={Boolean(undoSnapshot)}
               savedAt={savedAt}
               isSavingCloud={isSavingCloud}
+              hasUnsavedCloudChanges={hasUnsavedCloudChanges}
               onToggleTheme={handleToggleTheme}
               onBackHome={() => navigate(user ? '/my_resumes' : '/')}
               onChangeResume={updateResume}

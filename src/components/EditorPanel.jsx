@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  Upload,
   User,
   Wrench,
   X,
@@ -80,7 +81,13 @@ function AccordionSection({ id, title, icon: Icon, badge, isOpen, onToggle, chil
   );
 }
 
-export default function EditorPanel({ resume, onChange, onScroll }) {
+export default function EditorPanel({
+  resume,
+  onChange,
+  onScroll,
+  onImportResumeFile,
+  importingResume = false,
+}) {
   const [openSections, setOpenSections] = useState({
     personal: true,
     summary: false,
@@ -98,6 +105,7 @@ export default function EditorPanel({ resume, onChange, onScroll }) {
   const [showSkillRatings, setShowSkillRatings] = useState(false);
   const [showStudioFields, setShowStudioFields] = useState(false);
   const photoInputRef = useRef(null);
+  const importResumeRef = useRef(null);
 
   const skillRatings = resume.skillRatings || {};
   const languageRatings = resume.languageRatings || {};
@@ -125,16 +133,6 @@ export default function EditorPanel({ resume, onChange, onScroll }) {
       interests: [...interests, { name: trimmed, icon: interestIcon }],
     });
     setInterestInput('');
-  };
-
-  const experienceMode = resume.meta?.experienceMode || 'experienced';
-  const metrics = resume.meta?.metrics || { years: '', projects: '', builtArea: '' };
-
-  const updateMeta = (patch) => {
-    onChange({
-      ...resume,
-      meta: { ...(resume.meta || {}), ...patch },
-    });
   };
 
   const { percent } = calculateCompletion(resume);
@@ -305,80 +303,39 @@ export default function EditorPanel({ resume, onChange, onScroll }) {
         </div>
       </div>
 
-      {/* Fresher vs Experienced Mode Toggle */}
-      <div className="p-3.5 rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 shadow-xs space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5">
-            <Compass className="w-3.5 h-3.5 text-orange-500" />
-            Career Focus Mode
-          </span>
-          <div className="inline-flex rounded-lg p-0.5 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
-            {[
-              { id: 'experienced', label: 'Experienced' },
-              { id: 'fresher', label: 'Fresher' },
-            ].map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => updateMeta({ experienceMode: m.id })}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
-                  experienceMode === m.id
-                    ? 'bg-gradient-to-r from-orange-600 to-orange-500 text-white shadow-xs'
-                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
+      {/* Upload Existing Resume to Auto-Populate */}
+      {onImportResumeFile && (
+        <div className="p-3.5 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50/60 to-white dark:from-orange-950/40 dark:via-[#1e1714]/90 dark:to-[#1e1714]/85 border border-orange-200/80 dark:border-orange-500/25 flex items-center justify-between gap-3 shadow-xs">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-neutral-900 dark:text-white">
+              Have an existing resume?
+            </p>
+            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 truncate">
+              Upload PDF, DOCX, or Image to auto-fill all fields
+            </p>
           </div>
+          <input
+            ref={importResumeRef}
+            type="file"
+            accept=".pdf,.docx,.txt,.json,image/*"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) onImportResumeFile(f);
+            }}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={importingResume}
+            onClick={() => importResumeRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-sm shadow-orange-600/25 cursor-pointer shrink-0 disabled:opacity-60"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>{importingResume ? 'Parsing...' : 'Upload Resume'}</span>
+          </button>
         </div>
-
-        {experienceMode === 'fresher' ? (
-          <div>
-            <label className={LABEL_CLASS}>Academic Thesis / Capstone Highlight</label>
-            <input
-              type="text"
-              value={resume.meta?.thesisTitle || ''}
-              onChange={(e) => updateMeta({ thesisTitle: e.target.value })}
-              placeholder="e.g. Modular Parametric Timber Pavilion — Spatial Study"
-              className={INPUT_CLASS}
-            />
-          </div>
-        ) : (
-          <div className="grid grid-cols-3 gap-2">
-            <div>
-              <label className={LABEL_CLASS}>Experience</label>
-              <input
-                type="text"
-                value={metrics.years}
-                onChange={(e) => updateMeta({ metrics: { ...metrics, years: e.target.value } })}
-                placeholder="7+ Yrs"
-                className={INPUT_CLASS}
-              />
-            </div>
-            <div>
-              <label className={LABEL_CLASS}>Projects</label>
-              <input
-                type="text"
-                value={metrics.projects}
-                onChange={(e) => updateMeta({ metrics: { ...metrics, projects: e.target.value } })}
-                placeholder="24+ Built"
-                className={INPUT_CLASS}
-              />
-            </div>
-            <div>
-              <label className={LABEL_CLASS}>Built Area</label>
-              <input
-                type="text"
-                value={metrics.builtArea}
-                onChange={(e) => updateMeta({ metrics: { ...metrics, builtArea: e.target.value } })}
-                placeholder="180K Sq.Ft"
-                className={INPUT_CLASS}
-              />
-            </div>
-          </div>
-        )}
-      </div>
+      )}
 
       {/* 1. Personal Info */}
       <AccordionSection

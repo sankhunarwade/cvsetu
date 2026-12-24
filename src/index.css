@@ -186,10 +186,12 @@ html.dark ::-webkit-scrollbar-thumb:hover {
     margin: 0;
   }
 
-  html, body {
+  html, body, #root {
     width: 210mm;
     min-height: 297mm;
     height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
@@ -208,6 +210,8 @@ html.dark ::-webkit-scrollbar-thumb:hover {
     width: 210mm !important;
     min-height: 297mm !important;
     height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
     transform: none !important;
@@ -220,11 +224,18 @@ html.dark ::-webkit-scrollbar-thumb:hover {
     width: 210mm !important;
     min-height: 297mm !important;
     height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
     margin: 0 !important;
     box-shadow: none !important;
     border: none !important;
     break-inside: auto;
     page-break-after: auto;
+  }
+
+  .fit-one-page .a4-sheet {
+    max-height: 297mm !important;
+    overflow: hidden !important;
   }
 
   .a4-sheet aside {

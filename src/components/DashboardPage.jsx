@@ -173,7 +173,7 @@ export default function DashboardPage({
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
           <UserMenu
-            onOpenDashboard={() => {}}
+            onOpenDashboard={() => { }}
             onSignedOut={() => {
               onNotify?.('You have signed out.', 'info');
               onBackHome();
@@ -195,7 +195,7 @@ export default function DashboardPage({
           </button>
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-neutral-950 dark:text-white">
-              My Cloud Resumes
+              My Resumes
             </h1>
             <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
               Manage, duplicate, rename, or export your saved resumes from anywhere.
@@ -218,7 +218,7 @@ export default function DashboardPage({
               <FileText className="w-6 h-6" />
             </div>
             <h2 className="font-display font-bold text-lg text-neutral-950 dark:text-white">
-              No Cloud Resumes Yet
+              No Resumes Yet
             </h2>
             <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-2 mb-6">
               Create your first resume or save your local draft to the cloud to access it across devices.
@@ -246,11 +246,11 @@ export default function DashboardPage({
               const locked = Boolean(tpl?.isPremium && !isTemplateUnlocked(tpl.id));
               const editedStr = row.updated_at
                 ? new Date(row.updated_at).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })
+                  month: 'short',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
                 : '';
 
               return (
