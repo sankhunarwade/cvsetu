@@ -5,6 +5,8 @@ const CATEGORIES_PREFIX = `${API_BASE_URL}/api/v1/categories`;
 const TEMPLATES_PREFIX = `${API_BASE_URL}/api/v1/templates`;
 const FAQS_PREFIX = `${API_BASE_URL}/api/v1/faqs`;
 const TIPS_PREFIX = `${API_BASE_URL}/api/v1/tips`;
+const RESUMES_PREFIX = `${API_BASE_URL}/api/v1/resumes`;
+const PAYMENTS_PREFIX = `${API_BASE_URL}/api/v1/payments`;
 
 export function resolveMediaUrl(url) {
   if (!url) return '';
@@ -630,4 +632,45 @@ export async function getTipsApi({ isActive, page = 1, limit = DEFAULT_PAGE_SIZE
   params.set('limit', String(limit));
   if (isActive !== undefined) params.set('isActive', String(isActive));
   return apiFetch(TIPS_PREFIX, `?${params.toString()}`, { method: 'GET' });
+}
+
+// =====================================================================
+// User Cloud Resumes API (/api/v1/resumes)
+// =====================================================================
+export async function listMyResumesApi() {
+  return apiFetch(RESUMES_PREFIX, '', { method: 'GET' });
+}
+
+export async function createMyResumeApi(payload) {
+  return apiFetch(RESUMES_PREFIX, '', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateMyResumeApi(id, payload) {
+  return apiFetch(RESUMES_PREFIX, `/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteMyResumeApi(id) {
+  return apiFetch(RESUMES_PREFIX, `/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+}
+
+// =====================================================================
+// User Payments & Template Unlocks API (/api/v1/payments)
+// =====================================================================
+export async function getMyUnlocksApi() {
+  return apiFetch(PAYMENTS_PREFIX, '/my-unlocks', { method: 'GET' });
+}
+
+export async function recordTemplateUnlockApi({ templateId, paymentId, orderId, amount }) {
+  return apiFetch(PAYMENTS_PREFIX, '/unlock', {
+    method: 'POST',
+    body: JSON.stringify({ templateId, paymentId, orderId, amount }),
+  });
 }

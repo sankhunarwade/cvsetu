@@ -11,6 +11,7 @@ import {
   clearStoredTokens,
   forgotPasswordApi,
   getMeApi,
+  getMyUnlocksApi,
   getProfileApi,
   getStoredAccessToken,
   getStoredAdminAccessToken,
@@ -18,6 +19,7 @@ import {
   getStoredRefreshToken,
   googleAuthApi,
   logoutApi,
+  recordTemplateUnlockApi,
   resetPasswordApi,
   signinApi,
   signupApi,
@@ -186,6 +188,26 @@ export function AuthProvider({ children }) {
     setUser(normalized);
     setProfile(nextProfile);
     setSession(normalized ? { user: normalized, accessToken: getStoredAccessToken() } : null);
+    if (normalized && getStoredAccessToken()) {
+      getMyUnlocksApi()
+        .then((res) => {
+          const remoteIds = res?.data?.unlockedTemplates;
+          if (!Array.isArray(remoteIds) || remoteIds.length === 0) return;
+          const existing = loadActiveUnlockRecords();
+          const map = new Map(existing.map((r) => [r.templateId, r]));
+          const nowIso = new Date().toISOString();
+          const expiresAt = computeTwoMonthExpiry(new Date(nowIso));
+          for (const tid of remoteIds) {
+            if (!map.has(tid)) {
+              map.set(tid, { templateId: tid, unlockedAt: nowIso, expiresAt });
+            }
+          }
+          const merged = Array.from(map.values());
+          saveLocalUnlocks(merged);
+          setUnlockedTemplates(merged.map((r) => r.templateId));
+        })
+        .catch(() => {});
+    }
     return normalized;
   }, []);
 
@@ -443,6 +465,19 @@ export function AuthProvider({ children }) {
     ];
     saveLocalUnlocks(nextRecords);
     setUnlockedTemplates(nextRecords.map((r) => r.templateId));
+
+    if (getStoredAccessToken()) {
+      try {
+        await recordTemplateUnlockApi({
+          templateId,
+          paymentId: paymentDetails?.paymentId,
+          orderId: paymentDetails?.orderId,
+          amount: paymentDetails?.amount || 30,
+        });
+      } catch {
+        // Keep local unlock active even if network sync fails temporarily
+      }
+    }
 
     if (supabase && user) {
       try {

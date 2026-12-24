@@ -390,13 +390,15 @@ export async function fetchAdminUsersAndStats({ search = '', provider = 'all', p
           const providers = Array.isArray(u.authProviders) ? u.authProviders : [];
           const isGoogle = providers.includes('google');
           const userEmail = (u.email || '').toLowerCase();
+          const apiUnlocked = Array.isArray(u.unlockedTemplates) ? u.unlockedTemplates : [];
           const paidTemplates = Array.from(
-            new Set(
-              payments
+            new Set([
+              ...apiUnlocked,
+              ...payments
                 .filter((p) => p.status === 'Success' && (p.user_email || '').toLowerCase() === userEmail && isWithinTwoMonths(p.created_at))
                 .map((p) => p.template_id)
-                .filter(Boolean)
-            )
+                .filter(Boolean),
+            ])
           );
           const hasPaid = paidTemplates.length > 0;
           return {
@@ -408,7 +410,7 @@ export async function fetchAdminUsersAndStats({ search = '', provider = 'all', p
             provider: isGoogle ? 'Google' : 'Direct Signup',
             created_at: u.createdAt || new Date().toISOString(),
             last_login_at: u.lastLoginAt || u.createdAt || new Date().toISOString(),
-            resumes_count: localCloud.filter((r) => r.user_id === uid).length,
+            resumes_count: u.resumesCount ?? 0,
             unlocked_templates: paidTemplates,
             is_pro: hasPaid,
           };

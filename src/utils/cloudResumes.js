@@ -1,4 +1,11 @@
 import { supabase } from '../lib/supabase';
+import {
+  createMyResumeApi,
+  deleteMyResumeApi,
+  getStoredAccessToken,
+  listMyResumesApi,
+  updateMyResumeApi,
+} from '../lib/authApi';
 
 const LOCAL_CLOUD_KEY = 'cvsetu_local_cloud_resumes_v1';
 
@@ -21,6 +28,10 @@ function writeLocalCloud(rows) {
 
 export async function listCloudResumes(userId) {
   if (!userId) return [];
+  if (getStoredAccessToken()) {
+    const res = await listMyResumesApi();
+    return Array.isArray(res?.data) ? res.data : [];
+  }
   if (!supabase) {
     return readLocalCloud()
       .filter((r) => r.user_id === userId)
@@ -37,6 +48,22 @@ export async function listCloudResumes(userId) {
 
 export async function saveCloudResume({ id, userId, title, templateId, data, styleConfig }) {
   if (!userId) throw new Error('Sign in required to save to cloud.');
+
+  if (getStoredAccessToken()) {
+    const apiPayload = {
+      title: title || data?.meta?.title || 'Untitled Resume',
+      templateId,
+      data,
+      styleConfig,
+    };
+    if (id && /^[a-f\d]{24}$/i.test(String(id))) {
+      const res = await updateMyResumeApi(id, apiPayload);
+      return res?.data;
+    }
+    const res = await createMyResumeApi(apiPayload);
+    return res?.data;
+  }
+
   const now = new Date().toISOString();
   const payload = {
     user_id: userId,
@@ -83,6 +110,18 @@ export async function saveCloudResume({ id, userId, title, templateId, data, sty
 export async function duplicateCloudResume(userId, row) {
   if (!userId) throw new Error('Sign in required.');
   const copyTitle = `${row.title || 'Resume'} (Copy)`;
+  if (getStoredAccessToken()) {
+    const res = await createMyResumeApi({
+      title: copyTitle,
+      templateId: row.template_id,
+      data: {
+        ...row.data,
+        meta: { ...(row.data?.meta || {}), title: copyTitle },
+      },
+      styleConfig: row.style_config || {},
+    });
+    return res?.data;
+  }
   if (!supabase) {
     const now = new Date().toISOString();
     const created = {
@@ -121,6 +160,10 @@ export async function duplicateCloudResume(userId, row) {
 
 export async function renameCloudResume(userId, resumeId, newTitle) {
   if (!userId) throw new Error('Sign in required.');
+  if (getStoredAccessToken()) {
+    const res = await updateMyResumeApi(resumeId, { title: newTitle });
+    return res?.data;
+  }
   if (!supabase) {
     const rows = readLocalCloud();
     let updatedRow = null;
@@ -150,6 +193,10 @@ export async function renameCloudResume(userId, resumeId, newTitle) {
 
 export async function deleteCloudResume(userId, resumeId) {
   if (!userId) throw new Error('Sign in required.');
+  if (getStoredAccessToken()) {
+    await deleteMyResumeApi(resumeId);
+    return;
+  }
   if (!supabase) {
     writeLocalCloud(readLocalCloud().filter((r) => !(r.id === resumeId && r.user_id === userId)));
     return;
