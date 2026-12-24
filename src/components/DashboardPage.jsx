@@ -235,8 +235,15 @@ export default function DashboardPage({
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {resumes.map((row, idx) => {
-              const tpl = TEMPLATES.find((t) => t.id === row.template_id) || TEMPLATES[1];
-              const locked = tpl.isPremium && !isTemplateUnlocked(tpl.id);
+              const tpl =
+                templates.find((t) => t.id === row.template_id) ||
+                templates[0] || {
+                  id: row.template_id,
+                  name: row.template_id || 'Template',
+                  defaultAccent: '#ea580c',
+                  isPremium: false,
+                };
+              const locked = Boolean(tpl?.isPremium && !isTemplateUnlocked(tpl.id));
               const editedStr = row.updated_at
                 ? new Date(row.updated_at).toLocaleDateString(undefined, {
                     month: 'short',
