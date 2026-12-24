@@ -10,6 +10,7 @@ import RazorpayModal from './components/RazorpayModal';
 import TemplateDrawer from './components/TemplateDrawer';
 import AdminPage from './components/AdminPage';
 import ResetPasswordPage from './components/ResetPasswordPage';
+import LegalPage from './components/LegalPage';
 import Toast from './components/Toast';
 import { AuthProvider } from './context/AuthContext';
 import { CatalogProvider } from './context/CatalogContext';
@@ -269,6 +270,34 @@ function CVSetuApp() {
         <Route path="/features" element={renderLanding('features')} />
         <Route path="/guide" element={renderLanding('guide')} />
         <Route path="/faq" element={renderLanding('faq')} />
+        <Route
+          path="/privacy-policy"
+          element={
+            <LegalPage
+              mode="privacy"
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+              onStartBuilder={() => setLandingTemplateDrawerOpen(true)}
+              onOpenAuth={() => setAuthModal({ open: true, reason: '', pendingAction: null, mode: 'signin' })}
+              onOpenDashboard={() => navigate('/my_resumes')}
+              onNotify={notify}
+            />
+          }
+        />
+        <Route
+          path="/terms-of-service"
+          element={
+            <LegalPage
+              mode="terms"
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
+              onStartBuilder={() => setLandingTemplateDrawerOpen(true)}
+              onOpenAuth={() => setAuthModal({ open: true, reason: '', pendingAction: null, mode: 'signin' })}
+              onOpenDashboard={() => navigate('/my_resumes')}
+              onNotify={notify}
+            />
+          }
+        />
         <Route
           path="/builder"
           element={

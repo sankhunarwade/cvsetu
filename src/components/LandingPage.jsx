@@ -45,6 +45,8 @@ const PAGE_ROUTES = {
   features: '/features',
   guide: '/guide',
   faq: '/faq',
+  privacy: '/privacy-policy',
+  terms: '/terms-of-service',
 };
 
 export default function LandingPage({
@@ -636,10 +638,19 @@ export default function LandingPage({
               <li>
                 <button
                   type="button"
-                  onClick={() => setPolicyModal('privacy')}
+                  onClick={() => navigateToPage('privacy')}
                   className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
                 >
                   Privacy Policy
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateToPage('terms')}
+                  className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+                >
+                  Terms &amp; Conditions
                 </button>
               </li>
             </ul>
