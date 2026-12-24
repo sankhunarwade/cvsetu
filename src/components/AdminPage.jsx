@@ -703,12 +703,16 @@ export default function AdminPage({ onNotify }) {
   }, [sidebarCollapsed]);
 
   useEffect(() => {
-    if (!authorized || !selectedMemberId) {
-      setMemberResumes([]);
-      return undefined;
+    if (selectedMemberId) {
+      sessionStorage.setItem('cvsetu_admin_selected_member', selectedMemberId);
+    } else {
+      sessionStorage.removeItem('cvsetu_admin_selected_member');
     }
+  }, [selectedMemberId]);
+
+  useEffect(() => {
+    if (!authorized || !selectedMemberId) return undefined;
     let active = true;
-    setLoadingMemberResumes(true);
     adminGetUserResumesApi(selectedMemberId)
       .then((res) => {
         if (active) {
@@ -725,11 +729,6 @@ export default function AdminPage({ onNotify }) {
       active = false;
     };
   }, [authorized, selectedMemberId]);
-      sessionStorage.setItem('cvsetu_admin_selected_member', selectedMemberId);
-    } else {
-      sessionStorage.removeItem('cvsetu_admin_selected_member');
-    }
-  }, [selectedMemberId]);
 
   const handleLogout = async () => {
     setMobileNavOpen(false);
