@@ -241,7 +241,7 @@ export default function LandingPage({
               <motion.section
                 ref={workflowSectionRef}
                 style={{ opacity: workflowOpacity, scale: workflowScale, y: workflowY }}
-                className="py-16 sm:py-20 bg-white/60 dark:bg-white/[0.015] border-y border-neutral-200/70 dark:border-white/[0.07]"
+                className="py-16 sm:py-20 bg-white/60 dark:bg-[#1c0b05]/35 border-y border-neutral-200/70 dark:border-orange-500/12"
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   <motion.div
@@ -281,31 +281,28 @@ export default function LandingPage({
                           whileInView={{ opacity: 1, y: isCurrent ? -4 : 0, scale: 1 }}
                           viewport={{ once: true, amount: 0.08 }}
                           transition={{ duration: 0.7, delay: idx * 0.1, ease: [0.16, 1, 0.3, 1] }}
-                          className={`nouva-card relative flex flex-col items-center text-center p-6 rounded-2xl transition-all duration-500 ${
-                            isCurrent
-                              ? 'nouva-specular !border-orange-500/70 shadow-xl shadow-orange-500/15'
-                              : isReached
+                          className={`nouva-card relative flex flex-col items-center text-center p-6 rounded-2xl transition-all duration-500 ${isCurrent
+                            ? 'nouva-specular !border-orange-500/70 shadow-xl shadow-orange-500/15'
+                            : isReached
                               ? '!border-orange-500/30'
                               : ''
-                          }`}
+                            }`}
                         >
                           <div
-                            className={`w-12 h-12 rounded-2xl font-display font-extrabold text-sm flex items-center justify-center mb-4 relative z-10 transition-all duration-500 ${
-                              isCurrent
-                                ? 'bg-gradient-to-br from-orange-500 to-amber-500 text-white scale-110 ring-4 ring-orange-500/25 shadow-xl shadow-orange-500/40'
-                                : isReached
+                            className={`w-12 h-12 rounded-2xl font-display font-extrabold text-sm flex items-center justify-center mb-4 relative z-10 transition-all duration-500 ${isCurrent
+                              ? 'bg-gradient-to-br from-orange-500 to-amber-500 text-white scale-110 ring-4 ring-orange-500/25 shadow-xl shadow-orange-500/40'
+                              : isReached
                                 ? 'bg-gradient-to-br from-orange-600 to-orange-500 text-white shadow-lg shadow-orange-500/25'
                                 : 'bg-neutral-200 dark:bg-white/10 text-neutral-600 dark:text-neutral-300'
-                            }`}
+                              }`}
                           >
                             {step.num}
                           </div>
                           <h3
-                            className={`font-display font-bold text-lg transition-colors duration-300 ${
-                              isCurrent
-                                ? 'text-orange-600 dark:text-orange-400'
-                                : 'text-neutral-900 dark:text-white'
-                            }`}
+                            className={`font-display font-bold text-lg transition-colors duration-300 ${isCurrent
+                              ? 'text-orange-600 dark:text-orange-400'
+                              : 'text-neutral-900 dark:text-white'
+                              }`}
                           >
                             {step.title}
                           </h3>

@@ -117,7 +117,7 @@ export default function HeroSection({ onStartFree }) {
         <motion.div
           animate={{ scale: [1, 1.08, 0.96, 1], opacity: [0.45, 0.65, 0.45] }}
           transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-32 left-1/2 -translate-x-1/2 w-[46rem] h-[26rem] rounded-full bg-gradient-to-b from-orange-500/25 via-amber-500/12 to-transparent blur-3xl"
+          className="absolute -top-32 left-1/2 -translate-x-1/2 w-[48rem] h-[28rem] rounded-full bg-gradient-to-b from-orange-600/35 via-amber-600/18 to-transparent blur-3xl"
         />
         <div
           className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]"
@@ -266,9 +266,8 @@ export default function HeroSection({ onStartFree }) {
                             type="button"
                             onClick={() => setActiveSlide(idx)}
                             aria-label={`View slide ${idx + 1}`}
-                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                              idx === activeSlide ? 'w-6 bg-orange-500' : 'w-2 bg-white/35 hover:bg-white/60'
-                            }`}
+                            className={`h-1.5 rounded-full transition-all cursor-pointer ${idx === activeSlide ? 'w-6 bg-orange-500' : 'w-2 bg-white/35 hover:bg-white/60'
+                              }`}
                           />
                         ))}
                       </div>

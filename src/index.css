@@ -42,12 +42,13 @@
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Cinematic Nouva-Inspired Obsidian Dusk Atmospheric Background (Dark Theme) */
+/* Warm Burnt-Ember Atmospheric Background (Dark Theme) */
 .dark .bg-ember-surface {
-  background-color: #070709;
+  background-color: #110805;
   background-image:
-    radial-gradient(80% 50% at 50% 0%, rgba(234, 88, 12, 0.22) 0%, rgba(124, 45, 18, 0.14) 36%, rgba(15, 15, 20, 0.92) 72%, #070709 100%),
-    radial-gradient(50% 40% at 85% 18%, rgba(245, 158, 11, 0.08) 0%, transparent 70%);
+    radial-gradient(95% 55% at 50% 0%, rgba(194, 65, 12, 0.5) 0%, rgba(124, 38, 10, 0.38) 32%, rgba(42, 15, 6, 0.86) 68%, #110805 100%),
+    radial-gradient(60% 45% at 85% 20%, rgba(234, 88, 12, 0.22) 0%, transparent 72%),
+    radial-gradient(55% 40% at 15% 55%, rgba(154, 52, 18, 0.18) 0%, transparent 70%);
 }
 
 /* Nouva Glassmorphic Card & Specular Top Edge */
@@ -59,9 +60,9 @@
 }
 
 .dark .nouva-card {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(46, 22, 12, 0.58) 0%, rgba(20, 10, 6, 0.74) 100%);
+  border: 1px solid rgba(251, 146, 60, 0.16);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 0 rgba(251, 146, 60, 0.12);
 }
 
 .nouva-specular::before {
@@ -115,7 +116,7 @@
 
 html.dark {
   color-scheme: dark;
-  background-color: #151210;
+  background-color: #110805;
 }
 
 ::-webkit-scrollbar {
@@ -138,13 +139,13 @@ html.dark {
 }
 
 html.dark ::-webkit-scrollbar-track {
-  background: #151210;
+  background: #110805;
 }
 
 html.dark ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, rgba(249, 115, 22, 0.55), rgba(217, 119, 6, 0.45));
   border-radius: 9999px;
-  border: 2px solid #151210;
+  border: 2px solid #110805;
 }
 
 html.dark ::-webkit-scrollbar-thumb:hover {
