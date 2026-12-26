@@ -151,7 +151,7 @@ export default function HeroSection({ onStartFree }) {
             className="font-display text-4xl sm:text-6xl lg:text-[4.1rem] font-extrabold tracking-tight text-neutral-950 dark:text-white leading-[1.06]"
           >
             Craft an{' '}
-            <span className="bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500 dark:from-amber-200 dark:via-orange-400 dark:to-rose-400 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500 dark:from-orange-400 dark:via-amber-300 dark:to-orange-500 bg-clip-text text-transparent">
               ATS-Ready
             </span>{' '}
             Resume in Minutes.
