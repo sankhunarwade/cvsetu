@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
+import Lenis from 'lenis';
 import {
   ArrowRight,
   ArrowUp,
@@ -138,6 +139,27 @@ export default function LandingPage({
   ];
 
   useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      wheelMultiplier: 0.95,
+    });
+
+    let rafId;
+    const raf = (time) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, []);
+
+  useEffect(() => {
     if (activePage !== 'home') return undefined;
     const timer = setInterval(() => {
       setActiveStep((prev) => (prev + 1) % 3);
@@ -203,10 +225,10 @@ export default function LandingPage({
               <section className="py-16 sm:py-20 bg-white/60 dark:bg-white/[0.015] border-y border-neutral-200/70 dark:border-white/[0.07]">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   <motion.div
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 24 }}
                     whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.3 }}
-                    transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                    viewport={{ once: true, amount: 0.08 }}
+                    transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
                     className="text-center max-w-xl mx-auto mb-12"
                   >
                     <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-white/[0.04] border border-orange-200/70 dark:border-white/[0.08]">
@@ -235,10 +257,10 @@ export default function LandingPage({
                       return (
                         <motion.div
                           key={step.num}
-                          initial={{ opacity: 0, y: 24, scale: 0.97 }}
+                          initial={{ opacity: 0, y: 28, scale: 0.97 }}
                           whileInView={{ opacity: 1, y: isCurrent ? -4 : 0, scale: 1 }}
-                          viewport={{ once: true, amount: 0.2 }}
-                          transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                          viewport={{ once: true, amount: 0.08 }}
+                          transition={{ duration: 0.7, delay: idx * 0.1, ease: [0.16, 1, 0.3, 1] }}
                           className={`nouva-card relative flex flex-col items-center text-center p-6 rounded-2xl transition-all duration-500 ${
                             isCurrent
                               ? 'nouva-specular !border-orange-500/70 shadow-xl shadow-orange-500/15'
@@ -280,10 +302,10 @@ export default function LandingPage({
               {/* Bento Product Capabilities */}
               <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
                 <motion.div
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 24 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  viewport={{ once: true, amount: 0.08 }}
+                  transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
                   className="text-center max-w-2xl mx-auto mb-12"
                 >
                   <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-white/[0.04] border border-orange-200/70 dark:border-white/[0.08]">
@@ -303,10 +325,10 @@ export default function LandingPage({
                     return (
                       <motion.div
                         key={feat.title}
-                        initial={{ opacity: 0, y: 16 }}
+                        initial={{ opacity: 0, y: 24 }}
                         whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true, amount: 0.2 }}
-                        transition={{ duration: 0.4, delay: idx * 0.05 }}
+                        viewport={{ once: true, amount: 0.08 }}
+                        transition={{ duration: 0.65, delay: idx * 0.07, ease: [0.16, 1, 0.3, 1] }}
                         className="nouva-card nouva-specular p-6 rounded-2xl hover:-translate-y-1 hover:!border-orange-500/45 transition-all"
                       >
                         <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-500/10 border border-orange-200/70 dark:border-orange-500/25 text-orange-600 dark:text-orange-400 flex items-center justify-center mb-4">
@@ -325,10 +347,10 @@ export default function LandingPage({
 
                 {/* Cinematic Bottom CTA Banner */}
                 <motion.div
-                  initial={{ opacity: 0, y: 26, scale: 0.98 }}
+                  initial={{ opacity: 0, y: 28, scale: 0.98 }}
                   whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                  viewport={{ once: true, amount: 0.08 }}
+                  transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
                   className="nouva-card nouva-specular mt-14 rounded-3xl p-8 sm:p-12 text-center overflow-hidden relative"
                 >
                   <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 rounded-full bg-orange-500/20 blur-3xl" />

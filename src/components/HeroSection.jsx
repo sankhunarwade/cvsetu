@@ -56,11 +56,11 @@ export default function HeroSection({ onStartFree, onExploreTemplates, templateC
     target: sectionRef,
     offset: ['start start', 'end start'],
   });
-  const smoothScroll = useSpring(scrollYProgress, { stiffness: 120, damping: 24, mass: 0.4 });
-  const copyY = useTransform(smoothScroll, [0, 1], [0, -48]);
-  const copyOpacity = useTransform(smoothScroll, [0, 0.75], [1, 0.25]);
-  const stageScale = useTransform(smoothScroll, [0, 0.5, 1], [1, 1.02, 0.94]);
-  const stageY = useTransform(smoothScroll, [0, 1], [0, 36]);
+  const smoothScroll = useSpring(scrollYProgress, { stiffness: 65, damping: 20, mass: 0.6 });
+  const copyY = useTransform(smoothScroll, [0, 1], [0, -36]);
+  const copyOpacity = useTransform(smoothScroll, [0, 0.85], [1, 0.35]);
+  const stageScale = useTransform(smoothScroll, [0, 0.5, 1], [1, 1.015, 0.96]);
+  const stageY = useTransform(smoothScroll, [0, 1], [0, 28]);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);

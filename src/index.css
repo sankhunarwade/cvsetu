@@ -48,7 +48,6 @@
   background-image:
     radial-gradient(80% 50% at 50% 0%, rgba(234, 88, 12, 0.22) 0%, rgba(124, 45, 18, 0.14) 36%, rgba(15, 15, 20, 0.92) 72%, #070709 100%),
     radial-gradient(50% 40% at 85% 18%, rgba(245, 158, 11, 0.08) 0%, transparent 70%);
-  background-attachment: fixed;
 }
 
 /* Nouva Glassmorphic Card & Specular Top Edge */
