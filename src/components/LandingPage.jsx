@@ -12,7 +12,6 @@ import {
   Palette,
   Printer,
   Sparkles,
-  Wand2,
 } from 'lucide-react';
 import Navbar from './Navbar';
 import HeroSection from './HeroSection';
@@ -55,7 +54,6 @@ export default function LandingPage({
   initialPage = 'home',
   onToggleTheme,
   onStartBuilder,
-  onTrySample,
   onSelectTemplate,
   onOpenAuth,
   onOpenDashboard,
@@ -560,23 +558,13 @@ export default function LandingPage({
               transition={{ duration: 0.22 }}
               className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto"
             >
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
-                    Resume Guide
-                  </span>
-                  <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-2 text-neutral-950 dark:text-white">
-                    Best Practices That Pass ATS & Impress Recruiters
-                  </h1>
-                </div>
-                <button
-                  type="button"
-                  onClick={onTrySample}
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer shrink-0"
-                >
-                  <Wand2 className="w-4 h-4" />
-                  <span>See these tips in action with Sample Data</span>
-                </button>
+              <div className="mb-10">
+                <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
+                  Resume Guide
+                </span>
+                <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-2 text-neutral-950 dark:text-white">
+                  Best Practices That Pass ATS & Impress Recruiters
+                </h1>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-6">
