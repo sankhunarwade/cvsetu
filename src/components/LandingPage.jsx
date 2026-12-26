@@ -71,6 +71,7 @@ export default function LandingPage({
   const [policyModal, setPolicyModal] = useState(null);
   const [activeStep, setActiveStep] = useState(0);
 
+  const lenisRef = useRef(null);
   const workflowSectionRef = useRef(null);
   const featuresSectionRef = useRef(null);
 
@@ -158,6 +159,12 @@ export default function LandingPage({
     },
   ];
 
+  const resetScrollToTop = () => {
+    lenisRef.current?.scrollTo(0, { immediate: true, force: true });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+  };
+
   useEffect(() => {
     const lenis = new Lenis({
       duration: 1.2,
@@ -165,6 +172,7 @@ export default function LandingPage({
       smoothWheel: true,
       wheelMultiplier: 0.95,
     });
+    lenisRef.current = lenis;
 
     let rafId;
     const raf = (time) => {
@@ -176,8 +184,13 @@ export default function LandingPage({
     return () => {
       cancelAnimationFrame(rafId);
       lenis.destroy();
+      lenisRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    resetScrollToTop();
+  }, [activePage, pageRefreshKey]);
 
   useEffect(() => {
     if (activePage !== 'home') return undefined;
@@ -201,12 +214,16 @@ export default function LandingPage({
     setActiveCategory('all');
     setOpenFaq(0);
     setPolicyModal(null);
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    resetScrollToTop();
     navigate(targetRoute);
   };
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const visibleTemplates = filterTemplatesByCategory(templates, activeCategory);
@@ -225,7 +242,7 @@ export default function LandingPage({
       />
 
       <main className="flex-1">
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="wait" onExitComplete={resetScrollToTop}>
           {/* HOME PAGE */}
           {activePage === 'home' && (
             <motion.div
