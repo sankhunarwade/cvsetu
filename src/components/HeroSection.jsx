@@ -117,7 +117,7 @@ export default function HeroSection({ onStartFree }) {
         <motion.div
           animate={{ scale: [1, 1.08, 0.96, 1], opacity: [0.45, 0.65, 0.45] }}
           transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-32 left-1/2 -translate-x-1/2 w-[48rem] h-[28rem] rounded-full bg-gradient-to-b from-orange-600/35 via-amber-600/18 to-transparent blur-3xl"
+          className="absolute -top-32 left-1/2 -translate-x-1/2 w-[46rem] h-[26rem] rounded-full bg-gradient-to-b from-orange-500/25 via-amber-500/12 to-transparent blur-3xl"
         />
         <div
           className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]"
@@ -140,9 +140,9 @@ export default function HeroSection({ onStartFree }) {
         >
           <motion.div
             variants={itemVariants}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-50/90 dark:bg-white/[0.05] border border-orange-200/80 dark:border-white/[0.12] backdrop-blur-md text-orange-700 dark:text-orange-300 text-xs font-semibold mb-6 shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-50/90 dark:bg-black/45 border border-orange-200/80 dark:border-white/20 backdrop-blur-md text-orange-700 dark:text-amber-200 text-xs font-semibold mb-6 shadow-sm"
           >
-            <Sparkles className="w-3.5 h-3.5 text-orange-500" />
+            <Sparkles className="w-3.5 h-3.5 text-orange-500 dark:text-amber-300" />
             <span>Your bridge to the next role • ATS Vector PDF &amp; DOCX</span>
           </motion.div>
 
@@ -151,7 +151,7 @@ export default function HeroSection({ onStartFree }) {
             className="font-display text-4xl sm:text-6xl lg:text-[4.1rem] font-extrabold tracking-tight text-neutral-950 dark:text-white leading-[1.06]"
           >
             Craft an{' '}
-            <span className="bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500 dark:from-amber-200 dark:via-white dark:to-amber-300 bg-clip-text text-transparent">
               ATS-Ready
             </span>{' '}
             Resume in Minutes.
@@ -159,7 +159,7 @@ export default function HeroSection({ onStartFree }) {
 
           <motion.p
             variants={itemVariants}
-            className="mt-5 text-base sm:text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed"
+            className="mt-5 text-base sm:text-lg text-neutral-600 dark:text-white/85 max-w-2xl mx-auto leading-relaxed"
           >
             Preview ATS-friendly &amp; visual designer templates freely. Sign in with Email or Google to edit, sync to My Cloud Resumes, and export crisp vector PDFs &amp; editable Word (.docx) files.
           </motion.p>
@@ -180,7 +180,7 @@ export default function HeroSection({ onStartFree }) {
 
           <motion.div
             variants={itemVariants}
-            className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-neutral-500 dark:text-neutral-400"
+            className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-neutral-500 dark:text-white/80"
           >
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
