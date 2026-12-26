@@ -49,17 +49,31 @@
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Warm Peach & Cream Studio Gradient (Light Theme) */
+/* Animated Studio & Sculpted Obsidian Backgrounds */
 .bg-ember-surface {
+  position: relative;
+  z-index: 0;
+  background: transparent;
+}
+
+.bg-ember-surface::before {
+  content: '';
+  position: fixed;
+  inset: -6%;
+  z-index: -1;
+  pointer-events: none;
   background-color: #fde4c8;
   background-image:
     radial-gradient(62% 50% at 50% 42%, rgba(255, 248, 240, 0.92) 0%, rgba(255, 244, 232, 0.5) 48%, rgba(246, 186, 126, 0.25) 100%),
     linear-gradient(180deg, #f6be84 0%, #fbd3a8 36%, #fde7cf 68%, #ffffff 78%, #ffffff 86%, #fce3cb 100%);
-  background-attachment: fixed;
+  background-size: 115% 115%;
+  background-position: 50% 50%;
+  animation: emberLightDrift 16s ease-in-out infinite;
+  will-change: transform, filter;
 }
 
 /* Sculpted Obsidian Waves & Warm Ember Glow (Dark Theme) */
-.dark .bg-ember-surface {
+.dark .bg-ember-surface::before {
   background-color: #080707;
   background-image:
     linear-gradient(180deg, rgba(6, 5, 5, 0.22) 0%, rgba(6, 5, 5, 0.12) 50%, rgba(6, 5, 5, 0.34) 100%),
@@ -67,7 +81,53 @@
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  background-attachment: fixed;
+  animation: darkWaveDrift 18s ease-in-out infinite;
+}
+
+.dark .bg-ember-surface::after {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(45% 35% at 28% 48%, rgba(234, 88, 12, 0.18) 0%, transparent 70%),
+    radial-gradient(40% 35% at 74% 62%, rgba(249, 115, 22, 0.16) 0%, transparent 70%);
+  animation: emberGlowPulse 12s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes emberLightDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: translate3d(-1.5%, -1.5%, 0) scale(1.05);
+    filter: brightness(1.03);
+  }
+}
+
+@keyframes darkWaveDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.02);
+    filter: brightness(0.96) contrast(1.02);
+  }
+  50% {
+    transform: translate3d(-1.8%, -1.2%, 0) scale(1.08);
+    filter: brightness(1.1) contrast(1.05);
+  }
+}
+
+@keyframes emberGlowPulse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.08);
+    opacity: 0.85;
+  }
 }
 
 /* Nouva Glassmorphic Card & Specular Top Edge */
@@ -274,6 +334,11 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   .bg-ember-surface {
     background: #ffffff !important;
     background-image: none !important;
+  }
+
+  .bg-ember-surface::before,
+  .bg-ember-surface::after {
+    display: none !important;
   }
 
   .print-only-container {
