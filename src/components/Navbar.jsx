@@ -34,7 +34,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="no-print sticky top-0 z-40 w-full backdrop-blur-2xl bg-white/80 dark:bg-[#240e05]/80 border-b border-neutral-200/80 dark:border-orange-500/15">
+    <header className="no-print sticky top-0 z-40 w-full backdrop-blur-2xl bg-white/80 dark:bg-[#09090d]/75 border-b border-neutral-200/80 dark:border-white/[0.08]">
       <div className="relative max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
         <button
@@ -53,7 +53,7 @@ export default function Navbar({
         </button>
 
         {/* Desktop Nav Tabs with Animated Selection (Nouva Floating Pill) */}
-        <nav className="hidden md:flex md:flex-1 md:justify-center lg:flex-none lg:absolute lg:left-1/2 lg:-translate-x-1/2 items-center gap-1 p-1 rounded-full bg-neutral-100/80 dark:bg-[#170904]/70 border border-neutral-200/70 dark:border-orange-500/15 backdrop-blur-xl text-xs sm:text-sm font-medium">
+        <nav className="hidden md:flex md:flex-1 md:justify-center lg:flex-none lg:absolute lg:left-1/2 lg:-translate-x-1/2 items-center gap-1 p-1 rounded-full bg-neutral-100/80 dark:bg-white/[0.04] border border-neutral-200/70 dark:border-white/[0.08] backdrop-blur-xl text-xs sm:text-sm font-medium">
           {NAV_TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
