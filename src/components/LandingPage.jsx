@@ -241,7 +241,7 @@ export default function LandingPage({
               <motion.section
                 ref={workflowSectionRef}
                 style={{ opacity: workflowOpacity, scale: workflowScale, y: workflowY }}
-                className="py-16 sm:py-20 bg-white/60 dark:bg-[#1c0b05]/35 border-y border-neutral-200/70 dark:border-orange-500/12"
+                className="py-16 sm:py-20 bg-white/60 dark:bg-white/[0.015] border-y border-neutral-200/70 dark:border-white/[0.07]"
               >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   <motion.div
@@ -365,41 +365,6 @@ export default function LandingPage({
                     );
                   })}
                 </div>
-
-                {/* Cinematic Bottom CTA Banner */}
-                <motion.div
-                  initial={{ opacity: 0, y: 28, scale: 0.98 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                  viewport={{ once: true, amount: 0.08 }}
-                  transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-                  className="nouva-card nouva-specular mt-14 rounded-3xl p-8 sm:p-12 text-center overflow-hidden relative"
-                >
-                  <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 rounded-full bg-orange-500/20 blur-3xl" />
-                  <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-neutral-950 dark:text-white relative z-10">
-                    Ready to Build Your Next Resume?
-                  </h3>
-                  <p className="mt-2.5 text-sm sm:text-base text-neutral-600 dark:text-neutral-400 max-w-xl mx-auto relative z-10">
-                    Start with sample data or pick any template — export crisp vector PDFs &amp; DOCX in seconds.
-                  </p>
-                  <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 relative z-10">
-                    <button
-                      type="button"
-                      onClick={onStartBuilder}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 shadow-lg shadow-orange-600/30 cursor-pointer"
-                    >
-                      <span>Start Building Free</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onTrySample}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-neutral-800 dark:text-neutral-100 bg-white/80 dark:bg-white/[0.05] border border-neutral-200 dark:border-white/[0.12] hover:border-orange-500/50 cursor-pointer"
-                    >
-                      <Wand2 className="w-4 h-4 text-orange-500" />
-                      <span>Try Sample Resume</span>
-                    </button>
-                  </div>
-                </motion.div>
               </motion.section>
             </motion.div>
           )}
