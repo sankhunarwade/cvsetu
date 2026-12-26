@@ -34,8 +34,8 @@ export default function Navbar({
   };
 
   return (
-    <header className="no-print sticky top-0 z-40 w-full backdrop-blur-xl bg-white/85 dark:bg-[#2a1107]/75 border-b border-neutral-200/80 dark:border-orange-900/35">
-      <div className="relative w-full px-3 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-2 sm:gap-4">
+    <header className="no-print sticky top-0 z-40 w-full backdrop-blur-2xl bg-white/80 dark:bg-[#09090d]/75 border-b border-neutral-200/80 dark:border-white/[0.08]">
+      <div className="relative max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
         <button
           type="button"
@@ -52,8 +52,8 @@ export default function Navbar({
           </span>
         </button>
 
-        {/* Desktop Nav Tabs with Animated Selection (True Center on lg+) */}
-        <nav className="hidden md:flex md:flex-1 md:justify-center lg:flex-none lg:absolute lg:left-1/2 lg:-translate-x-1/2 items-center gap-1 lg:gap-1.5 text-sm font-medium">
+        {/* Desktop Nav Tabs with Animated Selection (Nouva Floating Pill) */}
+        <nav className="hidden md:flex md:flex-1 md:justify-center lg:flex-none lg:absolute lg:left-1/2 lg:-translate-x-1/2 items-center gap-1 p-1 rounded-full bg-neutral-100/80 dark:bg-white/[0.04] border border-neutral-200/70 dark:border-white/[0.08] backdrop-blur-xl text-xs sm:text-sm font-medium">
           {NAV_TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -63,14 +63,14 @@ export default function Navbar({
                 onClick={() => handleTabClick(tab.id)}
                 className={`relative px-3.5 py-1.5 rounded-full transition-colors cursor-pointer ${isActive
                   ? 'text-white font-semibold'
-                  : 'text-neutral-600 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400'
+                  : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-950 dark:hover:text-white'
                   }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="navbar-active-tab"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-600 to-orange-500 shadow-md shadow-orange-600/30 -z-10"
+                    className="absolute inset-0 rounded-full bg-gradient-to-r from-orange-600 to-amber-500 shadow-md shadow-orange-600/30 -z-10"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>

@@ -42,12 +42,57 @@
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Warm Ember-to-Charcoal Atmospheric Background (Dark Theme) */
+/* Cinematic Nouva-Inspired Obsidian Dusk Atmospheric Background (Dark Theme) */
 .dark .bg-ember-surface {
-  background-color: #151210;
+  background-color: #070709;
   background-image:
-    radial-gradient(115% 65% at 50% 0%, rgba(168, 46, 6, 0.92) 0%, rgba(92, 25, 6, 0.72) 38%, rgba(28, 22, 19, 0.95) 72%, #151210 100%);
+    radial-gradient(80% 50% at 50% 0%, rgba(234, 88, 12, 0.22) 0%, rgba(124, 45, 18, 0.14) 36%, rgba(15, 15, 20, 0.92) 72%, #070709 100%),
+    radial-gradient(50% 40% at 85% 18%, rgba(245, 158, 11, 0.08) 0%, transparent 70%);
   background-attachment: fixed;
+}
+
+/* Nouva Glassmorphic Card & Specular Top Edge */
+.nouva-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(229, 229, 229, 0.9);
+  backdrop-filter: blur(16px);
+}
+
+.dark .nouva-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.015) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+.nouva-specular::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(249, 115, 22, 0.55), rgba(255, 255, 255, 0.35), transparent);
+  pointer-events: none;
+}
+
+@keyframes nouva-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-nouva-marquee {
+  display: flex;
+  width: max-content;
+  animation: nouva-marquee 28s linear infinite;
+}
+
+.animate-nouva-marquee:hover {
+  animation-play-state: paused;
 }
 
 /* Lime-to-Teal Layered Wave Background (Admin Console Only) */

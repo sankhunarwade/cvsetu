@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Layers, ShieldCheck, Sparkles } from 'lucide-react';
 
 const HERO_SLIDES = [
   {
@@ -29,20 +29,31 @@ const HERO_SLIDES = [
   },
 ];
 
-export default function HeroSection({ onStartFree }) {
+const TICKER_ITEMS = [
+  'ATS-Parseable Vector PDF',
+  'Editable Word (.docx) Export',
+  '58+ Curated Resume Layouts',
+  'Real-Time A4 Split Preview',
+  'Cloud Sync & Auto-Save',
+  'Drag & Drop Section Reorder',
+  'Zero Watermarks',
+  'Instant Template Switching',
+];
+
+export default function HeroSection({ onStartFree, onExploreTemplates, templateCount = 58 }) {
   const cardRef = useRef(null);
   const [activeSlide, setActiveSlide] = useState(0);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
-  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [8, -8]), { stiffness: 180, damping: 20 });
-  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-10, 10]), { stiffness: 180, damping: 20 });
+  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [5, -5]), { stiffness: 180, damping: 22 });
+  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-6, 6]), { stiffness: 180, damping: 22 });
 
   useEffect(() => {
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 3500);
+    }, 3600);
     return () => clearInterval(timer);
   }, []);
 
@@ -64,52 +75,58 @@ export default function HeroSection({ onStartFree }) {
     hidden: { opacity: 0 },
     visible: {
       opacity: 1,
-      transition: { staggerChildren: 0.1, delayChildren: 0.05 },
+      transition: { staggerChildren: 0.09, delayChildren: 0.05 },
     },
   };
 
   const itemVariants = {
     hidden: { opacity: 0, y: 18 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } },
   };
 
   const currentSlide = HERO_SLIDES[activeSlide];
 
   return (
-    <section id="top" className="relative overflow-hidden pt-10 pb-16 sm:pt-14 sm:pb-20 lg:pt-20 lg:pb-28">
-      {/* Soft Animated Gradient Mesh Orbs */}
+    <section id="top" className="relative overflow-hidden pt-12 pb-14 sm:pt-16 sm:pb-20 lg:pt-24 lg:pb-24">
+      {/* Cinematic Dusk Ambient Glows */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden -z-10">
         <motion.div
-          animate={{ x: [0, 30, -20, 0], y: [0, -25, 20, 0], scale: [1, 1.08, 0.96, 1] }}
-          transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-orange-500/15 dark:bg-orange-500/20 blur-3xl"
+          animate={{ scale: [1, 1.08, 0.96, 1], opacity: [0.45, 0.65, 0.45] }}
+          transition={{ duration: 14, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-32 left-1/2 -translate-x-1/2 w-[46rem] h-[26rem] rounded-full bg-gradient-to-b from-orange-500/25 via-amber-500/12 to-transparent blur-3xl"
         />
-        <motion.div
-          animate={{ x: [0, -35, 25, 0], y: [0, 25, -20, 0], scale: [1, 0.94, 1.06, 1] }}
-          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute top-1/3 -right-24 w-[28rem] h-[28rem] rounded-full bg-amber-500/12 dark:bg-neutral-800/40 blur-3xl"
+        <div
+          className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)',
+            backgroundSize: '64px 64px',
+          }}
         />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-        {/* Left Copy */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Centered Cinematic Hero Copy */}
         <motion.div
           variants={containerVariants}
           initial="hidden"
           animate="visible"
-          className="lg:col-span-6 text-center lg:text-left"
+          className="text-center max-w-3xl mx-auto"
         >
-          <motion.div variants={itemVariants} className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-50 dark:bg-orange-950/60 border border-orange-200/80 dark:border-orange-800/70 text-orange-700 dark:text-orange-300 text-xs font-semibold mb-6">
-            <Lock className="w-3.5 h-3.5" />
-            <span>Your bridge to the next role. • ATS PDF &amp; DOCX</span>
+          <motion.div
+            variants={itemVariants}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-50/90 dark:bg-white/[0.05] border border-orange-200/80 dark:border-white/[0.12] backdrop-blur-md text-orange-700 dark:text-orange-300 text-xs font-semibold mb-6 shadow-sm"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-orange-500" />
+            <span>Your bridge to the next role • ATS Vector PDF &amp; DOCX</span>
           </motion.div>
 
           <motion.h1
             variants={itemVariants}
-            className="font-display text-3xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight text-neutral-950 dark:text-white leading-[1.12]"
+            className="font-display text-4xl sm:text-6xl lg:text-[4.1rem] font-extrabold tracking-tight text-neutral-950 dark:text-white leading-[1.06]"
           >
             Craft an{' '}
-            <span className="bg-gradient-to-r from-orange-600 via-amber-500 to-orange-500 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500 bg-clip-text text-transparent">
               ATS-Ready
             </span>{' '}
             Resume in Minutes.
@@ -117,28 +134,39 @@ export default function HeroSection({ onStartFree }) {
 
           <motion.p
             variants={itemVariants}
-            className="mt-5 text-base sm:text-lg text-neutral-600 dark:text-neutral-300 max-w-xl mx-auto lg:mx-0 leading-relaxed"
+            className="mt-5 text-base sm:text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed"
           >
             Preview ATS-friendly &amp; visual designer templates freely. Sign in with Email or Google to edit, sync to My Cloud Resumes, and export crisp vector PDFs &amp; editable Word (.docx) files.
           </motion.p>
 
           <motion.div
             variants={itemVariants}
-            className="mt-8 flex items-center justify-center lg:justify-start"
+            className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5"
           >
             <button
               type="button"
               onClick={onStartFree}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 shadow-lg shadow-orange-500/25 hover:shadow-xl hover:shadow-orange-500/30 hover:-translate-y-0.5 transition-all cursor-pointer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 shadow-lg shadow-orange-600/30 hover:shadow-xl hover:shadow-orange-500/40 hover:-translate-y-0.5 transition-all cursor-pointer"
             >
               <span>Start Building Free</span>
               <ArrowRight className="w-4 h-4" />
             </button>
+
+            {onExploreTemplates && (
+              <button
+                type="button"
+                onClick={onExploreTemplates}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full text-sm font-semibold text-neutral-800 dark:text-neutral-100 bg-white/80 dark:bg-white/[0.05] border border-neutral-200 dark:border-white/[0.12] hover:border-orange-500/60 backdrop-blur-md hover:-translate-y-0.5 transition-all cursor-pointer"
+              >
+                <Layers className="w-4 h-4 text-orange-500" />
+                <span>Explore {templateCount > 0 ? `${templateCount} ` : ''}Templates</span>
+              </button>
+            )}
           </motion.div>
 
           <motion.div
             variants={itemVariants}
-            className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs font-medium text-neutral-500 dark:text-neutral-400"
+            className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-neutral-500 dark:text-neutral-400"
           >
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
@@ -155,39 +183,44 @@ export default function HeroSection({ onStartFree }) {
           </motion.div>
         </motion.div>
 
-        {/* Right Pure Auto-Scrolling Showcase with Soft Dust-Like Frame */}
+        {/* Elevated Nouva-Style Product Showcase Stage */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.94, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
-          className="lg:col-span-6 flex flex-col items-center"
+          initial={{ opacity: 0, y: 28, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: 0.18 }}
+          className="mt-12 sm:mt-14 max-w-4xl mx-auto"
         >
           <div
             ref={cardRef}
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
-            style={{ perspective: 1100 }}
-            className="relative w-full max-w-[480px] py-4"
+            style={{ perspective: 1200 }}
+            className="relative"
           >
-            {/* Ambient Dust-Like Soft Glow Frame */}
-            <div className="pointer-events-none absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-orange-500/25 via-amber-500/15 to-orange-900/25 blur-2xl opacity-80" />
-            <div className="pointer-events-none absolute -inset-1.5 rounded-3xl bg-gradient-to-tr from-orange-400/20 via-transparent to-amber-300/20 blur-md" />
+            <div className="pointer-events-none absolute -inset-4 rounded-[2.2rem] bg-gradient-to-b from-orange-500/20 via-amber-500/10 to-transparent blur-2xl opacity-80" />
 
             <motion.div
               style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-              className="relative rounded-3xl overflow-hidden shadow-[0_25px_70px_-15px_rgba(249,115,22,0.28)] dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.85)]"
+              className="nouva-card nouva-specular relative rounded-3xl overflow-hidden p-2 sm:p-3 shadow-[0_30px_90px_-20px_rgba(0,0,0,0.45)] dark:shadow-[0_35px_100px_-20px_rgba(0,0,0,0.9)]"
             >
-              {/* Floating ATS Badge */}
-              <div
-                style={{ transform: 'translateZ(26px)' }}
-                className="absolute top-3.5 right-3.5 z-20 px-3 py-1 rounded-full bg-neutral-950/85 text-white text-xs font-bold shadow-lg flex items-center gap-1.5 backdrop-blur-md"
-              >
-                <CheckCircle2 className="w-3.5 h-3.5 text-orange-500" />
-                <span>{currentSlide.badge}</span>
+              {/* Subtle Product Window Top Bar */}
+              <div className="px-3.5 py-2.5 flex items-center justify-between gap-3 border-b border-neutral-200/70 dark:border-white/[0.07]">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500/70" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/70" />
+                </div>
+                <div className="px-3 py-1 rounded-full bg-neutral-100 dark:bg-white/[0.05] border border-neutral-200/70 dark:border-white/[0.08] text-[11px] font-medium text-neutral-500 dark:text-neutral-300 truncate">
+                  cvsetu.app/builder — Live A4 Vector Workspace
+                </div>
+                <div className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>{currentSlide.badge}</span>
+                </div>
               </div>
 
-              {/* Borderless Auto-Scrolling Slide Content with Feathered Dust Edge */}
-              <div className="relative h-[300px] sm:h-[340px] w-full overflow-hidden">
+              {/* Showcase Frame */}
+              <div className="relative mt-2 rounded-2xl overflow-hidden h-[260px] sm:h-[380px] lg:h-[430px] bg-neutral-950">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={currentSlide.id}
@@ -202,17 +235,28 @@ export default function HeroSection({ onStartFree }) {
                       alt={currentSlide.alt}
                       className="w-full h-full object-cover"
                     />
-                    {/* Soft dust vignette dissolving edges */}
-                    <div
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        boxShadow: 'inset 0 0 42px 14px rgba(21, 18, 16, 0.55)',
-                      }}
-                    />
-                    <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/75 via-black/30 to-transparent flex items-end p-4">
-                      <span className="text-xs sm:text-sm font-semibold text-white">
-                        {currentSlide.caption}
-                      </span>
+                    <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-end justify-between p-4 sm:p-6">
+                      <div>
+                        <span className="text-[11px] uppercase tracking-widest font-bold text-orange-400 block mb-1">
+                          Featured Showcase
+                        </span>
+                        <span className="text-sm sm:text-base font-bold text-white">
+                          {currentSlide.caption}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {HERO_SLIDES.map((s, idx) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => setActiveSlide(idx)}
+                            aria-label={`View slide ${idx + 1}`}
+                            className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                              idx === activeSlide ? 'w-6 bg-orange-500' : 'w-2 bg-white/35 hover:bg-white/60'
+                            }`}
+                          />
+                        ))}
+                      </div>
                     </div>
                   </motion.div>
                 </AnimatePresence>
@@ -220,6 +264,21 @@ export default function HeroSection({ onStartFree }) {
             </motion.div>
           </div>
         </motion.div>
+      </div>
+
+      {/* Nouva-Style Infinite Horizontal Capability Ticker */}
+      <div className="mt-14 sm:mt-16 border-y border-neutral-200/70 dark:border-white/[0.07] bg-white/50 dark:bg-white/[0.02] backdrop-blur-md py-3.5 overflow-hidden">
+        <div className="animate-nouva-marquee flex items-center gap-8 px-4">
+          {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, idx) => (
+            <div
+              key={`${item}-${idx}`}
+              className="inline-flex items-center gap-2.5 text-xs sm:text-sm font-medium text-neutral-600 dark:text-neutral-300 whitespace-nowrap"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0" />
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

@@ -193,23 +193,27 @@ export default function LandingPage({
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.22 }}
             >
-              <HeroSection onStartFree={onStartBuilder} onTrySample={onTrySample} />
+              <HeroSection
+                onStartFree={onStartBuilder}
+                onExploreTemplates={() => navigateToPage('templates')}
+                templateCount={templates.length}
+              />
 
               {/* 3-Step How It Works */}
-              <section className="py-16 sm:py-20 bg-white dark:bg-black/25 border-y border-neutral-200/70 dark:border-orange-950/40">
+              <section className="py-16 sm:py-20 bg-white/60 dark:bg-white/[0.015] border-y border-neutral-200/70 dark:border-white/[0.07]">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   <div className="text-center max-w-xl mx-auto mb-12">
-                    <span className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-white/[0.04] border border-orange-200/70 dark:border-white/[0.08]">
                       Simple Workflow
                     </span>
-                    <h2 className="font-display text-3xl font-extrabold tracking-tight mt-2 text-neutral-950 dark:text-white">
+                    <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-3 text-neutral-950 dark:text-white">
                       From Blank Page to Hired in 3 Steps
                     </h2>
                   </div>
 
                   <div className="relative grid md:grid-cols-3 gap-8">
                     {/* Connecting Progress Line (Desktop) */}
-                    <div className="hidden md:block absolute top-12 left-[16.66%] right-[16.66%] h-0.5 bg-neutral-200 dark:bg-neutral-800 overflow-hidden rounded-full">
+                    <div className="hidden md:block absolute top-12 left-[16.66%] right-[16.66%] h-0.5 bg-neutral-200 dark:bg-white/10 overflow-hidden rounded-full">
                       <motion.div
                         className="h-full bg-gradient-to-r from-orange-600 via-amber-400 to-orange-500 shadow-[0_0_12px_rgba(249,115,22,0.85)]"
                         animate={{
@@ -228,12 +232,12 @@ export default function LandingPage({
                           initial={{ opacity: 0, y: 16 }}
                           animate={{ opacity: 1, y: isCurrent ? -4 : 0 }}
                           transition={{ duration: 0.35, delay: idx * 0.06 }}
-                          className={`relative flex flex-col items-center text-center p-6 rounded-2xl transition-all duration-500 border ${
+                          className={`nouva-card relative flex flex-col items-center text-center p-6 rounded-2xl transition-all duration-500 ${
                             isCurrent
-                              ? 'bg-white dark:bg-[#1a120e] border-orange-500/80 shadow-xl shadow-orange-500/15'
+                              ? 'nouva-specular !border-orange-500/70 shadow-xl shadow-orange-500/15'
                               : isReached
-                              ? 'bg-neutral-50 dark:bg-neutral-900 border-orange-500/30'
-                              : 'bg-neutral-50 dark:bg-neutral-900 border-neutral-200/80 dark:border-neutral-800'
+                              ? '!border-orange-500/30'
+                              : ''
                           }`}
                         >
                           <div
@@ -242,7 +246,7 @@ export default function LandingPage({
                                 ? 'bg-gradient-to-br from-orange-500 to-amber-500 text-white scale-110 ring-4 ring-orange-500/25 shadow-xl shadow-orange-500/40'
                                 : isReached
                                 ? 'bg-gradient-to-br from-orange-600 to-orange-500 text-white shadow-lg shadow-orange-500/25'
-                                : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300'
+                                : 'bg-neutral-200 dark:bg-white/10 text-neutral-600 dark:text-neutral-300'
                             }`}
                           >
                             {step.num}
@@ -263,9 +267,75 @@ export default function LandingPage({
                       );
                     })}
                   </div>
+                </div>
+              </section>
 
-                  <div className="mt-10 text-center">
+              {/* Bento Product Capabilities */}
+              <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+                <div className="text-center max-w-2xl mx-auto mb-12">
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-white/[0.04] border border-orange-200/70 dark:border-white/[0.08]">
+                    Built for Precision
+                  </span>
+                  <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-3 text-neutral-950 dark:text-white">
+                    Everything You Need to Stand Out
+                  </h2>
+                  <p className="mt-3 text-neutral-600 dark:text-neutral-400 text-sm sm:text-base">
+                    Engineered with live A4 vector rendering, cloud sync, and instant template switching.
+                  </p>
+                </div>
 
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {FEATURES.map((feat, idx) => {
+                    const Icon = feat.icon;
+                    return (
+                      <motion.div
+                        key={feat.title}
+                        initial={{ opacity: 0, y: 16 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{ duration: 0.4, delay: idx * 0.05 }}
+                        className="nouva-card nouva-specular p-6 rounded-2xl hover:-translate-y-1 hover:!border-orange-500/45 transition-all"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-500/10 border border-orange-200/70 dark:border-orange-500/25 text-orange-600 dark:text-orange-400 flex items-center justify-center mb-4">
+                          <Icon className="w-5 h-5" />
+                        </div>
+                        <h3 className="font-display font-bold text-base text-neutral-900 dark:text-white">
+                          {feat.title}
+                        </h3>
+                        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                          {feat.description}
+                        </p>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+
+                {/* Cinematic Bottom CTA Banner */}
+                <div className="nouva-card nouva-specular mt-14 rounded-3xl p-8 sm:p-12 text-center overflow-hidden relative">
+                  <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 rounded-full bg-orange-500/20 blur-3xl" />
+                  <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-neutral-950 dark:text-white relative z-10">
+                    Ready to Build Your Next Resume?
+                  </h3>
+                  <p className="mt-2.5 text-sm sm:text-base text-neutral-600 dark:text-neutral-400 max-w-xl mx-auto relative z-10">
+                    Start with sample data or pick any template — export crisp vector PDFs &amp; DOCX in seconds.
+                  </p>
+                  <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 relative z-10">
+                    <button
+                      type="button"
+                      onClick={onStartBuilder}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 shadow-lg shadow-orange-600/30 cursor-pointer"
+                    >
+                      <span>Start Building Free</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onTrySample}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-sm font-semibold text-neutral-800 dark:text-neutral-100 bg-white/80 dark:bg-white/[0.05] border border-neutral-200 dark:border-white/[0.12] hover:border-orange-500/50 cursor-pointer"
+                    >
+                      <Wand2 className="w-4 h-4 text-orange-500" />
+                      <span>Try Sample Resume</span>
+                    </button>
                   </div>
                 </div>
               </section>
@@ -418,9 +488,9 @@ export default function LandingPage({
                       initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.35, delay: idx * 0.05 }}
-                      className="p-6 rounded-2xl bg-white dark:bg-[#1e1714]/80 dark:backdrop-blur-md border border-neutral-200/80 dark:border-orange-950/50 hover:border-orange-300 dark:hover:border-orange-700/70 transition-colors"
+                      className="nouva-card nouva-specular p-6 rounded-2xl hover:!border-orange-500/45 transition-all"
                     >
-                      <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-950/70 text-orange-600 dark:text-orange-400 flex items-center justify-center mb-4">
+                      <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-500/10 border border-orange-200/70 dark:border-orange-500/25 text-orange-600 dark:text-orange-400 flex items-center justify-center mb-4">
                         <Icon className="w-5 h-5" />
                       </div>
                       <h3 className="font-display font-bold text-base text-neutral-900 dark:text-white">
@@ -472,7 +542,7 @@ export default function LandingPage({
                     initial={{ opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.35, delay: idx * 0.06 }}
-                    className="p-6 rounded-2xl bg-white dark:bg-[#1e1714]/85 border border-neutral-200/80 dark:border-orange-950/60"
+                    className="nouva-card nouva-specular p-6 rounded-2xl"
                   >
                     <div className="flex items-center gap-2.5 mb-2">
                       <span className="w-6 h-6 rounded-full bg-orange-600 text-white text-xs font-bold flex items-center justify-center">
@@ -516,7 +586,7 @@ export default function LandingPage({
                   return (
                     <div
                       key={item.q}
-                      className="rounded-2xl bg-white dark:bg-[#1e1714]/85 border border-neutral-200/90 dark:border-orange-950/60 overflow-hidden"
+                      className="nouva-card rounded-2xl overflow-hidden"
                     >
                       <button
                         type="button"
@@ -554,8 +624,8 @@ export default function LandingPage({
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-neutral-200 dark:border-orange-950/50 py-12 px-4 sm:px-6 lg:px-8 bg-white/70 dark:bg-black/40">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-neutral-200/70 dark:border-orange-950/40">
+      <footer className="border-t border-neutral-200 dark:border-white/[0.08] py-12 px-4 sm:px-6 lg:px-8 bg-white/70 dark:bg-[#070709]/85 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-neutral-200/70 dark:border-white/[0.07]">
           {/* Brand Column with Larger Icon */}
           <div className="md:col-span-5 flex flex-col items-start gap-3">
             <button
