@@ -49,6 +49,15 @@
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* Warm Peach & Cream Studio Gradient (Light Theme) */
+.bg-ember-surface {
+  background-color: #fde4c8;
+  background-image:
+    radial-gradient(62% 50% at 50% 42%, rgba(255, 248, 240, 0.92) 0%, rgba(255, 244, 232, 0.5) 48%, rgba(246, 186, 126, 0.25) 100%),
+    linear-gradient(180deg, #f6be84 0%, #fbd3a8 36%, #fde7cf 68%, #ffffff 78%, #ffffff 86%, #fce3cb 100%);
+  background-attachment: fixed;
+}
+
 /* Sunset Projector Lamp Theme (Dark Theme): Softly Blurred Midnight Plum, Crimson Rose & Golden-Amber Glow */
 .dark .bg-ember-surface {
   background-color: #050108;
@@ -257,6 +266,11 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 
   .no-print {
     display: none !important;
+  }
+
+  .bg-ember-surface {
+    background: #ffffff !important;
+    background-image: none !important;
   }
 
   .print-only-container {
