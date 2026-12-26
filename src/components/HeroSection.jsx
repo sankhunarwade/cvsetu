@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 import { ArrowRight, CheckCircle2, Layers, ShieldCheck, Sparkles } from 'lucide-react';
 
 const HERO_SLIDES = [
@@ -41,8 +48,19 @@ const TICKER_ITEMS = [
 ];
 
 export default function HeroSection({ onStartFree, onExploreTemplates, templateCount = 58 }) {
+  const sectionRef = useRef(null);
   const cardRef = useRef(null);
   const [activeSlide, setActiveSlide] = useState(0);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const smoothScroll = useSpring(scrollYProgress, { stiffness: 120, damping: 24, mass: 0.4 });
+  const copyY = useTransform(smoothScroll, [0, 1], [0, -48]);
+  const copyOpacity = useTransform(smoothScroll, [0, 0.75], [1, 0.25]);
+  const stageScale = useTransform(smoothScroll, [0, 0.5, 1], [1, 1.02, 0.94]);
+  const stageY = useTransform(smoothScroll, [0, 1], [0, 36]);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -87,7 +105,11 @@ export default function HeroSection({ onStartFree, onExploreTemplates, templateC
   const currentSlide = HERO_SLIDES[activeSlide];
 
   return (
-    <section id="top" className="relative overflow-hidden pt-12 pb-14 sm:pt-16 sm:pb-20 lg:pt-24 lg:pb-24">
+    <section
+      ref={sectionRef}
+      id="top"
+      className="relative overflow-hidden pt-12 pb-14 sm:pt-16 sm:pb-20 lg:pt-24 lg:pb-24"
+    >
       {/* Cinematic Dusk Ambient Glows */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden -z-10">
         <motion.div
@@ -108,6 +130,7 @@ export default function HeroSection({ onStartFree, onExploreTemplates, templateC
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Centered Cinematic Hero Copy */}
         <motion.div
+          style={{ y: copyY, opacity: copyOpacity }}
           variants={containerVariants}
           initial="hidden"
           animate="visible"
@@ -185,6 +208,7 @@ export default function HeroSection({ onStartFree, onExploreTemplates, templateC
 
         {/* Elevated Nouva-Style Product Showcase Stage */}
         <motion.div
+          style={{ scale: stageScale, y: stageY }}
           initial={{ opacity: 0, y: 28, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1], delay: 0.18 }}

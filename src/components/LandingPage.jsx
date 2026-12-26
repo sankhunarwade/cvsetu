@@ -202,14 +202,20 @@ export default function LandingPage({
               {/* 3-Step How It Works */}
               <section className="py-16 sm:py-20 bg-white/60 dark:bg-white/[0.015] border-y border-neutral-200/70 dark:border-white/[0.07]">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                  <div className="text-center max-w-xl mx-auto mb-12">
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.3 }}
+                    transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                    className="text-center max-w-xl mx-auto mb-12"
+                  >
                     <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-white/[0.04] border border-orange-200/70 dark:border-white/[0.08]">
                       Simple Workflow
                     </span>
                     <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mt-3 text-neutral-950 dark:text-white">
                       From Blank Page to Hired in 3 Steps
                     </h2>
-                  </div>
+                  </motion.div>
 
                   <div className="relative grid md:grid-cols-3 gap-8">
                     {/* Connecting Progress Line (Desktop) */}
@@ -229,9 +235,10 @@ export default function LandingPage({
                       return (
                         <motion.div
                           key={step.num}
-                          initial={{ opacity: 0, y: 16 }}
-                          animate={{ opacity: 1, y: isCurrent ? -4 : 0 }}
-                          transition={{ duration: 0.35, delay: idx * 0.06 }}
+                          initial={{ opacity: 0, y: 24, scale: 0.97 }}
+                          whileInView={{ opacity: 1, y: isCurrent ? -4 : 0, scale: 1 }}
+                          viewport={{ once: true, amount: 0.2 }}
+                          transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
                           className={`nouva-card relative flex flex-col items-center text-center p-6 rounded-2xl transition-all duration-500 ${
                             isCurrent
                               ? 'nouva-specular !border-orange-500/70 shadow-xl shadow-orange-500/15'
@@ -272,7 +279,13 @@ export default function LandingPage({
 
               {/* Bento Product Capabilities */}
               <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-                <div className="text-center max-w-2xl mx-auto mb-12">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="text-center max-w-2xl mx-auto mb-12"
+                >
                   <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-white/[0.04] border border-orange-200/70 dark:border-white/[0.08]">
                     Built for Precision
                   </span>
@@ -282,7 +295,7 @@ export default function LandingPage({
                   <p className="mt-3 text-neutral-600 dark:text-neutral-400 text-sm sm:text-base">
                     Engineered with live A4 vector rendering, cloud sync, and instant template switching.
                   </p>
-                </div>
+                </motion.div>
 
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {FEATURES.map((feat, idx) => {
@@ -311,7 +324,13 @@ export default function LandingPage({
                 </div>
 
                 {/* Cinematic Bottom CTA Banner */}
-                <div className="nouva-card nouva-specular mt-14 rounded-3xl p-8 sm:p-12 text-center overflow-hidden relative">
+                <motion.div
+                  initial={{ opacity: 0, y: 26, scale: 0.98 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                  className="nouva-card nouva-specular mt-14 rounded-3xl p-8 sm:p-12 text-center overflow-hidden relative"
+                >
                   <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-48 rounded-full bg-orange-500/20 blur-3xl" />
                   <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-neutral-950 dark:text-white relative z-10">
                     Ready to Build Your Next Resume?
@@ -337,7 +356,7 @@ export default function LandingPage({
                       <span>Try Sample Resume</span>
                     </button>
                   </div>
-                </div>
+                </motion.div>
               </section>
             </motion.div>
           )}
