@@ -62,16 +62,6 @@ export default function LandingPage({
   onNotify,
 }) {
   const navigate = useNavigate();
-  const featuresSectionRef = useRef(null);
-  const { scrollYProgress: pageScrollProgress } = useScroll();
-  const smoothPageScroll = useSpring(pageScrollProgress, { stiffness: 90, damping: 24, mass: 0.3 });
-  const { scrollYProgress: featuresScroll } = useScroll({
-    target: featuresSectionRef,
-    offset: ['start end', 'end start'],
-  });
-  const smoothFeaturesScroll = useSpring(featuresScroll, { stiffness: 70, damping: 22, mass: 0.5 });
-  const badgeLeftX = useTransform(smoothFeaturesScroll, [0, 1], [-30, 45]);
-  const badgeRightX = useTransform(smoothFeaturesScroll, [0, 1], [30, -45]);
   const { templates, faqs: liveFaqs, tips: liveTips } = useCatalog();
   const activePage = initialPage; // 'home' | 'templates' | 'features' | 'guide' | 'faq'
   const [pageRefreshKey, setPageRefreshKey] = useState(0);
@@ -80,6 +70,26 @@ export default function LandingPage({
   const [openFaq, setOpenFaq] = useState(0);
   const [policyModal, setPolicyModal] = useState(null);
   const [activeStep, setActiveStep] = useState(0);
+
+  const workflowSectionRef = useRef(null);
+  const featuresSectionRef = useRef(null);
+
+  const { scrollYProgress: workflowScrollProgress } = useScroll({
+    target: workflowSectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothWorkflowScroll = useSpring(workflowScrollProgress, { stiffness: 70, damping: 22, mass: 0.6 });
+  const workflowOpacity = useTransform(smoothWorkflowScroll, [0.65, 0.98], [1, 0]);
+  const workflowScale = useTransform(smoothWorkflowScroll, [0.65, 0.98], [1, 0.93]);
+  const workflowY = useTransform(smoothWorkflowScroll, [0.65, 0.98], [0, -32]);
+
+  const { scrollYProgress: featuresScrollProgress } = useScroll({
+    target: featuresSectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothFeaturesScroll = useSpring(featuresScrollProgress, { stiffness: 70, damping: 22, mass: 0.6 });
+  const featuresExitOpacity = useTransform(smoothFeaturesScroll, [0.7, 1], [1, 0]);
+  const featuresExitScale = useTransform(smoothFeaturesScroll, [0.7, 1], [1, 0.94]);
 
   const TEMPLATE_CATEGORIES = [
     { id: 'all', label: `All (${templates.length})` },
@@ -203,11 +213,6 @@ export default function LandingPage({
 
   return (
     <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 transition-colors">
-      {/* Scroll-linked Top Progress Line */}
-      <motion.div
-        style={{ scaleX: smoothPageScroll }}
-        className="no-print fixed top-0 left-0 right-0 h-[2.5px] z-50 bg-gradient-to-r from-orange-600 via-amber-400 to-orange-500 origin-left pointer-events-none"
-      />
       <Navbar
         theme={theme}
         activeTab={activePage}
@@ -230,14 +235,14 @@ export default function LandingPage({
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.22 }}
             >
-              <HeroSection
-                onStartFree={onStartBuilder}
-                onExploreTemplates={() => navigateToPage('templates')}
-                templateCount={templates.length}
-              />
+              <HeroSection onStartFree={onStartBuilder} />
 
               {/* 3-Step How It Works */}
-              <section className="py-16 sm:py-20 bg-white/60 dark:bg-white/[0.015] border-y border-neutral-200/70 dark:border-white/[0.07]">
+              <motion.section
+                ref={workflowSectionRef}
+                style={{ opacity: workflowOpacity, scale: workflowScale, y: workflowY }}
+                className="py-16 sm:py-20 bg-white/60 dark:bg-white/[0.015] border-y border-neutral-200/70 dark:border-white/[0.07]"
+              >
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                   <motion.div
                     initial={{ opacity: 0, y: 24 }}
@@ -312,30 +317,14 @@ export default function LandingPage({
                     })}
                   </div>
                 </div>
-              </section>
+              </motion.section>
 
               {/* Bento Product Capabilities */}
-              <section
+              <motion.section
                 ref={featuresSectionRef}
-                className="relative py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
+                style={{ opacity: featuresExitOpacity, scale: featuresExitScale }}
+                className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
               >
-                {/* Scroll-Movable Informative Floating Badges */}
-                <div className="hidden lg:flex items-center justify-between pointer-events-none mb-4">
-                  <motion.div
-                    style={{ x: badgeLeftX }}
-                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full nouva-card text-xs font-semibold text-neutral-700 dark:text-neutral-200 shadow-lg"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                    <span>Live A4 Vector Rendering</span>
-                  </motion.div>
-                  <motion.div
-                    style={{ x: badgeRightX }}
-                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full nouva-card text-xs font-semibold text-neutral-700 dark:text-neutral-200 shadow-lg"
-                  >
-                    <span className="w-2 h-2 rounded-full bg-orange-500" />
-                    <span>Zero Watermark PDF &amp; DOCX</span>
-                  </motion.div>
-                </div>
                 <motion.div
                   initial={{ opacity: 0, y: 24 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -414,7 +403,7 @@ export default function LandingPage({
                     </button>
                   </div>
                 </motion.div>
-              </section>
+              </motion.section>
             </motion.div>
           )}
 
