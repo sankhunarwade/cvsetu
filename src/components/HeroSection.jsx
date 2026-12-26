@@ -140,9 +140,9 @@ export default function HeroSection({ onStartFree }) {
         >
           <motion.div
             variants={itemVariants}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-50/90 dark:bg-black/45 border border-orange-200/80 dark:border-white/20 backdrop-blur-md text-orange-700 dark:text-amber-200 text-xs font-semibold mb-6 shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-50/90 dark:bg-white/[0.05] border border-orange-200/80 dark:border-white/[0.12] backdrop-blur-md text-orange-700 dark:text-orange-300 text-xs font-semibold mb-6 shadow-sm"
           >
-            <Sparkles className="w-3.5 h-3.5 text-orange-500 dark:text-amber-300" />
+            <Sparkles className="w-3.5 h-3.5 text-orange-500" />
             <span>Your bridge to the next role • ATS Vector PDF &amp; DOCX</span>
           </motion.div>
 
@@ -151,7 +151,7 @@ export default function HeroSection({ onStartFree }) {
             className="font-display text-4xl sm:text-6xl lg:text-[4.1rem] font-extrabold tracking-tight text-neutral-950 dark:text-white leading-[1.06]"
           >
             Craft an{' '}
-            <span className="bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500 dark:from-amber-200 dark:via-white dark:to-amber-300 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-orange-500 via-amber-400 to-orange-500 dark:from-amber-200 dark:via-orange-400 dark:to-rose-400 bg-clip-text text-transparent">
               ATS-Ready
             </span>{' '}
             Resume in Minutes.
@@ -159,7 +159,7 @@ export default function HeroSection({ onStartFree }) {
 
           <motion.p
             variants={itemVariants}
-            className="mt-5 text-base sm:text-lg text-neutral-600 dark:text-white/85 max-w-2xl mx-auto leading-relaxed"
+            className="mt-5 text-base sm:text-lg text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto leading-relaxed"
           >
             Preview ATS-friendly &amp; visual designer templates freely. Sign in with Email or Google to edit, sync to My Cloud Resumes, and export crisp vector PDFs &amp; editable Word (.docx) files.
           </motion.p>
@@ -180,7 +180,7 @@ export default function HeroSection({ onStartFree }) {
 
           <motion.div
             variants={itemVariants}
-            className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-neutral-500 dark:text-white/80"
+            className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-medium text-neutral-500 dark:text-neutral-400"
           >
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-500" />
@@ -225,9 +225,7 @@ export default function HeroSection({ onStartFree }) {
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400/70" />
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/70" />
                 </div>
-                <div className="px-3 py-1 rounded-full bg-neutral-100 dark:bg-white/[0.05] border border-neutral-200/70 dark:border-white/[0.08] text-[11px] font-medium text-neutral-500 dark:text-neutral-300 truncate">
-                  cvsetu.app/builder — Live A4 Vector Workspace
-                </div>
+          
                 <div className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   <span>{currentSlide.badge}</span>
