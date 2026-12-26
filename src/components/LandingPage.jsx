@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import Lenis from 'lenis';
 import {
   ArrowRight,
@@ -62,6 +62,16 @@ export default function LandingPage({
   onNotify,
 }) {
   const navigate = useNavigate();
+  const featuresSectionRef = useRef(null);
+  const { scrollYProgress: pageScrollProgress } = useScroll();
+  const smoothPageScroll = useSpring(pageScrollProgress, { stiffness: 90, damping: 24, mass: 0.3 });
+  const { scrollYProgress: featuresScroll } = useScroll({
+    target: featuresSectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothFeaturesScroll = useSpring(featuresScroll, { stiffness: 70, damping: 22, mass: 0.5 });
+  const badgeLeftX = useTransform(smoothFeaturesScroll, [0, 1], [-30, 45]);
+  const badgeRightX = useTransform(smoothFeaturesScroll, [0, 1], [30, -45]);
   const { templates, faqs: liveFaqs, tips: liveTips } = useCatalog();
   const activePage = initialPage; // 'home' | 'templates' | 'features' | 'guide' | 'faq'
   const [pageRefreshKey, setPageRefreshKey] = useState(0);
@@ -193,6 +203,11 @@ export default function LandingPage({
 
   return (
     <div className="min-h-screen w-full overflow-x-clip flex flex-col bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-900 dark:text-neutral-100 transition-colors">
+      {/* Scroll-linked Top Progress Line */}
+      <motion.div
+        style={{ scaleX: smoothPageScroll }}
+        className="no-print fixed top-0 left-0 right-0 h-[2.5px] z-50 bg-gradient-to-r from-orange-600 via-amber-400 to-orange-500 origin-left pointer-events-none"
+      />
       <Navbar
         theme={theme}
         activeTab={activePage}
@@ -300,7 +315,27 @@ export default function LandingPage({
               </section>
 
               {/* Bento Product Capabilities */}
-              <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+              <section
+                ref={featuresSectionRef}
+                className="relative py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto"
+              >
+                {/* Scroll-Movable Informative Floating Badges */}
+                <div className="hidden lg:flex items-center justify-between pointer-events-none mb-4">
+                  <motion.div
+                    style={{ x: badgeLeftX }}
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full nouva-card text-xs font-semibold text-neutral-700 dark:text-neutral-200 shadow-lg"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span>Live A4 Vector Rendering</span>
+                  </motion.div>
+                  <motion.div
+                    style={{ x: badgeRightX }}
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full nouva-card text-xs font-semibold text-neutral-700 dark:text-neutral-200 shadow-lg"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-orange-500" />
+                    <span>Zero Watermark PDF &amp; DOCX</span>
+                  </motion.div>
+                </div>
                 <motion.div
                   initial={{ opacity: 0, y: 24 }}
                   whileInView={{ opacity: 1, y: 0 }}

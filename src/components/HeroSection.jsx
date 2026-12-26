@@ -7,7 +7,7 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Layers, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Cloud, FileText, Layers, ShieldCheck, Sparkles } from 'lucide-react';
 
 const HERO_SLIDES = [
   {
@@ -61,6 +61,21 @@ export default function HeroSection({ onStartFree, onExploreTemplates, templateC
   const copyOpacity = useTransform(smoothScroll, [0, 0.85], [1, 0.35]);
   const stageScale = useTransform(smoothScroll, [0, 0.5, 1], [1, 1.015, 0.96]);
   const stageY = useTransform(smoothScroll, [0, 1], [0, 28]);
+
+  // Movable scroll-linked parallax transforms for floating informative badges
+  const floatTopLeftY = useTransform(smoothScroll, [0, 1], [0, -85]);
+  const floatTopLeftX = useTransform(smoothScroll, [0, 1], [0, -28]);
+  const floatTopLeftRotate = useTransform(smoothScroll, [0, 1], [-2, -7]);
+
+  const floatTopRightY = useTransform(smoothScroll, [0, 1], [0, -110]);
+  const floatTopRightX = useTransform(smoothScroll, [0, 1], [0, 32]);
+  const floatTopRightRotate = useTransform(smoothScroll, [0, 1], [2, 8]);
+
+  const floatBottomLeftY = useTransform(smoothScroll, [0, 1], [0, 65]);
+  const floatBottomLeftX = useTransform(smoothScroll, [0, 1], [0, -22]);
+
+  const floatBottomRightY = useTransform(smoothScroll, [0, 1], [0, 80]);
+  const floatBottomRightX = useTransform(smoothScroll, [0, 1], [0, 26]);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -222,6 +237,87 @@ export default function HeroSection({ onStartFree, onExploreTemplates, templateC
             className="relative"
           >
             <div className="pointer-events-none absolute -inset-4 rounded-[2.2rem] bg-gradient-to-b from-orange-500/20 via-amber-500/10 to-transparent blur-2xl opacity-80" />
+
+            {/* Floating Informative Card 1: ATS Score (Top-Left) */}
+            <motion.div
+              style={{ y: floatTopLeftY, x: floatTopLeftX, rotate: floatTopLeftRotate }}
+              animate={{ y: [0, -8, 0] }}
+              transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+              className="hidden md:flex items-center gap-3 px-4 py-3 rounded-2xl nouva-card nouva-specular shadow-2xl absolute -left-8 lg:-left-14 top-10 z-30 pointer-events-none"
+            >
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <div className="text-[10px] uppercase tracking-wider font-bold text-neutral-400">
+                  ATS Compatibility
+                </div>
+                <div className="text-xs font-extrabold text-neutral-900 dark:text-white flex items-center gap-1.5">
+                  <span>98% Parser Match</span>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Floating Informative Card 2: Vector Export (Top-Right) */}
+            <motion.div
+              style={{ y: floatTopRightY, x: floatTopRightX, rotate: floatTopRightRotate }}
+              animate={{ y: [0, 9, 0] }}
+              transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+              className="hidden md:flex items-center gap-3 px-4 py-3 rounded-2xl nouva-card nouva-specular shadow-2xl absolute -right-8 lg:-right-14 top-20 z-30 pointer-events-none"
+            >
+              <div className="w-9 h-9 rounded-xl bg-orange-500/15 border border-orange-500/30 text-orange-400 flex items-center justify-center shrink-0">
+                <FileText className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <div className="text-[10px] uppercase tracking-wider font-bold text-neutral-400">
+                  Instant Export
+                </div>
+                <div className="text-xs font-extrabold text-neutral-900 dark:text-white">
+                  Vector PDF &amp; Word (.docx)
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Floating Informative Card 3: Curated Templates (Bottom-Left) */}
+            <motion.div
+              style={{ y: floatBottomLeftY, x: floatBottomLeftX }}
+              animate={{ y: [0, 7, 0] }}
+              transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
+              className="hidden md:flex items-center gap-3 px-4 py-3 rounded-2xl nouva-card nouva-specular shadow-2xl absolute -left-6 lg:-left-12 bottom-12 z-30 pointer-events-none"
+            >
+              <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0">
+                <Layers className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <div className="text-[10px] uppercase tracking-wider font-bold text-neutral-400">
+                  Template Library
+                </div>
+                <div className="text-xs font-extrabold text-neutral-900 dark:text-white">
+                  {templateCount > 0 ? `${templateCount}+` : '58+'} Free &amp; PRO Layouts
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Floating Informative Card 4: Cloud Sync (Bottom-Right) */}
+            <motion.div
+              style={{ y: floatBottomRightY, x: floatBottomRightX }}
+              animate={{ y: [0, -7, 0] }}
+              transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut', delay: 1.1 }}
+              className="hidden md:flex items-center gap-3 px-4 py-3 rounded-2xl nouva-card nouva-specular shadow-2xl absolute -right-6 lg:-right-12 bottom-8 z-30 pointer-events-none"
+            >
+              <div className="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0">
+                <Cloud className="w-4 h-4" />
+              </div>
+              <div className="text-left">
+                <div className="text-[10px] uppercase tracking-wider font-bold text-neutral-400">
+                  Cloud Sync
+                </div>
+                <div className="text-xs font-extrabold text-neutral-900 dark:text-white">
+                  Auto-Saved Across Devices
+                </div>
+              </div>
+            </motion.div>
 
             <motion.div
               style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
