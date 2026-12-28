@@ -132,7 +132,11 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
                         : 'border-neutral-200 dark:border-orange-950/50 hover:border-orange-300 dark:hover:border-orange-700 bg-white dark:bg-neutral-950'
                     }`}
                   >
-                    <div className="relative h-44 w-full rounded-lg bg-neutral-100 dark:bg-neutral-900 overflow-hidden border border-neutral-200/80 dark:border-neutral-800">
+                    <div
+                      onContextMenu={(e) => e.preventDefault()}
+                      onDragStart={(e) => e.preventDefault()}
+                      className="cv-resume-protected relative h-44 w-full rounded-lg bg-neutral-100 dark:bg-neutral-900 overflow-hidden border border-neutral-200/80 dark:border-neutral-800"
+                    >
                       <div
                         className="absolute top-2 left-1/2 -translate-x-1/2 origin-top pointer-events-none select-none shadow-sm scale-[0.21]"
                         style={{ width: '210mm', height: '297mm' }}

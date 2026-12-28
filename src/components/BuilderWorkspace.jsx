@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -78,9 +78,12 @@ export default function BuilderWorkspace({
 
   useScrollLock(leaveDialogOpen);
 
-  const activeTemplate =
-    templates.find((t) => t.id === settings.templateId) ||
-    templates[0] || { id: settings.templateId, name: 'Template', isPremium: false };
+  const activeTemplate = useMemo(
+    () =>
+      templates.find((t) => t.id === settings.templateId) ||
+      templates[0] || { id: settings.templateId, name: 'Template', isPremium: false },
+    [templates, settings.templateId]
+  );
   const isLockedPremium = Boolean(activeTemplate?.isPremium && !isTemplateUnlocked(activeTemplate.id));
 
   const handleRequireEditAuth = (mode = 'signin') => {
@@ -105,10 +108,17 @@ export default function BuilderWorkspace({
     const rawPdfName = (resume.personal?.fullName || resume.meta?.title || 'Resume').trim();
     const safePdfName = rawPdfName.replace(/[^a-z0-9]+/gi, '_').replace(/(^_|_$)/g, '') || 'Resume';
     document.title = `${safePdfName}_CVSetu`;
+    document.body.classList.add('cv-allow-print');
+    const cleanupPrint = () => {
+      document.body.classList.remove('cv-allow-print');
+      document.title = prevTitle;
+      window.removeEventListener('afterprint', cleanupPrint);
+    };
+    window.addEventListener('afterprint', cleanupPrint);
     onNotify('Opening print dialog — choose "Save as PDF" (A4, Margins: None)');
     setTimeout(() => {
       window.print();
-      document.title = prevTitle;
+      setTimeout(cleanupPrint, 1000);
     }, 120);
   };
 
@@ -725,16 +735,29 @@ export default function BuilderWorkspace({
 
       {/* Dedicated Print-Only Container for Exact A4 Vector PDF & JPG Export */}
       <div ref={printContainerRef} className="hidden print-only-container">
-        <ResumeRenderer
-          templateId={settings.templateId}
-          resume={resume}
-          accentColor={settings.accentColor}
-          fontFamily={settings.fontFamily}
-          spacing={settings.spacing}
-          pageMode={settings.pageMode || 'auto'}
-          manualBreakBefore={settings.manualBreakBefore || ''}
-          showPageFooter={Boolean(settings.showPageFooter)}
-        />
+        {user && !isLockedPremium ? (
+          <ResumeRenderer
+            templateId={settings.templateId}
+            resume={resume}
+            accentColor={settings.accentColor}
+            fontFamily={settings.fontFamily}
+            spacing={settings.spacing}
+            pageMode={settings.pageMode || 'auto'}
+            manualBreakBefore={settings.manualBreakBefore || ''}
+            showPageFooter={Boolean(settings.showPageFooter)}
+          />
+        ) : (
+          <div className="p-16 text-center font-sans text-neutral-900">
+            <h2 className="text-xl font-bold mb-2">
+              {!user ? 'Sign In Required to Print' : `${activeTemplate.name} is a Locked PRO Template`}
+            </h2>
+            <p className="text-sm text-neutral-600">
+              {!user
+                ? 'Please sign in to CVSetu to print or export your resume.'
+                : `Unlock this PRO template for ₹${activeTemplate.price || 30} in CVSetu to print or export PDF, DOCX, and JPG.`}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

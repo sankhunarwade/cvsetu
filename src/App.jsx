@@ -117,6 +117,104 @@ function CVSetuApp() {
     toastTimer.current = setTimeout(() => setToast(null), 3500);
   }, []);
 
+  // Global anti-screenshot & anti-direct-print protection for all resume previews (free & paid)
+  useEffect(() => {
+    let shieldTimer = null;
+
+    const triggerCaptureShield = (message) => {
+      document.documentElement.classList.add('cv-capture-shield');
+      if (shieldTimer) clearTimeout(shieldTimer);
+      shieldTimer = setTimeout(() => {
+        if (document.hasFocus() && !document.hidden) {
+          document.documentElement.classList.remove('cv-capture-shield');
+        }
+      }, 2000);
+      if (message) {
+        notify(message, 'info');
+      }
+    };
+
+    const handleKeyDown = (e) => {
+      const key = e.key?.toLowerCase();
+      const isPrintShortcut = (e.ctrlKey || e.metaKey) && key === 'p';
+      const isPrintScreen = e.key === 'PrintScreen' || e.code === 'PrintScreen';
+      const isMetaOrWinKey = e.key === 'Meta' || e.key === 'OS' || e.metaKey;
+      const isScreenshotShortcut =
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && key === 's') ||
+        (e.metaKey && e.shiftKey && ['3', '4', '5'].includes(key));
+
+      if (isPrintShortcut) {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerCaptureShield('Direct Ctrl+P printing is disabled — use the Download button for unlocked resumes.');
+        return;
+      }
+
+      if (isPrintScreen || isScreenshotShortcut) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isPrintScreen && navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText('').catch(() => {});
+        }
+        triggerCaptureShield('Screenshots of resume previews are restricted.');
+        return;
+      }
+
+      if (isMetaOrWinKey) {
+        document.documentElement.classList.add('cv-capture-shield');
+        if (shieldTimer) clearTimeout(shieldTimer);
+        shieldTimer = setTimeout(() => {
+          if (document.hasFocus() && !document.hidden) {
+            document.documentElement.classList.remove('cv-capture-shield');
+          }
+        }, 1500);
+      }
+    };
+
+    const handleKeyUp = (e) => {
+      if (e.key === 'PrintScreen' || e.code === 'PrintScreen') {
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText('').catch(() => {});
+        }
+        triggerCaptureShield('Screenshots of resume previews are restricted.');
+      }
+    };
+
+    const handleBlur = () => {
+      document.documentElement.classList.add('cv-capture-shield');
+    };
+
+    const handleFocus = () => {
+      if (!document.hidden) {
+        document.documentElement.classList.remove('cv-capture-shield');
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        document.documentElement.classList.add('cv-capture-shield');
+      } else if (document.hasFocus()) {
+        document.documentElement.classList.remove('cv-capture-shield');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, { capture: true });
+    window.addEventListener('keyup', handleKeyUp, { capture: true });
+    window.addEventListener('blur', handleBlur);
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      if (shieldTimer) clearTimeout(shieldTimer);
+      window.removeEventListener('keydown', handleKeyDown, { capture: true });
+      window.removeEventListener('keyup', handleKeyUp, { capture: true });
+      window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      document.documentElement.classList.remove('cv-capture-shield');
+    };
+  }, [notify]);
+
   const handleAuthSuccess = async (authedUser) => {
     const action = authModal.pendingAction;
     setAuthModal({ open: false, reason: '', pendingAction: null, mode: 'signin' });

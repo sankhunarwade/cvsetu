@@ -292,7 +292,9 @@ export default function PreviewPanel({
               }}
             >
               <div
-                className="origin-top-left shadow-2xl shadow-slate-950/20 dark:shadow-black/60 rounded-sm overflow-hidden bg-white relative"
+                onContextMenu={(e) => e.preventDefault()}
+                onDragStart={(e) => e.preventDefault()}
+                className="cv-resume-protected origin-top-left shadow-2xl shadow-slate-950/20 dark:shadow-black/60 rounded-sm overflow-hidden bg-white relative"
                 style={{
                   transform: `scale(${scale})`,
                   width: '210mm',
