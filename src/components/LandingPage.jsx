@@ -16,6 +16,7 @@ import {
 import Navbar from './Navbar';
 import HeroSection from './HeroSection';
 import InfoModal from './InfoModal';
+import RingLoader from './RingLoader';
 import ResumeRenderer from '../templates/ResumeRenderer';
 import { SAMPLE_RESUME } from '../data/resumeData';
 import { useCatalog } from '../context/useCatalog';
@@ -60,7 +61,7 @@ export default function LandingPage({
   onNotify,
 }) {
   const navigate = useNavigate();
-  const { templates, faqs: liveFaqs, tips: liveTips } = useCatalog();
+  const { templates, faqs: liveFaqs, tips: liveTips, loading: catalogLoading } = useCatalog();
   const activePage = initialPage; // 'home' | 'templates' | 'features' | 'guide' | 'faq'
   const [pageRefreshKey, setPageRefreshKey] = useState(0);
   const [activeCategory, setActiveCategory] = useState('all');
@@ -434,6 +435,11 @@ export default function LandingPage({
               </div>
 
               {/* Template Cards Grid (Compact 4-col on xl, smooth crossfade without layout FLIP flicker) */}
+              {catalogLoading && templates.length === 0 ? (
+                <div className="py-20 flex items-center justify-center">
+                  <RingLoader size="lg" label="Loading templates..." />
+                </div>
+              ) : (
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeCategory}
@@ -496,6 +502,7 @@ export default function LandingPage({
                   ))}
                 </motion.div>
               </AnimatePresence>
+              )}
             </motion.section>
           )}
 
@@ -567,6 +574,11 @@ export default function LandingPage({
                 </h1>
               </div>
 
+              {catalogLoading && liveTips.length === 0 ? (
+                <div className="py-16 flex items-center justify-center">
+                  <RingLoader size="lg" label="Loading resume guide..." />
+                </div>
+              ) : (
               <div className="grid sm:grid-cols-2 gap-6">
                 {liveTips.map((tip, idx) => (
                   <motion.div
@@ -590,6 +602,7 @@ export default function LandingPage({
                   </motion.div>
                 ))}
               </div>
+              )}
             </motion.section>
           )}
 
@@ -612,6 +625,11 @@ export default function LandingPage({
                 </h1>
               </div>
 
+              {catalogLoading && liveFaqs.length === 0 ? (
+                <div className="py-16 flex items-center justify-center">
+                  <RingLoader size="lg" label="Loading FAQs..." />
+                </div>
+              ) : (
               <div className="space-y-3">
                 {liveFaqs.map((item, idx) => {
                   const isOpen = openFaq === idx;
@@ -650,6 +668,7 @@ export default function LandingPage({
                   );
                 })}
               </div>
+              )}
             </motion.section>
           )}
         </AnimatePresence>

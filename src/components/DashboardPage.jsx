@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import UserMenu from './UserMenu';
-import UiverseLoader from './UiverseLoader';
+import RingLoader from './RingLoader';
 import {
   deleteCloudResume,
   duplicateCloudResume,
@@ -205,8 +205,8 @@ export default function DashboardPage({
         </div>
 
         {loading ? (
-          <div className="py-20 flex items-center justify-center">
-            <UiverseLoader label="Loading your cloud resumes..." />
+          <div className="py-24 flex items-center justify-center">
+            <RingLoader size="lg" label="Loading your resumes..." />
           </div>
         ) : resumes.length === 0 ? (
           <div className="rounded-3xl bg-white dark:bg-[#111113] border border-neutral-200 dark:border-neutral-800 p-12 text-center max-w-lg mx-auto">

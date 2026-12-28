@@ -1,6 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import UiverseLoader from './UiverseLoader';
+import RingLoader from './RingLoader';
 
 /**
  * Route guard that restricts access to authenticated users.
@@ -12,7 +12,11 @@ export default function ProtectedRoute({ children, reason = 'Sign in to access t
   const location = useLocation();
 
   if (authLoading) {
-    return <UiverseLoader fullscreen label="Verifying session..." />;
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center bg-neutral-50 dark:bg-transparent bg-ember-surface text-neutral-700 dark:text-neutral-200">
+        <RingLoader size="lg" label="Verifying session..." />
+      </div>
+    );
   }
 
   if (!user) {
