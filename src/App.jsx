@@ -432,10 +432,6 @@ function CVSetuApp() {
 }
 
 export default function App() {
-  if (catalogLoading) {
-    return <UiverseLoader fullscreen label="Loading CVSetu..." />;
-  }
-
   return (
     <AuthProvider>
       <CatalogProvider>
