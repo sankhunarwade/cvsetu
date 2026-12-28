@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   Check,
-  Copy,
   Download,
   Edit3,
   FileText,
@@ -20,7 +19,6 @@ import UserMenu from './UserMenu';
 import RingLoader from './RingLoader';
 import {
   deleteCloudResume,
-  duplicateCloudResume,
   listCloudResumes,
   renameCloudResume,
 } from '../utils/cloudResumes';
@@ -66,16 +64,6 @@ export default function DashboardPage({
       active = false;
     };
   }, [user, onNotify]);
-
-  const handleDuplicate = async (row) => {
-    try {
-      const copy = await duplicateCloudResume(user.id, row);
-      setResumes((prev) => [copy, ...prev]);
-      onNotify('Resume duplicated!');
-    } catch (err) {
-      onNotify(err.message || 'Failed to duplicate resume', 'info');
-    }
-  };
 
   const handleSaveRename = async (row) => {
     const trimmed = renameValue.trim();
@@ -345,14 +333,6 @@ export default function DashboardPage({
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicate(row)}
-                        className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
-                        title="Duplicate"
-                      >
-                        <Copy className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
