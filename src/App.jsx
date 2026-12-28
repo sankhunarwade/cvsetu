@@ -35,11 +35,17 @@ import { exportResumeDOCX } from './utils/docxExport';
 
 function CVSetuApp() {
   const { user, profileModalOpen, closeProfileModal } = useAuth();
-  const { loading: catalogLoading } = useCatalog();
+  const {
+    loading: catalogLoading,
+    screenshotRestrictionEnabled,
+    printRestrictionEnabled,
+  } = useCatalog();
   const navigate = useNavigate();
   const location = useLocation();
   const [minBootDone, setMinBootDone] = useState(false);
   const [bootTimedOut, setBootTimedOut] = useState(false);
+  const isAdminRoute = location.pathname.startsWith('/sanketadmin');
+  const isBuilderRoute = location.pathname.startsWith('/builder');
   const bootLoading = !bootTimedOut && (!minBootDone || catalogLoading);
   const [theme, setTheme] = useState(() => loadThemeFromStorage());
   const [resume, setResume] = useState(() => loadResumeFromStorage() || structuredClone(SAMPLE_RESUME));
@@ -117,18 +123,34 @@ function CVSetuApp() {
     toastTimer.current = setTimeout(() => setToast(null), 3500);
   }, []);
 
-  // Global anti-screenshot & anti-direct-print protection for all resume previews (free & paid)
+  // Anti-screenshot & anti-direct-print protection ONLY while editing a resume on /builder (controlled by Admin)
   useEffect(() => {
+    const ssEnabled = isBuilderRoute && Boolean(screenshotRestrictionEnabled);
+    const printEnabled = isBuilderRoute && Boolean(printRestrictionEnabled);
+
+    document.documentElement.classList.toggle('cv-ss-restricted', ssEnabled);
+    document.documentElement.classList.toggle('cv-print-restricted', printEnabled);
+
+    if (!ssEnabled) {
+      document.documentElement.classList.remove('cv-capture-shield');
+    }
+
+    if (!ssEnabled && !printEnabled) {
+      return undefined;
+    }
+
     let shieldTimer = null;
 
     const triggerCaptureShield = (message) => {
-      document.documentElement.classList.add('cv-capture-shield');
-      if (shieldTimer) clearTimeout(shieldTimer);
-      shieldTimer = setTimeout(() => {
-        if (document.hasFocus() && !document.hidden) {
-          document.documentElement.classList.remove('cv-capture-shield');
-        }
-      }, 2000);
+      if (ssEnabled) {
+        document.documentElement.classList.add('cv-capture-shield');
+        if (shieldTimer) clearTimeout(shieldTimer);
+        shieldTimer = setTimeout(() => {
+          if (document.hasFocus() && !document.hidden) {
+            document.documentElement.classList.remove('cv-capture-shield');
+          }
+        }, 2000);
+      }
       if (message) {
         notify(message, 'info');
       }
@@ -143,14 +165,14 @@ function CVSetuApp() {
         ((e.ctrlKey || e.metaKey) && e.shiftKey && key === 's') ||
         (e.metaKey && e.shiftKey && ['3', '4', '5'].includes(key));
 
-      if (isPrintShortcut) {
+      if (printEnabled && isPrintShortcut) {
         e.preventDefault();
         e.stopPropagation();
         triggerCaptureShield('Direct Ctrl+P printing is disabled — use the Download button for unlocked resumes.');
         return;
       }
 
-      if (isPrintScreen || isScreenshotShortcut) {
+      if (ssEnabled && (isPrintScreen || isScreenshotShortcut)) {
         e.preventDefault();
         e.stopPropagation();
         if (isPrintScreen && navigator.clipboard?.writeText) {
@@ -160,7 +182,7 @@ function CVSetuApp() {
         return;
       }
 
-      if (isMetaOrWinKey) {
+      if (ssEnabled && isMetaOrWinKey) {
         document.documentElement.classList.add('cv-capture-shield');
         if (shieldTimer) clearTimeout(shieldTimer);
         shieldTimer = setTimeout(() => {
@@ -172,7 +194,7 @@ function CVSetuApp() {
     };
 
     const handleKeyUp = (e) => {
-      if (e.key === 'PrintScreen' || e.code === 'PrintScreen') {
+      if (ssEnabled && (e.key === 'PrintScreen' || e.code === 'PrintScreen')) {
         if (navigator.clipboard?.writeText) {
           navigator.clipboard.writeText('').catch(() => {});
         }
@@ -181,7 +203,9 @@ function CVSetuApp() {
     };
 
     const handleBlur = () => {
-      document.documentElement.classList.add('cv-capture-shield');
+      if (ssEnabled) {
+        document.documentElement.classList.add('cv-capture-shield');
+      }
     };
 
     const handleFocus = () => {
@@ -191,6 +215,7 @@ function CVSetuApp() {
     };
 
     const handleVisibility = () => {
+      if (!ssEnabled) return;
       if (document.hidden) {
         document.documentElement.classList.add('cv-capture-shield');
       } else if (document.hasFocus()) {
@@ -199,10 +224,12 @@ function CVSetuApp() {
     };
 
     window.addEventListener('keydown', handleKeyDown, { capture: true });
-    window.addEventListener('keyup', handleKeyUp, { capture: true });
-    window.addEventListener('blur', handleBlur);
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibility);
+    if (ssEnabled) {
+      window.addEventListener('keyup', handleKeyUp, { capture: true });
+      window.addEventListener('blur', handleBlur);
+      window.addEventListener('focus', handleFocus);
+      document.addEventListener('visibilitychange', handleVisibility);
+    }
 
     return () => {
       if (shieldTimer) clearTimeout(shieldTimer);
@@ -212,8 +239,10 @@ function CVSetuApp() {
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibility);
       document.documentElement.classList.remove('cv-capture-shield');
+      document.documentElement.classList.remove('cv-ss-restricted');
+      document.documentElement.classList.remove('cv-print-restricted');
     };
-  }, [notify]);
+  }, [notify, isBuilderRoute, screenshotRestrictionEnabled, printRestrictionEnabled]);
 
   const handleAuthSuccess = async (authedUser) => {
     const action = authModal.pendingAction;
@@ -537,7 +566,11 @@ function CVSetuApp() {
 
       {bootLoading && (
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-neutral-50 dark:bg-[#080707] bg-ember-surface transition-opacity duration-300"
+          className={`fixed inset-0 z-[9999] flex items-center justify-center transition-opacity duration-300 ${
+            isAdminRoute
+              ? 'bg-[#07130e] bg-admin-surface'
+              : 'bg-neutral-50 dark:bg-[#080707] bg-ember-surface'
+          }`}
           aria-label="Loading CVSetu"
         >
           <RingLoader size="xl" />

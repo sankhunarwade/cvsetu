@@ -28,6 +28,9 @@
     }
     window.scrollTo(0, 0);
     try {
+      if (window.location.pathname.indexOf('/sanketadmin') === 0) {
+        document.documentElement.classList.add('cv-admin-route');
+      }
       var t = localStorage.getItem('cvsetu_theme');
       if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
         document.documentElement.classList.add('dark');
@@ -45,6 +48,9 @@
     }
     html.dark .cv-boot-loader {
       background: #080707;
+    }
+    html.cv-admin-route .cv-boot-loader {
+      background: linear-gradient(135deg, #07130e 0%, #044e4a 100%);
     }
     .cv-boot-ring {
       position: relative;

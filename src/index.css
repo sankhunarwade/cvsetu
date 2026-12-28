@@ -304,14 +304,14 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   line-height: 1.25 !important;
 }
 
-/* Anti-Screenshot / Anti-Capture Shield on Resume Previews */
-.cv-resume-protected {
+/* Anti-Screenshot / Anti-Capture Shield on Resume Previews (when enabled by Admin) */
+html.cv-ss-restricted .cv-resume-protected {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
-html.cv-capture-shield .cv-resume-protected {
+html.cv-ss-restricted.cv-capture-shield .cv-resume-protected {
   filter: blur(28px) brightness(0.15) !important;
   opacity: 0.08 !important;
   transition: none !important;
@@ -354,13 +354,13 @@ html.cv-capture-shield .cv-resume-protected {
     display: none !important;
   }
 
-  body:not(.cv-allow-print) .print-only-container,
-  body:not(.cv-allow-print) .cv-resume-protected,
-  body:not(.cv-allow-print) .a4-sheet {
+  html.cv-print-restricted body:not(.cv-allow-print) .print-only-container,
+  html.cv-print-restricted body:not(.cv-allow-print) .cv-resume-protected,
+  html.cv-print-restricted body:not(.cv-allow-print) .a4-sheet {
     display: none !important;
   }
 
-  body:not(.cv-allow-print)::after {
+  html.cv-print-restricted body:not(.cv-allow-print)::after {
     content: 'Direct screen printing is disabled. Please use the Download button inside CVSetu.';
     display: block;
     padding: 48px 24px;

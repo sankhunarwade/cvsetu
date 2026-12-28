@@ -55,6 +55,7 @@ import {
   getCategoriesApi,
   getTemplatesApi,
   resolveMediaUrl,
+  updateAdminSiteSettingsApi,
   updateCategoryApi,
   updateTemplateApi,
 } from '../lib/authApi';
@@ -297,7 +298,13 @@ export default function AdminPage({ onNotify }) {
     updateAdminProfile: updateProfile,
     changeAdminPassword: changePassword,
   } = useAuth();
-  const { refreshCatalog } = useCatalog();
+  const {
+    refreshCatalog,
+    screenshotRestrictionEnabled,
+    setScreenshotRestrictionEnabled,
+    printRestrictionEnabled,
+    setPrintRestrictionEnabled,
+  } = useCatalog();
   const navigate = useNavigate();
 
   // Inject noindex, nofollow meta tag on /sanketadmin
@@ -3081,6 +3088,111 @@ export default function AdminPage({ onNotify }) {
                             </div>
                           </div>
                         ))}
+                      </div>
+                    </div>
+
+                    {/* Security & Restrictions (Separate Screenshot & Print Toggles) */}
+                    <div className="lg:col-span-2 rounded-2xl bg-[#1a1411]/85 backdrop-blur-md border border-neutral-800 p-6 space-y-4">
+                      <div>
+                        <h3 className="font-display font-bold text-base text-white flex items-center gap-2">
+                          <ShieldAlert className="w-4 h-4 text-orange-400" />
+                          <span>Security &amp; Preview Restrictions</span>
+                        </h3>
+                        <p className="text-xs text-neutral-400 mt-0.5">
+                          Manage screenshot and direct screen-printing restrictions across website resume previews.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {/* Screenshot Restriction Toggle */}
+                        <div className="p-4 rounded-xl bg-[#09090b] border border-neutral-800 flex items-center justify-between gap-4">
+                          <div>
+                            <div className="text-xs font-bold text-white">Screenshot Restriction</div>
+                            <div className="text-[11px] text-neutral-400 mt-0.5">
+                              Blurs resume previews on screenshot keys, selection, and window focus loss.
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={screenshotRestrictionEnabled}
+                            aria-label="Toggle Screenshot Restriction"
+                            onClick={async () => {
+                              const nextValue = !screenshotRestrictionEnabled;
+                              try {
+                                await updateAdminSiteSettingsApi({
+                                  screenshotRestrictionEnabled: nextValue,
+                                });
+                                setScreenshotRestrictionEnabled(nextValue);
+                                await refreshCatalog();
+                                onNotify?.(
+                                  `Screenshot restriction ${nextValue ? 'enabled' : 'disabled'}.`
+                                );
+                              } catch (err) {
+                                onNotify?.(
+                                  err.message || 'Failed to update screenshot restriction setting.',
+                                  'info'
+                                );
+                              }
+                            }}
+                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                              screenshotRestrictionEnabled
+                                ? 'bg-gradient-to-r from-orange-600 to-amber-500 shadow-md shadow-orange-600/30'
+                                : 'bg-neutral-700'
+                            }`}
+                          >
+                            <span
+                              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
+                                screenshotRestrictionEnabled ? 'translate-x-5' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {/* Print Restriction Toggle */}
+                        <div className="p-4 rounded-xl bg-[#09090b] border border-neutral-800 flex items-center justify-between gap-4">
+                          <div>
+                            <div className="text-xs font-bold text-white">Print Restriction</div>
+                            <div className="text-[11px] text-neutral-400 mt-0.5">
+                              Blocks Ctrl+P and direct browser printing on resume previews (Download PDF still works for unlocked templates).
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={printRestrictionEnabled}
+                            aria-label="Toggle Print Restriction"
+                            onClick={async () => {
+                              const nextValue = !printRestrictionEnabled;
+                              try {
+                                await updateAdminSiteSettingsApi({
+                                  printRestrictionEnabled: nextValue,
+                                });
+                                setPrintRestrictionEnabled(nextValue);
+                                await refreshCatalog();
+                                onNotify?.(
+                                  `Print restriction ${nextValue ? 'enabled' : 'disabled'}.`
+                                );
+                              } catch (err) {
+                                onNotify?.(
+                                  err.message || 'Failed to update print restriction setting.',
+                                  'info'
+                                );
+                              }
+                            }}
+                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                              printRestrictionEnabled
+                                ? 'bg-gradient-to-r from-orange-600 to-amber-500 shadow-md shadow-orange-600/30'
+                                : 'bg-neutral-700'
+                            }`}
+                          >
+                            <span
+                              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
+                                printRestrictionEnabled ? 'translate-x-5' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>

@@ -4,6 +4,7 @@ import {
   fetchAllPaginated,
   getCategoriesApi,
   getFaqsApi,
+  getPublicSettingsApi,
   getTemplatesApi,
   getTipsApi,
   normalizeApiTemplate,
@@ -14,14 +15,17 @@ export function CatalogProvider({ children }) {
   const [templates, setTemplates] = useState([]);
   const [faqs, setFaqs] = useState([]);
   const [tips, setTips] = useState([]);
+  const [screenshotRestrictionEnabled, setScreenshotRestrictionEnabled] = useState(true);
+  const [printRestrictionEnabled, setPrintRestrictionEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
 
   const loadCatalog = useCallback(async () => {
-    const [rawCats, rawTpls, rawFaqs, rawTips] = await Promise.all([
+    const [rawCats, rawTpls, rawFaqs, rawTips, settingsRes] = await Promise.all([
       fetchAllPaginated(getCategoriesApi, { isActive: true }).catch(() => []),
       fetchAllPaginated(getTemplatesApi, { isActive: true }).catch(() => []),
       fetchAllPaginated(getFaqsApi, { published: true }).catch(() => []),
       fetchAllPaginated(getTipsApi, { isActive: true }).catch(() => []),
+      getPublicSettingsApi().catch(() => null),
     ]);
 
     return {
@@ -29,6 +33,14 @@ export function CatalogProvider({ children }) {
       templates: rawTpls.map(normalizeApiTemplate).filter(Boolean),
       faqs: rawFaqs.map((f) => ({ ...f, q: f.question, a: f.answer })),
       tips: rawTips,
+      screenshotRestrictionEnabled:
+        settingsRes?.data?.screenshotRestrictionEnabled !== undefined
+          ? Boolean(settingsRes.data.screenshotRestrictionEnabled)
+          : true,
+      printRestrictionEnabled:
+        settingsRes?.data?.printRestrictionEnabled !== undefined
+          ? Boolean(settingsRes.data.printRestrictionEnabled)
+          : true,
     };
   }, []);
 
@@ -39,6 +51,8 @@ export function CatalogProvider({ children }) {
       setTemplates(next.templates);
       setFaqs(next.faqs);
       setTips(next.tips);
+      setScreenshotRestrictionEnabled(next.screenshotRestrictionEnabled);
+      setPrintRestrictionEnabled(next.printRestrictionEnabled);
     } finally {
       setLoading(false);
     }
@@ -53,6 +67,8 @@ export function CatalogProvider({ children }) {
         setTemplates(next.templates);
         setFaqs(next.faqs);
         setTips(next.tips);
+        setScreenshotRestrictionEnabled(next.screenshotRestrictionEnabled);
+        setPrintRestrictionEnabled(next.printRestrictionEnabled);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -63,7 +79,20 @@ export function CatalogProvider({ children }) {
   }, [loadCatalog]);
 
   return (
-    <CatalogContext.Provider value={{ categories, templates, faqs, tips, loading, refreshCatalog }}>
+    <CatalogContext.Provider
+      value={{
+        categories,
+        templates,
+        faqs,
+        tips,
+        screenshotRestrictionEnabled,
+        setScreenshotRestrictionEnabled,
+        printRestrictionEnabled,
+        setPrintRestrictionEnabled,
+        loading,
+        refreshCatalog,
+      }}
+    >
       {children}
     </CatalogContext.Provider>
   );

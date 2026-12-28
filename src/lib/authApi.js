@@ -11,6 +11,7 @@ const FAQS_PREFIX = `${API_BASE_URL}/api/v1/faqs`;
 const TIPS_PREFIX = `${API_BASE_URL}/api/v1/tips`;
 const RESUMES_PREFIX = `${API_BASE_URL}/api/v1/resumes`;
 const PAYMENTS_PREFIX = `${API_BASE_URL}/api/v1/payments`;
+const SETTINGS_PREFIX = `${API_BASE_URL}/api/v1/settings`;
 
 export function resolveMediaUrl(url) {
   if (!url) return '';
@@ -681,4 +682,23 @@ export async function recordTemplateUnlockApi({ templateId, paymentId, orderId, 
     method: 'POST',
     body: JSON.stringify({ templateId, paymentId, orderId, amount }),
   });
+}
+
+// =====================================================================
+// Site Settings API (/api/v1/settings & /api/v1/admin/settings)
+// =====================================================================
+export async function getPublicSettingsApi() {
+  return apiFetch(SETTINGS_PREFIX, '', { method: 'GET' });
+}
+
+export async function updateAdminSiteSettingsApi(payload) {
+  return apiFetch(
+    ADMIN_PREFIX,
+    '/settings',
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+    { useAdminAuth: true }
+  );
 }
