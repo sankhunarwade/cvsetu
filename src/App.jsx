@@ -34,7 +34,7 @@ import { saveCloudResume } from './utils/cloudResumes';
 import { exportResumeDOCX } from './utils/docxExport';
 
 function CVSetuApp() {
-  const { user, profileModalOpen, closeProfileModal } = useAuth();
+  const { user, profileModalOpen, closeProfileModal, authTransitionMessage } = useAuth();
   const {
     loading: catalogLoading,
     screenshotRestrictionEnabled,
@@ -564,7 +564,7 @@ function CVSetuApp() {
 
       <Toast toast={toast} onClose={() => setToast(null)} />
 
-      {bootLoading && (
+      {(bootLoading || Boolean(authTransitionMessage)) && (
         <div
           className={`fixed inset-0 z-[9999] flex items-center justify-center transition-opacity duration-300 ${
             isAdminRoute
@@ -573,7 +573,7 @@ function CVSetuApp() {
           }`}
           aria-label="Loading CVSetu"
         >
-          <RingLoader size="xl" />
+          <RingLoader size="xl" label={authTransitionMessage || ''} />
         </div>
       )}
     </>

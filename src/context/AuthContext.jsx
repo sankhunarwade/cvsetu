@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   adminChangePasswordApi,
@@ -181,6 +181,23 @@ export function AuthProvider({ children }) {
   );
   const [unlockedTemplates, setUnlockedTemplates] = useState(() => loadLocalUnlocks());
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [authTransitionMessage, setAuthTransitionMessage] = useState('');
+  const transitionTimerRef = useRef(null);
+
+  const triggerAuthTransition = useCallback((message = '') => {
+    setAuthTransitionMessage(message);
+    if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+    transitionTimerRef.current = setTimeout(() => {
+      setAuthTransitionMessage('');
+      transitionTimerRef.current = null;
+    }, 500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+    };
+  }, []);
 
   const applyAuthenticatedUser = useCallback((apiUser) => {
     const normalized = normalizeBackendUser(apiUser);
@@ -206,7 +223,7 @@ export function AuthProvider({ children }) {
           saveLocalUnlocks(merged);
           setUnlockedTemplates(merged.map((r) => r.templateId));
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     return normalized;
   }, []);
@@ -304,6 +321,7 @@ export function AuthProvider({ children }) {
   const signInWithEmail = async (email, password) => {
     const res = await signinApi({ email, password });
     const normalized = applyAuthenticatedUser(res?.data?.user);
+    triggerAuthTransition('Signing you in...');
     return {
       user: normalized,
       session: { user: normalized, accessToken: res?.data?.accessToken },
@@ -313,6 +331,7 @@ export function AuthProvider({ children }) {
   const signInAsAdmin = async (email, password) => {
     const res = await adminLoginApi({ email, password });
     const normalized = applyAuthenticatedAdmin(res?.data?.user);
+    triggerAuthTransition('Signing in to Admin...');
     return {
       user: normalized,
       session: { user: normalized, accessToken: res?.data?.accessToken },
@@ -320,6 +339,7 @@ export function AuthProvider({ children }) {
   };
 
   const signOutAdmin = async () => {
+    triggerAuthTransition('Signing out...');
     await adminLogoutApi();
     clearAdminAuthState();
   };
@@ -359,6 +379,7 @@ export function AuthProvider({ children }) {
     }
 
     const normalized = applyAuthenticatedUser(apiUser);
+    triggerAuthTransition('Creating your session...');
     return {
       user: normalized,
       session: { user: normalized, accessToken: res?.data?.accessToken },
@@ -383,6 +404,7 @@ export function AuthProvider({ children }) {
     const googleAccessToken = await requestGoogleAccessToken(GOOGLE_CLIENT_ID);
     const res = await googleAuthApi({ accessToken: googleAccessToken });
     const normalized = applyAuthenticatedUser(res?.data?.user);
+    triggerAuthTransition('Signing you in...');
     return {
       user: normalized,
       session: { user: normalized, accessToken: res?.data?.accessToken },
@@ -393,6 +415,7 @@ export function AuthProvider({ children }) {
   const signInWithGoogleCredential = async (credential) => {
     const res = await googleAuthApi({ credential });
     const normalized = applyAuthenticatedUser(res?.data?.user);
+    triggerAuthTransition('Signing you in...');
     return {
       user: normalized,
       session: { user: normalized, accessToken: res?.data?.accessToken },
@@ -401,6 +424,7 @@ export function AuthProvider({ children }) {
   };
 
   const signOut = async () => {
+    triggerAuthTransition('Signing you out...');
     await logoutApi();
     clearAuthState();
   };
@@ -419,9 +443,9 @@ export function AuthProvider({ children }) {
 
   const isGoogleUser = Boolean(
     user &&
-      Array.isArray(user.authProviders) &&
-      user.authProviders.includes('google') &&
-      !user.authProviders.includes('local')
+    Array.isArray(user.authProviders) &&
+    user.authProviders.includes('google') &&
+    !user.authProviders.includes('local')
   );
 
   const changePassword = async (currentPassword, newPassword) => {
@@ -525,6 +549,7 @@ export function AuthProvider({ children }) {
         user,
         profile,
         authLoading,
+        authTransitionMessage,
         adminUser,
         adminProfile,
         adminAuthLoading,
