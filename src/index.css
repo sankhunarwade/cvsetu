@@ -155,6 +155,50 @@
   pointer-events: none;
 }
 
+/* From Uiverse.io by Charly-T */
+.uiverse-eight-container {
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.uiverse-eight-container .eight {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 28 32;
+  transform-origin: 10px 10px;
+  animation: uiverseEightSpin 2.2s ease-in-out infinite;
+  animation-delay: calc(var(--order) * -0.14s);
+}
+
+.uiverse-eight-container .e-1 { stroke: #fbbf24; }
+.uiverse-eight-container .e-2 { stroke: #f59e0b; }
+.uiverse-eight-container .e-3 { stroke: #f97316; }
+.uiverse-eight-container .e-4 { stroke: #ea580c; }
+.uiverse-eight-container .e-5 { stroke: #dc2626; opacity: 0.85; }
+.uiverse-eight-container .e-6 { stroke: #f97316; opacity: 0.65; }
+.uiverse-eight-container .e-7 { stroke: #fbbf24; opacity: 0.45; }
+.uiverse-eight-container .e-8 { stroke: #fed7aa; opacity: 0.3; }
+
+@keyframes uiverseEightSpin {
+  0% {
+    transform: rotate(0deg) scale(1);
+    stroke-dashoffset: 0;
+  }
+  50% {
+    transform: rotate(180deg) scale(0.84);
+    stroke-dashoffset: -30;
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+    stroke-dashoffset: -60;
+  }
+}
+
 @keyframes nouva-marquee {
   0% {
     transform: translateX(0);

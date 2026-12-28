@@ -15,6 +15,8 @@ import Toast from './components/Toast';
 import { AuthProvider } from './context/AuthContext';
 import { CatalogProvider } from './context/CatalogContext';
 import { useAuth } from './context/useAuth';
+import { useCatalog } from './context/useCatalog';
+import UiverseLoader from './components/UiverseLoader';
 import { EMPTY_RESUME, SAMPLE_RESUME } from './data/resumeData';
 import {
   DEFAULT_SETTINGS,
@@ -33,6 +35,7 @@ import { exportResumeDOCX } from './utils/docxExport';
 
 function CVSetuApp() {
   const { user, profileModalOpen, closeProfileModal } = useAuth();
+  const { loading: catalogLoading } = useCatalog();
   const navigate = useNavigate();
   const location = useLocation();
   const [theme, setTheme] = useState(() => loadThemeFromStorage());
@@ -270,6 +273,10 @@ function CVSetuApp() {
     />
   );
 
+  if (catalogLoading) {
+    return <UiverseLoader fullscreen label="Loading CVSetu..." />;
+  }
+
   return (
     <>
       <Routes>
@@ -425,6 +432,10 @@ function CVSetuApp() {
 }
 
 export default function App() {
+  if (catalogLoading) {
+    return <UiverseLoader fullscreen label="Loading CVSetu..." />;
+  }
+
   return (
     <AuthProvider>
       <CatalogProvider>
