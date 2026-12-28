@@ -67,14 +67,122 @@ function detectColumnSplitX(items, pageWidth) {
   return bestSplit;
 }
 
+async function extractPhotoFromPdfPage(page, pageWidth, pageHeight) {
+  try {
+    const opList = await page.getOperatorList();
+    const { OPS } = pdfjsLib;
+    const imageOps = [OPS.paintImageXObject, OPS.paintJpegXObject, OPS.paintInlineImageXObject].filter(
+      Boolean
+    );
+
+    const candidates = [];
+    for (let i = 0; i < opList.fnArray.length; i += 1) {
+      const fn = opList.fnArray[i];
+      if (!imageOps.includes(fn)) continue;
+      const args = opList.argsArray[i];
+      let imgObj = null;
+
+      if (fn === OPS.paintInlineImageXObject && args?.[0]) {
+        imgObj = args[0];
+      } else if (args?.[0]) {
+        const objName = args[0];
+        imgObj = await new Promise((resolve) => {
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              resolve(null);
+            }
+          }, 400);
+          try {
+            page.objs.get(objName, (obj) => {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                resolve(obj || null);
+              }
+            });
+          } catch {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(null);
+            }
+          }
+        });
+      }
+
+      if (!imgObj || !imgObj.width || !imgObj.height) continue;
+      const w = imgObj.width;
+      const h = imgObj.height;
+      const aspect = w / h;
+      // Skip tiny icons/bullets and huge full-page background scans
+      if (w < 48 || h < 48) continue;
+      if (aspect < 0.45 || aspect > 1.85) continue;
+      if (w > pageWidth * 2.5 && h > pageHeight * 2.5) continue;
+      candidates.push(imgObj);
+    }
+
+    for (const imgObj of candidates) {
+      const canvas = document.createElement('canvas');
+      canvas.width = imgObj.width;
+      canvas.height = imgObj.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) continue;
+
+      if (imgObj.bitmap) {
+        ctx.drawImage(imgObj.bitmap, 0, 0);
+      } else if (imgObj.data) {
+        const pixelCount = imgObj.width * imgObj.height;
+        const rgba = new Uint8ClampedArray(pixelCount * 4);
+        if (imgObj.data.length === pixelCount * 4) {
+          rgba.set(imgObj.data);
+        } else if (imgObj.data.length === pixelCount * 3) {
+          for (let p = 0, q = 0; p < imgObj.data.length; p += 3, q += 4) {
+            rgba[q] = imgObj.data[p];
+            rgba[q + 1] = imgObj.data[p + 1];
+            rgba[q + 2] = imgObj.data[p + 2];
+            rgba[q + 3] = 255;
+          }
+        } else if (imgObj.data.length === pixelCount) {
+          for (let p = 0, q = 0; p < imgObj.data.length; p += 1, q += 4) {
+            const v = imgObj.data[p];
+            rgba[q] = v;
+            rgba[q + 1] = v;
+            rgba[q + 2] = v;
+            rgba[q + 3] = 255;
+          }
+        } else {
+          continue;
+        }
+        ctx.putImageData(new ImageData(rgba, imgObj.width, imgObj.height), 0, 0);
+      } else {
+        continue;
+      }
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      if (dataUrl && dataUrl.length > 500) {
+        return dataUrl;
+      }
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
 async function extractTextFromPdf(file) {
   const buffer = await file.arrayBuffer();
   const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
   const pageTexts = [];
+  let photoDataUrl = '';
 
   for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
     const page = await pdf.getPage(pageNum);
     const viewport = page.getViewport({ scale: 1 });
+    if (pageNum === 1 && !photoDataUrl) {
+      photoDataUrl = await extractPhotoFromPdfPage(page, viewport.width, viewport.height);
+    }
     const content = await page.getTextContent();
 
     const rawItems = content.items
@@ -113,12 +221,26 @@ async function extractTextFromPdf(file) {
     pageTexts.push(lines.join('\n'));
   }
 
-  return pageTexts.join('\n');
+  return { text: pageTexts.join('\n'), photoDataUrl };
 }
 
 async function extractTextFromDocx(file) {
   const arrayBuffer = await file.arrayBuffer();
-  const htmlResult = await mammoth.convertToHtml({ arrayBuffer });
+  let photoDataUrl = '';
+  const htmlResult = await mammoth.convertToHtml(
+    { arrayBuffer },
+    {
+      convertImage: mammoth.images.imgElement((image) =>
+        image.read('base64').then((imageBuffer) => {
+          const src = `data:${image.contentType || 'image/png'};base64,${imageBuffer}`;
+          if (!photoDataUrl && imageBuffer.length > 500) {
+            photoDataUrl = src;
+          }
+          return { src };
+        })
+      ),
+    }
+  );
   const html = htmlResult?.value || '';
 
   if (html && typeof DOMParser !== 'undefined') {
@@ -165,11 +287,11 @@ async function extractTextFromDocx(file) {
       collectBlockLines(doc.body);
     }
 
-    if (lines.length > 0) return lines.join('\n');
+    if (lines.length > 0) return { text: lines.join('\n'), photoDataUrl };
   }
 
   const rawResult = await mammoth.extractRawText({ arrayBuffer });
-  return rawResult?.value || '';
+  return { text: rawResult?.value || '', photoDataUrl };
 }
 
 function preprocessImageForOcr(file) {
@@ -182,6 +304,13 @@ function preprocessImageForOcr(file) {
       const scale = img.width < minWidth ? Math.min(3.5, minWidth / Math.max(1, img.width)) : 1;
       const w = Math.round(img.width * scale);
       const h = Math.round(img.height * scale);
+
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = img.width;
+      colorCanvas.height = img.height;
+      const colorCtx = colorCanvas.getContext('2d');
+      colorCtx.drawImage(img, 0, 0);
+
       const canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
@@ -190,7 +319,7 @@ function preprocessImageForOcr(file) {
       ctx.fillRect(0, 0, w, h);
       ctx.filter = 'grayscale(100%)';
       ctx.drawImage(img, 0, 0, w, h);
-      resolve({ canvas, width: w, height: h });
+      resolve({ canvas, colorCanvas, origWidth: img.width, origHeight: img.height, width: w, height: h, scale });
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -198,6 +327,144 @@ function preprocessImageForOcr(file) {
     };
     img.src = url;
   });
+}
+
+function extractPortraitFromImageCanvas(pre, textBoxes) {
+  try {
+    if (!pre?.colorCanvas) return '';
+    const { colorCanvas, origWidth, origHeight, scale } = pre;
+    const ctx = colorCanvas.getContext('2d');
+    if (!ctx || origWidth < 120 || origHeight < 120) return '';
+
+    const searchMaxY = Math.floor(origHeight * 0.42);
+    const cellSize = Math.max(8, Math.floor(Math.min(origWidth, origHeight) / 48));
+    const cols = Math.floor(origWidth / cellSize);
+    const rows = Math.floor(searchMaxY / cellSize);
+    if (cols < 6 || rows < 4) return '';
+
+    const imgData = ctx.getImageData(0, 0, origWidth, searchMaxY).data;
+
+    // Convert OCR text boxes back to original image coordinates
+    const origTextBoxes = (textBoxes || []).map((b) => ({
+      x0: b.x0 / scale,
+      y0: b.y0 / scale,
+      x1: b.x1 / scale,
+      y1: b.y1 / scale,
+    }));
+
+    const isCellText = (cx, cy) => {
+      const x0 = cx * cellSize;
+      const y0 = cy * cellSize;
+      const x1 = x0 + cellSize;
+      const y1 = y0 + cellSize;
+      return origTextBoxes.some((b) => x0 < b.x1 && x1 > b.x0 && y0 < b.y1 && y1 > b.y0);
+    };
+
+    // Detect cells with rich photo-like pixel variation (not flat white/solid background)
+    const active = Array.from({ length: rows }, () => Array(cols).fill(false));
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        if (isCellText(c, r)) continue;
+        let sumR = 0;
+        let sumG = 0;
+        let sumB = 0;
+        let sumSq = 0;
+        let count = 0;
+        const startY = r * cellSize;
+        const startX = c * cellSize;
+        for (let y = startY; y < startY + cellSize; y += 2) {
+          for (let x = startX; x < startX + cellSize; x += 2) {
+            const idx = (y * origWidth + x) * 4;
+            const rv = imgData[idx];
+            const gv = imgData[idx + 1];
+            const bv = imgData[idx + 2];
+            const lum = 0.299 * rv + 0.587 * gv + 0.114 * bv;
+            sumR += rv;
+            sumG += gv;
+            sumB += bv;
+            sumSq += lum * lum;
+            count += 1;
+          }
+        }
+        if (count === 0) continue;
+        const meanLum = (0.299 * sumR + 0.587 * sumG + 0.114 * sumB) / count;
+        const variance = sumSq / count - meanLum * meanLum;
+        // Photo cells have texture variance or warm/skin/photo tones (avoid pure white/pale bg)
+        if (variance > 140 && meanLum < 245) {
+          active[r][c] = true;
+        }
+      }
+    }
+
+    // Flood-fill largest connected component of photo cells in top area
+    const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+    let bestBox = null;
+    let bestArea = 0;
+
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        if (!active[r][c] || visited[r][c]) continue;
+        const queue = [[r, c]];
+        visited[r][c] = true;
+        let minR = r;
+        let maxR = r;
+        let minC = c;
+        let maxC = c;
+        let cellCount = 0;
+
+        while (queue.length > 0) {
+          const [cr, cc] = queue.pop();
+          cellCount += 1;
+          if (cr < minR) minR = cr;
+          if (cr > maxR) maxR = cr;
+          if (cc < minC) minC = cc;
+          if (cc > maxC) maxC = cc;
+
+          for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const nr = cr + dr;
+            const nc = cc + dc;
+            if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && active[nr][nc] && !visited[nr][nc]) {
+              visited[nr][nc] = true;
+              queue.push([nr, nc]);
+            }
+          }
+        }
+
+        const boxW = (maxC - minC + 1) * cellSize;
+        const boxH = (maxR - minR + 1) * cellSize;
+        const aspect = boxW / Math.max(1, boxH);
+        if (
+          cellCount >= 12 &&
+          boxW >= origWidth * 0.08 &&
+          boxW <= origWidth * 0.42 &&
+          boxH >= origHeight * 0.06 &&
+          boxH <= origHeight * 0.35 &&
+          aspect >= 0.5 &&
+          aspect <= 1.65 &&
+          cellCount > bestArea
+        ) {
+          bestArea = cellCount;
+          bestBox = {
+            x: Math.max(0, minC * cellSize),
+            y: Math.max(0, minR * cellSize),
+            w: Math.min(origWidth - minC * cellSize, boxW),
+            h: Math.min(origHeight - minR * cellSize, boxH),
+          };
+        }
+      }
+    }
+
+    if (!bestBox) return '';
+    const cropCanvas = document.createElement('canvas');
+    cropCanvas.width = bestBox.w;
+    cropCanvas.height = bestBox.h;
+    const cropCtx = cropCanvas.getContext('2d');
+    cropCtx.drawImage(colorCanvas, bestBox.x, bestBox.y, bestBox.w, bestBox.h, 0, 0, bestBox.w, bestBox.h);
+    const dataUrl = cropCanvas.toDataURL('image/jpeg', 0.92);
+    return dataUrl.length > 500 ? dataUrl : '';
+  } catch {
+    return '';
+  }
 }
 
 async function extractTextFromImage(file) {
@@ -213,6 +480,7 @@ async function extractTextFromImage(file) {
   }
 
   const rawItems = [];
+  const textBoxes = [];
   const blocks = result?.data?.blocks || [];
   let heightSum = 0;
   for (const block of blocks) {
@@ -222,9 +490,13 @@ async function extractTextFromImage(file) {
           const text = (w.text || '').trim();
           if (!text) continue;
           const isAlpha = /[A-Za-z]{2,}/.test(text);
-          if (!isAlpha && (w.confidence ?? 100) < 35) continue;
+          if (!isAlpha && (w.confidence ?? 100) < 40) continue;
+          if (/^["'`|\\/_=~]+$/.test(text)) continue;
           const boxH = Math.max(8, (w.bbox?.y1 ?? 0) - (w.bbox?.y0 ?? 0));
           heightSum += boxH;
+          if (w.bbox && isAlpha && (w.confidence ?? 0) >= 50) {
+            textBoxes.push(w.bbox);
+          }
           rawItems.push({
             x: w.bbox?.x0 ?? 0,
             y: (pre?.height ?? 2000) - ((w.bbox?.y0 ?? 0) + (w.bbox?.y1 ?? 0)) / 2,
@@ -236,63 +508,77 @@ async function extractTextFromImage(file) {
     }
   }
 
+  const photoDataUrl = extractPortraitFromImageCanvas(pre, textBoxes);
+
   if (rawItems.length > 0 && pre) {
     const avgH = heightSum / rawItems.length;
     const yTol = Math.max(8, Math.round(avgH * 0.5));
-    const splitX = detectColumnSplitX(rawItems, pre.width);
+    const headerThresholdY = pre.height * 0.78;
+    const headerItems = rawItems.filter((it) => it.y > headerThresholdY);
+    const bodyItems = rawItems.filter((it) => it.y <= headerThresholdY);
+
+    const lines = [];
+    if (headerItems.length > 0) {
+      lines.push(...groupItemsIntoLines(headerItems, yTol));
+    }
+
+    const splitX = detectColumnSplitX(bodyItems, pre.width);
     if (splitX !== null) {
-      const leftItems = rawItems.filter((it) => it.x + it.w / 2 < splitX);
-      const rightItems = rawItems.filter((it) => it.x + it.w / 2 >= splitX);
+      const leftItems = bodyItems.filter((it) => it.x + it.w / 2 < splitX);
+      const rightItems = bodyItems.filter((it) => it.x + it.w / 2 >= splitX);
       const leftLines = groupItemsIntoLines(leftItems, yTol);
       const rightLines = groupItemsIntoLines(rightItems, yTol);
-      const rightStartsWithName =
-        rightLines[0] && !SECTION_PATTERNS.some((s) => s.regex.test(rightLines[0]));
-      return rightStartsWithName
-        ? [...rightLines, ...leftLines].join('\n')
-        : [...leftLines, ...rightLines].join('\n');
+      lines.push(...leftLines, ...rightLines);
+    } else {
+      lines.push(...groupItemsIntoLines(bodyItems, yTol));
     }
-    return groupItemsIntoLines(rawItems, yTol).join('\n');
+
+    return { text: lines.join('\n'), photoDataUrl };
   }
 
-  return result?.data?.text || '';
+  return { text: result?.data?.text || '', photoDataUrl };
 }
 
 const SECTION_PATTERNS = [
   {
+    key: 'contact',
+    regex: /^(?:contact(?:\s+(?:details|info|information))?|personal\s+(?:details|info|information))(?:\s*[:\-–—]\s*(.*))?$/i,
+  },
+  {
     key: 'summary',
-    regex: /^(?:professional\s+summary|executive\s+summary|summary|profile|about(?:\s*me)?|objective|career\s+objective)\b[:\s-]*$/i,
+    regex: /^(?:professional\s+summary|executive\s+summary|summary|profile|about(?:\s*me)?|objective|career\s+objective)(?:\s*[:\-–—]\s*(.*))?$/i,
   },
   {
     key: 'experience',
-    regex: /^(?:(?:academic|professional|work|teaching|industry)\s*(?:&|and)?\s*)*(?:experience|employment\s+history|career\s+history|work\s+history|internships?)\b[:\s-]*$/i,
+    regex: /^(?:(?:academic|professional|work|teaching|industry)\s*(?:&|and)?\s*)*(?:experience|employment\s+history|career\s+history|work\s+history|internships?)(?:\s*[:\-–—]\s*(.*))?$/i,
   },
   {
     key: 'education',
-    regex: /^(?:education|academic\s+background|academic\s+qualifications|qualifications|academics)\b[:\s-]*$/i,
+    regex: /^(?:education|academic\s+background|academic\s+qualifications|qualifications|academics)(?:\s*[:\-–—]\s*(.*))?$/i,
   },
   {
     key: 'projects',
-    regex: /^(?:projects|key\s+projects|personal\s+projects|notable\s+projects|portfolio)\b[:\s-]*$/i,
+    regex: /^(?:projects|key\s+projects|personal\s+projects|notable\s+projects|portfolio)(?:\s*[:\-–—]\s*(.*))?$/i,
   },
   {
     key: 'skills',
-    regex: /^(?:skills|technical\s+skills|core\s+skills|core\s+competencies|competencies|technologies|tech\s+stack|tools)\b[:\s-]*$/i,
+    regex: /^(?:skills|technical\s+skills|core\s+skills|core\s+competencies|competencies|technologies|tech\s+stack|tools|software)(?:\s*[:\-–—]\s*(.*))?$/i,
   },
   {
     key: 'certifications',
-    regex: /^(?:certifications?|licenses?\s*&?\s*certifications?|credentials|registration|registrations?)\b[:\s-]*$/i,
+    regex: /^(?:certifications?|licenses?\s*&?\s*certifications?|credentials|registration|registrations?)(?:\s*[:\-–—]\s*(.*))?$/i,
   },
   {
     key: 'awards',
-    regex: /^(?:awards?\s*(?:&|and)?\s*workshops?|awards?|honors?\s*(?:&|and)?\s*awards?|achievements?|workshops?)\b[:\s-]*$/i,
+    regex: /^(?:awards?\s*(?:&|and)?\s*workshops?|awards?|honors?\s*(?:&|and)?\s*awards?|achievements?|workshops?)(?:\s*[:\-–—]\s*(.*))?$/i,
   },
   {
     key: 'languages',
-    regex: /^(?:languages?|languages?\s+known)\b[:\s-]*$/i,
+    regex: /^(?:languages?|languages?\s+known)(?:\s*[:\-–—]\s*(.*))?$/i,
   },
   {
     key: 'interests',
-    regex: /^(?:interests?|hobbies|hobbies\s*(?:&|and)?\s*interests?)\b[:\s-]*$/i,
+    regex: /^(?:interests?|hobbies|hobbies\s*(?:&|and)?\s*interests?)(?:\s*[:\-–—]\s*(.*))?$/i,
   },
 ];
 
@@ -302,11 +588,11 @@ const DATE_RANGE_REGEX =
 const TRAILING_YEAR_REGEX = /\s+\b((?:19|20)\d{2})\b\s*$/;
 
 function stripBulletPrefix(line) {
-  return line.replace(/^[•●▪▫◦‣⁃\-*]+\s*/, '').trim();
+  return line.replace(/^[•●▪▫◦‣⁃\-*+»›·.]+\s*/, '').trim();
 }
 
 function isBulletLine(line) {
-  return /^[•●▪▫◦‣⁃\-*]\s+/.test(line);
+  return /^[•●▪▫◦‣⁃\-*+»›·.]\s+/.test(line);
 }
 
 function isNoiseLine(line) {
@@ -317,23 +603,27 @@ function isNoiseLine(line) {
   );
 }
 
-function parsePersonalHeader(headerLines, fullText) {
+function parsePersonalHeader(headerLines, contactLines, fullText) {
   const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
   const emailMatch = fullText.match(emailRegex);
   const phoneMatch = fullText.match(/(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3,4}\)?[\s.-]?)?\d{3,5}[\s.-]?\d{4,5}/);
-  const linkedinMatch = fullText.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9_-]+/i);
-  const githubMatch = fullText.match(/(?:https?:\/\/)?(?:www\.)?github\.com\/[a-zA-Z0-9_-]+/i);
+  const linkedinMatch = fullText.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9_.-]+/i);
+  const githubMatch = fullText.match(/(?:https?:\/\/)?(?:www\.)?github\.com\/[a-zA-Z0-9_.-]+/i);
+  const behanceMatch = fullText.match(/(?:https?:\/\/)?(?:www\.)?behance\.net\/[a-zA-Z0-9_.-]+/i);
+  const dribbbleMatch = fullText.match(/(?:https?:\/\/)?(?:www\.)?dribbble\.com\/[a-zA-Z0-9_.-]+/i);
+  const figmaMatch = fullText.match(/(?:https?:\/\/)?(?:www\.)?figma\.com\/@?[a-zA-Z0-9_.-]+/i);
 
-  const headerWithoutEmails = headerLines
+  const combinedHeaderAndContact = [...headerLines, ...contactLines];
+  const headerWithoutEmails = combinedHeaderAndContact
     .join('\n')
     .replace(emailRegex, ' ')
-    .replace(/https?:\/\/(?:www\.)?(?:linkedin|github)\.com\/[^\s]+/gi, ' ');
+    .replace(/https?:\/\/(?:www\.)?(?:linkedin|github|behance|dribbble|figma)\.[a-z.]+\/[^\s]+/gi, ' ');
   const websiteMatch = headerWithoutEmails.match(
     /(?:https?:\/\/)?(?:www\.)?[a-zA-Z0-9-]+\.(?:dev|io|me|co|com|org|net|in|studio|design)(?:\/[^\s,|]*)?/i
   );
 
   const cleanHeaderLines = headerLines
-    .map((l) => l.replace(/add\s*photo/gi, '').trim())
+    .map((l) => l.replace(/add\s*photo/gi, '').replace(/^["'`|\\/_=~]+\s*/, '').trim())
     .filter(
       (l) =>
         l &&
@@ -345,7 +635,7 @@ function parsePersonalHeader(headerLines, fullText) {
         !/\+?\d[\d\s().-]{6,}/.test(l) &&
         !/street|country|\b\d{5,6}\b/i.test(l) &&
         !/^[A-Za-z\s]+,\s*[A-Za-z\s]+,?$/.test(l) &&
-        /[A-Za-z]{2,}/.test(l)
+        /^[A-Za-z].*[A-Za-z]{2,}/.test(l)
     );
 
   const fullName = cleanHeaderLines[0]
@@ -360,15 +650,16 @@ function parsePersonalHeader(headerLines, fullText) {
   }
   const jobTitle = titleLines.join(' ').trim();
 
-  const regLine = headerLines.find((l) => /registered|council\s+of\s+architecture|\bCOA\b/i.test(l));
+  const regLine = combinedHeaderAndContact.find((l) => /registered|council\s+of\s+architecture|\bCOA\b/i.test(l));
 
-  const locLine = headerLines.find(
+  const locLine = combinedHeaderAndContact.find(
     (l) =>
-      (/^[A-Za-z\s]+,\s*[A-Za-z\s]{2,}$/.test(l) ||
+      (/^[A-Za-z\s]+,\s*[A-Za-z\s]{2,}(?:\s+\d{5,6})?$/.test(l) ||
         /,\s*[A-Z]{2}\b|India|USA|UK|Canada|Remote|Ahmedabad|Gujarat|Bangalore|Bengaluru|Mumbai|Delhi|Pune|Hyderabad|Chennai|San Francisco|New York|London/i.test(
           l
         )) &&
       !l.includes('@') &&
+      !/mobile|phone|tel/i.test(l) &&
       !/council\s+of\s+architecture/i.test(l)
   );
 
@@ -377,7 +668,7 @@ function parsePersonalHeader(headerLines, fullText) {
     const parts = locLine
       .split(/[|•·]/)
       .map((p) => p.trim())
-      .filter((p) => p && !p.includes('@') && !/http|linkedin|github|\d{5,}/i.test(p));
+      .filter((p) => p && !p.includes('@') && !/http|linkedin|github/i.test(p));
     location = parts.find((p) => /,|[A-Za-z]{3,}/.test(p)) || '';
   }
 
@@ -390,6 +681,9 @@ function parsePersonalHeader(headerLines, fullText) {
     website: websiteMatch ? websiteMatch[0].replace(/^https?:\/\//i, '') : '',
     linkedin: linkedinMatch ? linkedinMatch[0].replace(/^https?:\/\//i, '') : '',
     github: githubMatch ? githubMatch[0].replace(/^https?:\/\//i, '') : '',
+    behance: behanceMatch ? behanceMatch[0].replace(/^https?:\/\//i, '') : '',
+    dribbble: dribbbleMatch ? dribbbleMatch[0].replace(/^https?:\/\//i, '') : '',
+    figma: figmaMatch ? figmaMatch[0].replace(/^https?:\/\//i, '') : '',
     registrationNo: regLine ? regLine.trim() : '',
   };
 }
@@ -617,15 +911,18 @@ function parseProjectLines(lines) {
 
   if (current) entries.push(current);
   return entries.map((p) => ({
-    ...p,
-    bullets: p.bullets.length > 0 ? p.bullets : [''],
+    id: p.id,
+    name: p.name,
+    tech: p.tech,
+    link: p.link,
+    description: p.bullets.join(' ').trim(),
   }));
 }
 
 function parseSkillLines(lines) {
   const joined = lines.filter((l) => !isNoiseLine(l)).map(stripBulletPrefix).join(', ');
   const rawItems = joined
-    .split(/[,|•·/\n;]+/)
+    .split(/[,|•·;\n]+|\s+\/\s+/)
     .map((s) => s.replace(/^[A-Za-z\s]+:\s*/, '').trim())
     .filter((s) => s && s.length >= 2 && s.length <= 45);
   return Array.from(new Set(rawItems)).slice(0, 30);
@@ -650,7 +947,7 @@ function parseCertificationLines(lines) {
       id: uid('cert'),
       name: parts[0] || line,
       issuer: parts[1] || '',
-      date: dateMatch ? dateMatch[0] : parts[2] || '',
+      year: dateMatch ? dateMatch[0] : parts[2] || '',
     });
   }
   return results.slice(0, 12);
@@ -680,7 +977,7 @@ function parseInterestLines(lines) {
     .map((name) => ({ name, icon: 'Compass' }));
 }
 
-export function parseResumeTextToData(rawText, fileName = '') {
+export function parseResumeTextToData(rawText, fileName = '', photoDataUrl = '') {
   const lines = String(rawText || '')
     .replace(/\r\n/g, '\n')
     .split('\n')
@@ -702,6 +999,7 @@ export function parseResumeTextToData(rawText, fileName = '') {
 
   const headerLines = [];
   const sections = {
+    contact: [],
     summary: [],
     experience: [],
     education: [],
@@ -715,9 +1013,21 @@ export function parseResumeTextToData(rawText, fileName = '') {
 
   let activeSection = null;
   for (const line of mergedLines) {
-    const matchedSection = SECTION_PATTERNS.find((s) => s.regex.test(line));
-    if (matchedSection) {
-      activeSection = matchedSection.key;
+    let matchedKey = null;
+    let inlineContent = '';
+    for (const sec of SECTION_PATTERNS) {
+      const m = line.match(sec.regex);
+      if (m) {
+        matchedKey = sec.key;
+        inlineContent = (m[1] || '').trim();
+        break;
+      }
+    }
+    if (matchedKey) {
+      activeSection = matchedKey;
+      if (inlineContent) {
+        sections[activeSection].push(inlineContent);
+      }
       continue;
     }
     if (!activeSection) {
@@ -727,7 +1037,7 @@ export function parseResumeTextToData(rawText, fileName = '') {
     }
   }
 
-  const personalParsed = parsePersonalHeader(headerLines, rawText);
+  const personalParsed = parsePersonalHeader(headerLines, sections.contact, rawText);
   const experience = parseExperienceLines(sections.experience);
   const education = parseEducationLines(sections.education);
   const projects = parseProjectLines(sections.projects);
@@ -754,6 +1064,12 @@ export function parseResumeTextToData(rawText, fileName = '') {
     personal: {
       ...structuredClone(EMPTY_RESUME.personal),
       ...personalParsed,
+      jobTitle: personalParsed.jobTitle || experience[0]?.role || '',
+      photo: {
+        ...structuredClone(EMPTY_RESUME.personal.photo),
+        dataUrl: photoDataUrl || '',
+        enabled: true,
+      },
     },
     summary,
     experience,
@@ -765,7 +1081,12 @@ export function parseResumeTextToData(rawText, fileName = '') {
     interests,
     customSection: {
       title: 'Awards & Workshops',
-      items: awards,
+      items: awards.map((item) => ({
+        id: uid('cust'),
+        title: item,
+        subtitle: '',
+        description: '',
+      })),
     },
   };
 }
@@ -785,12 +1106,19 @@ export async function parseUploadedResumeFile(file) {
     /\.(png|jpe?g|webp|bmp|gif|tiff?)$/i.test(lower);
 
   let rawText = '';
+  let photoDataUrl = '';
   if (lower.endsWith('.pdf')) {
-    rawText = await extractTextFromPdf(file);
+    const extracted = await extractTextFromPdf(file);
+    rawText = extracted.text;
+    photoDataUrl = extracted.photoDataUrl;
   } else if (lower.endsWith('.docx')) {
-    rawText = await extractTextFromDocx(file);
+    const extracted = await extractTextFromDocx(file);
+    rawText = extracted.text;
+    photoDataUrl = extracted.photoDataUrl;
   } else if (isImage) {
-    rawText = await extractTextFromImage(file);
+    const extracted = await extractTextFromImage(file);
+    rawText = extracted.text;
+    photoDataUrl = extracted.photoDataUrl;
   } else if (lower.endsWith('.txt')) {
     rawText = await file.text();
   } else {
@@ -801,5 +1129,5 @@ export async function parseUploadedResumeFile(file) {
     throw new Error('Could not extract text from this file. Please try another PDF, DOCX, Image, or TXT resume.');
   }
 
-  return parseResumeTextToData(rawText, file.name);
+  return parseResumeTextToData(rawText, file.name, photoDataUrl);
 }

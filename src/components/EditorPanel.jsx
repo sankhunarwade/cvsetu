@@ -32,7 +32,7 @@ import { ACTION_VERBS } from '../data/resumeData';
 import { calculateCompletion, uid } from '../utils/storage';
 
 const INPUT_CLASS =
-  'w-full px-3 py-2 rounded-xl text-sm bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition-all';
+  'w-full px-3 py-2 rounded-xl text-sm bg-neutral-50 dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400/70 dark:placeholder:text-neutral-600/85 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition-all';
 
 const LABEL_CLASS = 'block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1';
 
