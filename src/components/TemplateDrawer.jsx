@@ -51,6 +51,8 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
+            data-lenis-prevent
+            onWheel={(e) => e.stopPropagation()}
             className="no-print fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs"
           />
           <motion.aside
@@ -58,6 +60,8 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+            data-lenis-prevent
+            onWheel={(e) => e.stopPropagation()}
             className="no-print fixed top-0 right-0 bottom-0 z-50 w-full max-w-lg bg-white dark:bg-[#1a1411] border-l border-neutral-200 dark:border-orange-950/60 shadow-2xl flex flex-col"
           >
             <div className="px-5 py-4 border-b border-neutral-200 dark:border-orange-950/50 flex items-center justify-between">
@@ -107,7 +111,11 @@ export default function TemplateDrawer({ open, onClose, activeTemplateId, onSele
               })}
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div
+              data-lenis-prevent
+              onWheel={(e) => e.stopPropagation()}
+              className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4"
+            >
               {filteredTemplates.map((tpl) => {
                 const isActive = tpl.id === activeTemplateId;
                 return (

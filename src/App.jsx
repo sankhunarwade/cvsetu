@@ -12,11 +12,11 @@ import AdminPage from './components/AdminPage';
 import ResetPasswordPage from './components/ResetPasswordPage';
 import LegalPage from './components/LegalPage';
 import Toast from './components/Toast';
+import RingLoader from './components/RingLoader';
 import { AuthProvider } from './context/AuthContext';
 import { CatalogProvider } from './context/CatalogContext';
 import { useAuth } from './context/useAuth';
 import { useCatalog } from './context/useCatalog';
-import UiverseLoader from './components/UiverseLoader';
 import { EMPTY_RESUME, SAMPLE_RESUME } from './data/resumeData';
 import {
   DEFAULT_SETTINGS,
@@ -38,6 +38,9 @@ function CVSetuApp() {
   const { loading: catalogLoading } = useCatalog();
   const navigate = useNavigate();
   const location = useLocation();
+  const [minBootDone, setMinBootDone] = useState(false);
+  const [bootTimedOut, setBootTimedOut] = useState(false);
+  const bootLoading = !bootTimedOut && (!minBootDone || catalogLoading);
   const [theme, setTheme] = useState(() => loadThemeFromStorage());
   const [resume, setResume] = useState(() => loadResumeFromStorage() || structuredClone(SAMPLE_RESUME));
   const [settings, setSettings] = useState(() => loadSettingsFromStorage() || DEFAULT_SETTINGS);
@@ -54,9 +57,19 @@ function CVSetuApp() {
   const [landingTemplateDrawerOpen, setLandingTemplateDrawerOpen] = useState(false);
   const toastTimer = useRef(null);
 
+  // Minimum smooth boot loader duration + safety timeout on page refresh
+  useEffect(() => {
+    const minTimer = setTimeout(() => setMinBootDone(true), 450);
+    const maxTimer = setTimeout(() => setBootTimedOut(true), 1800);
+    return () => {
+      clearTimeout(minTimer);
+      clearTimeout(maxTimer);
+    };
+  }, []);
+
   // Reset scroll position when navigating between routes
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [location.pathname]);
 
   // Support legacy profileModalOpen trigger by routing to /profile
@@ -273,10 +286,6 @@ function CVSetuApp() {
     />
   );
 
-  if (catalogLoading) {
-    return <UiverseLoader fullscreen label="Loading CVSetu..." />;
-  }
-
   return (
     <>
       <Routes>
@@ -427,6 +436,15 @@ function CVSetuApp() {
       />
 
       <Toast toast={toast} onClose={() => setToast(null)} />
+
+      {bootLoading && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-neutral-50 dark:bg-[#080707] bg-ember-surface transition-opacity duration-300"
+          aria-label="Loading CVSetu"
+        >
+          <RingLoader size="xl" />
+        </div>
+      )}
     </>
   );
 }
