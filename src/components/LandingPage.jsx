@@ -447,17 +447,17 @@ export default function LandingPage({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.16, ease: 'easeOut' }}
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5"
+                  className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5"
                 >
                   {visibleTemplates.map((tpl) => (
                     <div
                       key={tpl.id}
                       onClick={() => onSelectTemplate(tpl)}
-                      className="group relative rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 p-3 shadow-sm hover:-translate-y-1 hover:shadow-2xl hover:shadow-orange-500/15 hover:border-orange-400/70 dark:hover:border-orange-500/60 transition-all duration-200 cursor-pointer overflow-hidden"
+                      className="group relative rounded-2xl bg-white dark:bg-[#1e1714]/85 dark:backdrop-blur-md border border-neutral-200/90 dark:border-orange-950/60 p-2 sm:p-3 shadow-sm hover:-translate-y-1 hover:shadow-2xl hover:shadow-orange-500/15 hover:border-orange-400/70 dark:hover:border-orange-500/60 transition-all duration-200 cursor-pointer overflow-hidden"
                     >
-                      <div className="relative h-[195px] sm:h-[210px] w-full rounded-xl bg-neutral-100 dark:bg-neutral-950 overflow-hidden border border-neutral-200/80 dark:border-neutral-800">
+                      <div className="relative h-[145px] sm:h-[210px] w-full rounded-xl bg-neutral-100 dark:bg-neutral-950 overflow-hidden border border-neutral-200/80 dark:border-neutral-800">
                         <div
-                          className="absolute top-2.5 left-1/2 -translate-x-1/2 origin-top pointer-events-none select-none shadow-md scale-[0.22] sm:scale-[0.24]"
+                          className="absolute top-2 sm:top-2.5 left-1/2 -translate-x-1/2 origin-top pointer-events-none select-none shadow-md scale-[0.16] sm:scale-[0.24]"
                           style={{ width: '210mm', height: '297mm' }}
                         >
                           <ResumeRenderer
@@ -470,20 +470,20 @@ export default function LandingPage({
                         </div>
 
                         <div className="absolute inset-0 bg-neutral-950/0 group-hover:bg-neutral-950/40 transition-colors flex items-center justify-center">
-                          <span className="opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-neutral-950 text-xs font-bold shadow-xl">
+                          <span className="opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-white text-neutral-950 text-[11px] sm:text-xs font-bold shadow-xl">
                             <span>Use This Template</span>
                             <ArrowRight className="w-3.5 h-3.5 text-orange-600" />
                           </span>
                         </div>
                       </div>
 
-                      <div className="mt-4 px-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <h3 className="font-display font-bold text-sm sm:text-[15px] text-neutral-900 dark:text-white leading-snug">
+                      <div className="mt-2.5 sm:mt-4 px-0.5 sm:px-1">
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                          <h3 className="font-display font-bold text-xs sm:text-[15px] text-neutral-900 dark:text-white leading-snug">
                             {tpl.name}
                           </h3>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap shrink-0 ${tpl.isPremium
+                            className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold whitespace-nowrap shrink-0 ${tpl.isPremium
                               ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-sm shadow-orange-500/30'
                               : 'bg-orange-50 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 border border-orange-200/60 dark:border-orange-800/60'
                               }`}
@@ -491,10 +491,10 @@ export default function LandingPage({
                             {tpl.badge}
                           </span>
                         </div>
-                        <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">
+                        <p className="text-[11px] sm:text-xs text-neutral-500 dark:text-neutral-400 mt-1 line-clamp-2">
                           {tpl.description}
                         </p>
-                        <p className="text-[11px] font-medium text-neutral-400 dark:text-neutral-500 mt-2">
+                        <p className="text-[10px] sm:text-[11px] font-medium text-neutral-400 dark:text-neutral-500 mt-1.5 sm:mt-2 line-clamp-1 sm:line-clamp-none">
                           Best for: {tpl.bestFor}
                         </p>
                       </div>
